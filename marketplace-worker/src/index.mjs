@@ -415,7 +415,13 @@ export const createMarketplaceWorker = ({
     } catch (error) {
       const storageUnavailable = error instanceof PackageStorageUnavailableError;
       const status = error instanceof HttpError ? error.status : storageUnavailable ? 503 : 500;
-      if (status >= 500) console.error("marketplace_request_failed", { path: safeLogPath(url.pathname), status });
+      if (status >= 500) console.error("marketplace_request_failed", {
+        path: safeLogPath(url.pathname),
+        status,
+        cause: error?.name ?? "Error",
+        upstreamStatus: Number.isInteger(error?.status) ? error.status : undefined,
+        upstreamCode: typeof error?.details?.name === "string" ? error.details.name : undefined,
+      });
       const storageMessage = url.pathname.startsWith("/v1/download/") || url.pathname === "/v1/recover"
         ? "Package delivery is temporarily unavailable. Please try again later."
         : "Purchases are temporarily paused because package delivery is unavailable. No payment was captured.";
