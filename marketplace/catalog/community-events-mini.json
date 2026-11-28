@@ -24,7 +24,7 @@
   },
   "version": "1.0.0",
   "releasedAt": "2026-11-23",
-  "updatedAt": "2026-11-23",
+  "updatedAt": "2026-11-29",
   "compatibility": {
     "pH7Builder": {
       "min": "20.0.0",
@@ -82,13 +82,19 @@
   "package": {
     "filename": "community-events-mini-1.0.0.zip",
     "artifactKey": "community-events-mini/1.0.0/community-events-mini-1.0.0.zip",
-    "sha256": "d70a0bcf9f5485db2c2892c2037454d9e9ee240c308294d830ccc017cc9481cb",
-    "sizeBytes": 13927
+    "sha256": "bab6fb0cfeb70d27e0c0e29f6666f95eb263bf58866339a948130d76cbdacf10",
+    "sizeBytes": 13950
   },
   "verification": {
-    "status": "candidate",
-    "verifiedAt": null,
-    "checks": []
+    "status": "verified",
+    "verifiedAt": "2026-11-29",
+    "checks": [
+      "PHP syntax, focused policy behaviour and PHPStan",
+      "MySQL install, foreign-key integrity and clean uninstall",
+      "Fresh pH7Builder 20.0.1 install and administrator module lifecycle",
+      "Member RSVP, duplicate, capacity, withdrawal and privacy journeys",
+      "Deterministic package build with verified SHA-256 and byte size"
+    ]
   },
-  "purchasable": false
+  "purchasable": true
 }

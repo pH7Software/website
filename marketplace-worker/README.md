@@ -58,7 +58,7 @@ the payment or fulfilment flow.
 3. Create a private Workers KV namespace and bind it as `PACKAGES`. Upload only
    packages no larger than 25 MiB that match the public manifest key, byte size
    and SHA-256 checksum. Store this metadata with each value:
-   `{"sha256":"…","sizeBytes":13927,"contentType":"application/zip"}`.
+   `{"sha256":"…","sizeBytes":13950,"contentType":"application/zip"}`.
 4. Set the sandbox PayPal merchant ID as `PAYPAL_MERCHANT_ID` in the untracked
    Worker configuration. The Worker verifies it on captures and completion
    webhooks so another merchant cannot fulfil an order accidentally.
