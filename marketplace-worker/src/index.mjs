@@ -1,6 +1,6 @@
 import { createPayPalClient, paypalOrderPayload } from "./paypal.mjs";
 import { productsById } from "./catalog.mjs";
-import { createDownloadToken, readDownloadToken, recoveryRateKey } from "./security.mjs";
+import { createDownloadToken, readDownloadToken, recoveryRateKey, verifySharedSecret } from "./security.mjs";
 import { createPackageStorage, PackageStorageUnavailableError } from "./storage.mjs";
 import { isContributionAllowed, parseUsdCents } from "../../src/lib/marketplace.mjs";
 
@@ -83,6 +83,17 @@ const purchasesEnabled = (env) => env.PURCHASES_ENABLED === "true"
   && Boolean(env.PACKAGES)
   && typeof env.DOWNLOAD_SIGNING_SECRET === "string" && env.DOWNLOAD_SIGNING_SECRET.length >= 32;
 
+const sandboxTestMode = (env) => env.PAYPAL_ENVIRONMENT === "sandbox" && env.SANDBOX_TEST_MODE === "true";
+const publicPurchasesEnabled = (env) => purchasesEnabled(env) && !sandboxTestMode(env);
+
+const requirePurchasesEnabled = async (request, env) => {
+  if (!purchasesEnabled(env)) throw new HttpError(503, "Purchases are temporarily paused.");
+  if (sandboxTestMode(env)
+    && !await verifySharedSecret(request.headers.get("X-Marketplace-Sandbox-Token"), env.SANDBOX_TEST_SECRET)) {
+    throw new HttpError(403, "Sandbox checkout is not available.");
+  }
+};
+
 const readVerifiedProduct = (catalog, productId, productVersion) => {
   const product = catalog.get(productId);
   if (!product
@@ -159,7 +170,7 @@ const issueDownload = async (env, catalog, storage, token, now) => {
 
 const createOrder = async (request, env, catalog, storage, paypal, now, randomUUID) => {
   requireOrigin(request, env);
-  if (!purchasesEnabled(env)) throw new HttpError(503, "Purchases are temporarily paused.");
+  await requirePurchasesEnabled(request, env);
   const idempotencyKey = requireIdempotencyKey(request);
   const body = await readBody(request);
   const product = readVerifiedProduct(catalog, body.productId, body.productVersion);
@@ -213,7 +224,7 @@ const createOrder = async (request, env, catalog, storage, paypal, now, randomUU
 
 const captureOrder = async (request, env, catalog, storage, paypal, orderId, now) => {
   requireOrigin(request, env);
-  if (!purchasesEnabled(env)) throw new HttpError(503, "Purchases are temporarily paused.");
+  await requirePurchasesEnabled(request, env);
   if (!paypalOrderPattern.test(orderId)) throw new HttpError(404, "Order was not found.");
   const order = await findOrder(env, orderId);
   if (!order) throw new HttpError(404, "Order was not found.");
@@ -380,7 +391,7 @@ export const createMarketplaceWorker = ({
       }
       if (request.method === "GET" && url.pathname === "/v1/config") {
         requireOrigin(request, env);
-        const enabled = purchasesEnabled(env);
+        const enabled = publicPurchasesEnabled(env);
         return json(request, env, {
           enabled,
           environment: env.PAYPAL_ENVIRONMENT === "production" ? "production" : "sandbox",

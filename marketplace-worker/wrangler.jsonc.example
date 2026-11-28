@@ -18,6 +18,7 @@
     "PAYPAL_MERCHANT_ID": "REPLACE_WITH_PAYPAL_MERCHANT_ID",
     "PACKAGE_STORAGE_DRIVER": "kv",
     "PURCHASES_ENABLED": "false",
+    "SANDBOX_TEST_MODE": "false",
     "ALLOW_PRODUCTION": "false"
   },
   "d1_databases": [

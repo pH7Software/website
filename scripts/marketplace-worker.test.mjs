@@ -237,6 +237,33 @@ test("configuration fails closed without its package storage binding", async () 
   assert.deepEqual(await response.json(), { enabled: false, environment: "sandbox" });
 });
 
+test("sandbox maintenance gate remains private while allowing verified lifecycle tests", async () => {
+  const client = paypal();
+  const worker = newWorker(client);
+  const env = environment();
+  env.SANDBOX_TEST_MODE = "true";
+  env.SANDBOX_TEST_SECRET = "sandbox-test-secret-long-enough-for-hmac";
+
+  const config = await worker.fetch(request("/v1/config"), env);
+  assert.deepEqual(await config.json(), { enabled: false, environment: "sandbox" });
+
+  const denied = await createOrder(worker, env, "sandbox-denied-key-1");
+  assert.equal(denied.status, 403);
+  assert.equal(client.state.createCalls, 0);
+
+  const allowed = await worker.fetch(request("/v1/orders", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": "sandbox-allowed-key-1",
+      "X-Marketplace-Sandbox-Token": env.SANDBOX_TEST_SECRET,
+    },
+    body: orderBody(),
+  }), env);
+  assert.equal(allowed.status, 201);
+  assert.equal(client.state.createCalls, 1);
+});
+
 test("order creation rejects browser price tampering and incorrect currency", async () => {
   const client = paypal();
   const worker = newWorker(client);

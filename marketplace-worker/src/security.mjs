@@ -38,6 +38,18 @@ export const verifyValue = async (value, signature, secret) => {
   }
 };
 
+export const verifySharedSecret = async (candidate, secret) => {
+  if (typeof candidate !== "string"
+    || typeof secret !== "string"
+    || candidate.length < 32
+    || candidate.length > 256
+    || secret.length < 32) {
+    return false;
+  }
+  const challenge = "ph7builder-marketplace-sandbox";
+  return verifyValue(challenge, await signValue(challenge, candidate), secret);
+};
+
 export const createDownloadToken = async (claims, secret) => {
   const payload = base64UrlEncode(JSON.stringify(claims));
   return `${payload}.${await signValue(payload, secret)}`;

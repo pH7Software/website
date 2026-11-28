@@ -39,6 +39,9 @@ the payment or fulfilment flow.
 ## Safety defaults
 
 - `PURCHASES_ENABLED` and `ALLOW_PRODUCTION` default to `false`.
+- Sandbox lifecycle tests can use `SANDBOX_TEST_MODE=true` with a private
+  `SANDBOX_TEST_SECRET`. The public configuration remains disabled and only
+  requests carrying that secret header can create or capture sandbox orders.
 - Production checkout requires both `PAYPAL_ENVIRONMENT=production` and
   `ALLOW_PRODUCTION=true`.
 - The browser never chooses product metadata, compatibility or the minimum
@@ -64,7 +67,8 @@ the payment or fulfilment flow.
    webhooks so another merchant cannot fulfil an order accidentally.
 5. Add Worker secrets with `wrangler secret put`:
    `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`, and
-   `DOWNLOAD_SIGNING_SECRET`.
+   `DOWNLOAD_SIGNING_SECRET`. Add `SANDBOX_TEST_SECRET` only while running a
+   gated sandbox lifecycle test, then remove it before public activation.
 6. Register `https://marketplace-api.ph7builder.com/v1/webhooks/paypal` for
    `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.REFUNDED`,
    `PAYMENT.CAPTURE.REVERSED`, `PAYMENT.CAPTURE.DENIED`,
