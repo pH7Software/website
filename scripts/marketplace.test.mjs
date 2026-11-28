@@ -20,6 +20,16 @@ const product = JSON.parse(await readFile(
   "utf8",
 ));
 
+const candidateProduct = () => ({
+  ...structuredClone(product),
+  verification: {
+    status: "candidate",
+    verifiedAt: null,
+    checks: [],
+  },
+  purchasable: false,
+});
+
 const verifiedProduct = () => ({
   ...structuredClone(product),
   package: {
@@ -36,11 +46,12 @@ const verifiedProduct = () => ({
 });
 
 test("catalogue accepts a complete candidate but prevents its purchase", () => {
-  assert.equal(validateProductManifest(product).verification.status, "candidate");
+  const candidate = candidateProduct();
+  assert.equal(validateProductManifest(candidate).verification.status, "candidate");
   assert.equal(product.compatibility.php, ">=8.3 <8.6");
-  assert.equal(product.purchasable, false);
+  assert.equal(candidate.purchasable, false);
   assert.throws(
-    () => validateProductManifest({ ...structuredClone(product), purchasable: true }),
+    () => validateProductManifest({ ...candidate, purchasable: true }),
     /unverified products cannot be purchasable/,
   );
 });
@@ -89,7 +100,7 @@ test("contribution feedback explains value without inventing scarcity", () => {
 });
 
 test("availability reflects verification and checkout state", () => {
-  assert.deepEqual(marketplaceAvailability(product, false), {
+  assert.deepEqual(marketplaceAvailability(candidateProduct(), false), {
     label: "In release review",
     message: "Checkout opens only after the package, compatibility and delivery checks pass.",
     available: false,
