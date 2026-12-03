@@ -81,6 +81,13 @@ the payment or fulfilment flow.
 Secrets must be entered directly through Cloudflare tooling. Do not place them
 in a file, command argument, GitHub variable or chat message.
 
+If a sandbox request fails, inspect the Worker log for
+`marketplace_request_failed`. A `401` with `upstreamOperation: oauth_token`
+means PayPal rejected the token request. Check that the deployed client ID
+and secret come from the same Sandbox app. A `create_order` failure happens
+after authentication, so use its status and error code to investigate the
+order request instead. Logs omit the PayPal response body and credentials.
+
 ## Activation sequence
 
 1. Run the root website tests and marketplace Worker tests.

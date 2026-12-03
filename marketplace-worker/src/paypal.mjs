@@ -2,22 +2,25 @@ const paypalBaseUrl = (environment) => environment === "production"
   ? "https://api-m.paypal.com"
   : "https://api-m.sandbox.paypal.com";
 
-class PayPalApiError extends Error {
-  constructor(status, details) {
+export class PayPalApiError extends Error {
+  constructor(operation, status, code) {
     super("PayPal request failed.");
     this.name = "PayPalApiError";
+    this.operation = operation;
     this.status = status;
-    this.details = details;
+    this.code = code;
   }
 }
 
-const readJson = async (response) => {
-  const text = await response.text();
-  const data = text ? JSON.parse(text) : {};
+const readJson = async (response, operation) => {
   if (!response.ok) {
-    throw new PayPalApiError(response.status, data);
+    const data = await response.json().catch(() => null);
+    const code = data?.name ?? data?.error;
+    const safeCode = typeof code === "string" && /^[A-Za-z][A-Za-z0-9_]{1,63}$/u.test(code) ? code : undefined;
+    throw new PayPalApiError(operation, response.status, safeCode);
   }
-  return data;
+  const text = await response.text();
+  return text ? JSON.parse(text) : {};
 };
 
 export const paypalWebhookVerificationPayload = (headers, rawEvent, webhookId) => {
@@ -43,12 +46,12 @@ export const createPayPalClient = ({ fetchImpl = fetch } = {}) => {
       },
       body: "grant_type=client_credentials",
     });
-    const data = await readJson(response);
+    const data = await readJson(response, "oauth_token");
     if (typeof data.access_token !== "string") throw new Error("PayPal did not return an access token.");
     return data.access_token;
   };
 
-  const request = async (env, path, options = {}) => {
+  const request = async (env, operation, path, options = {}) => {
     const token = await accessToken(env);
     return readJson(await fetchImpl(`${paypalBaseUrl(env.PAYPAL_ENVIRONMENT)}${path}`, {
       ...options,
@@ -57,21 +60,21 @@ export const createPayPalClient = ({ fetchImpl = fetch } = {}) => {
         "Content-Type": "application/json",
         ...(options.headers ?? {}),
       },
-    }));
+    }), operation);
   };
 
   return {
-    createOrder: (env, payload, requestId) => request(env, "/v2/checkout/orders", {
+    createOrder: (env, payload, requestId) => request(env, "create_order", "/v2/checkout/orders", {
       method: "POST",
       headers: { "PayPal-Request-Id": requestId },
       body: JSON.stringify(payload),
     }),
-    captureOrder: (env, orderId, requestId) => request(env, `/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
+    captureOrder: (env, orderId, requestId) => request(env, "capture_order", `/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
       method: "POST",
       headers: { "PayPal-Request-Id": requestId, Prefer: "return=representation" },
     }),
-    getOrder: (env, orderId) => request(env, `/v2/checkout/orders/${encodeURIComponent(orderId)}`),
-    verifyWebhook: (env, headers, rawEvent) => request(env, "/v1/notifications/verify-webhook-signature", {
+    getOrder: (env, orderId) => request(env, "read_order", `/v2/checkout/orders/${encodeURIComponent(orderId)}`),
+    verifyWebhook: (env, headers, rawEvent) => request(env, "verify_webhook", "/v1/notifications/verify-webhook-signature", {
       method: "POST",
       body: paypalWebhookVerificationPayload(headers, rawEvent, env.PAYPAL_WEBHOOK_ID),
     }),

@@ -1,4 +1,4 @@
-import { createPayPalClient, paypalOrderPayload } from "./paypal.mjs";
+import { createPayPalClient, PayPalApiError, paypalOrderPayload } from "./paypal.mjs";
 import { productsById } from "./catalog.mjs";
 import { createDownloadToken, readDownloadToken, recoveryRateKey, signValue, verifySharedSecret, verifyValue } from "./security.mjs";
 import { createPackageStorage, PackageStorageUnavailableError } from "./storage.mjs";
@@ -439,8 +439,11 @@ export const createMarketplaceWorker = ({
         path: safeLogPath(url.pathname),
         status,
         cause: error?.name ?? "Error",
-        upstreamStatus: Number.isInteger(error?.status) ? error.status : undefined,
-        upstreamCode: typeof error?.details?.name === "string" ? error.details.name : undefined,
+        ...(error instanceof PayPalApiError ? {
+          upstreamOperation: error.operation,
+          upstreamStatus: error.status,
+          upstreamCode: error.code,
+        } : {}),
       });
       const storageMessage = url.pathname.startsWith("/v1/download/") || url.pathname === "/v1/recover"
         ? "Package delivery is temporarily unavailable. Please try again later."

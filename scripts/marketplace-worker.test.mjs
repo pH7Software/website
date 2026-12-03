@@ -643,3 +643,31 @@ test("PayPal webhook verification keeps the original event JSON", () => {
   assert.ok(payload.endsWith(`"webhook_event":${rawEvent}}`));
   assert.equal(JSON.parse(payload).webhook_event.id, "WH-RAW-123");
 });
+
+test("PayPal errors identify the failed step without retaining the response body", async () => {
+  const env = environment();
+  const oauthFailure = createPayPalClient({ fetchImpl: async (url) => {
+    assert.equal(new URL(url).pathname, "/v1/oauth2/token");
+    return Response.json({ error: "invalid_client", error_description: "Private provider diagnostic" }, { status: 401 });
+  } });
+
+  await assert.rejects(oauthFailure.createOrder(env, {}, "example-request"), (error) => {
+    assert.equal(error.operation, "oauth_token");
+    assert.equal(error.status, 401);
+    assert.equal(error.code, "invalid_client");
+    assert.equal("details" in error, false);
+    return true;
+  });
+
+  const orderFailure = createPayPalClient({ fetchImpl: async (url) => {
+    if (new URL(url).pathname === "/v1/oauth2/token") return Response.json({ access_token: "example-token" });
+    return new Response("<html>Provider response</html>", { status: 503 });
+  } });
+
+  await assert.rejects(orderFailure.createOrder(env, {}, "example-request"), {
+    name: "PayPalApiError",
+    operation: "create_order",
+    status: 503,
+    code: undefined,
+  });
+});
