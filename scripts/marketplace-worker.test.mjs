@@ -331,7 +331,7 @@ test("capture rejects a PayPal amount that does not match the stored order", asy
   client.state.mismatchedCapture = true;
   const response = await worker.fetch(request("/v1/orders/ORDER123456789/capture", {
     method: "POST",
-    headers: { "Idempotency-Key": "capture-key-123456" },
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
   }), env);
   assert.equal(response.status, 502);
   assert.equal(env.ORDERS.orders[0].status, "CREATED");
@@ -347,7 +347,7 @@ test("KV quota failures stop capture before PayPal charges the buyer", async () 
   };
   const response = await worker.fetch(request("/v1/orders/ORDER123456789/capture", {
     method: "POST",
-    headers: { "Idempotency-Key": "capture-key-quota" },
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
   }), env);
   assert.equal(response.status, 503);
   assert.equal(client.state.captureCalls, 0);
@@ -362,7 +362,7 @@ test("capture rejects a payment routed to another merchant", async () => {
   client.state.mismatchedMerchant = true;
   const response = await worker.fetch(request("/v1/orders/ORDER123456789/capture", {
     method: "POST",
-    headers: { "Idempotency-Key": "capture-key-merchant" },
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
   }), env);
   assert.equal(response.status, 502);
   assert.equal(env.ORDERS.orders[0].status, "CREATED");
@@ -376,7 +376,7 @@ test("pending capture grants nothing until a verified completion webhook arrives
   await createOrder(worker, env);
   const pending = await worker.fetch(request("/v1/orders/ORDER123456789/capture", {
     method: "POST",
-    headers: { "Idempotency-Key": "capture-key-pending" },
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
   }), env);
   assert.equal(pending.status, 202);
   assert.deepEqual(await pending.json(), {
@@ -414,11 +414,19 @@ test("completed capture grants an expiring link to the manifest package only", a
   await createOrder(worker, env);
   const capture = await worker.fetch(request("/v1/orders/ORDER123456789/capture", {
     method: "POST",
-    headers: { "Idempotency-Key": "capture-key-123456" },
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
   }), env);
   assert.equal(capture.status, 200);
   const { downloadUrl } = await capture.json();
   assert.equal(client.state.captureIdempotencyKey, "capture-reference-123456789");
+  const retry = (key) => worker.fetch(request("/v1/orders/ORDER123456789/capture", {
+    method: "POST",
+    headers: { "Idempotency-Key": key },
+  }), env);
+  const unrelatedCheckout = await retry("capture-idempotency-key-9999");
+  assert.equal(unrelatedCheckout.status, 404);
+  assert.equal((await retry("capture-idempotency-key-1234")).status, 200);
+  assert.equal(client.state.captureCalls, 1);
   const download = await worker.fetch(new Request(downloadUrl), env);
   assert.equal(download.status, 200);
   assert.equal(download.headers.get("X-Package-SHA256"), product.package.sha256);
@@ -438,7 +446,7 @@ test("KV failures keep completed purchases closed without consuming a download",
   await createOrder(worker, env);
   const capture = await worker.fetch(request("/v1/orders/ORDER123456789/capture", {
     method: "POST",
-    headers: { "Idempotency-Key": "capture-key-storage-failure" },
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
   }), env);
   const { downloadUrl } = await capture.json();
   env.PACKAGES.getWithMetadata = async () => {
@@ -458,7 +466,7 @@ test("verified refund webhook revokes downloads and duplicate delivery is harmle
   await createOrder(worker, env);
   const capture = await worker.fetch(request("/v1/orders/ORDER123456789/capture", {
     method: "POST",
-    headers: { "Idempotency-Key": "capture-key-123456" },
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
   }), env);
   const { downloadUrl } = await capture.json();
   const event = {
@@ -486,7 +494,7 @@ test("verified dispute lifecycle keeps package access suspended", async () => {
   await createOrder(worker, env);
   const capture = await worker.fetch(request("/v1/orders/ORDER123456789/capture", {
     method: "POST",
-    headers: { "Idempotency-Key": "capture-key-dispute" },
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
   }), env);
   const { downloadUrl } = await capture.json();
   const event = {
@@ -540,7 +548,7 @@ test("purchase recovery validates PayPal payer email without storing it", async 
   await createOrder(worker, env);
   await worker.fetch(request("/v1/orders/ORDER123456789/capture", {
     method: "POST",
-    headers: { "Idempotency-Key": "capture-key-123456" },
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
   }), env);
   const wrong = await worker.fetch(request("/v1/recover", {
     method: "POST",

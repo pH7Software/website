@@ -1,6 +1,6 @@
 import { createPayPalClient, paypalOrderPayload } from "./paypal.mjs";
 import { productsById } from "./catalog.mjs";
-import { createDownloadToken, readDownloadToken, recoveryRateKey, verifySharedSecret } from "./security.mjs";
+import { createDownloadToken, readDownloadToken, recoveryRateKey, signValue, verifySharedSecret, verifyValue } from "./security.mjs";
 import { createPackageStorage, PackageStorageUnavailableError } from "./storage.mjs";
 import { isContributionAllowed, parseUsdCents } from "../../src/lib/marketplace.mjs";
 
@@ -227,7 +227,15 @@ const captureOrder = async (request, env, catalog, storage, paypal, orderId, now
   await requirePurchasesEnabled(request, env);
   if (!paypalOrderPattern.test(orderId)) throw new HttpError(404, "Order was not found.");
   const order = await findOrder(env, orderId);
-  if (!order) throw new HttpError(404, "Order was not found.");
+  const captureKey = request.headers.get("Idempotency-Key") ?? "";
+  if (!order || !captureKey.startsWith("capture-") || !idempotencyPattern.test(captureKey.slice("capture-".length))) {
+    throw new HttpError(404, "Order was not found.");
+  }
+  const signingSecret = env.DOWNLOAD_SIGNING_SECRET;
+  const signature = await signValue(captureKey, signingSecret);
+  if (!await verifyValue(`capture-${order.idempotency_key}`, signature, signingSecret)) {
+    throw new HttpError(404, "Order was not found.");
+  }
   const product = readVerifiedProduct(catalog, order.product_id, order.product_version);
   await storage.inspect(product);
   if (order.status === "COMPLETED") {
