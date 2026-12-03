@@ -120,16 +120,28 @@ const newDownloadToken = (order, env, now) => createDownloadToken({
 
 const orderCapture = (response) => response.purchase_units?.[0]?.payments?.captures?.[0];
 
-const verifiedCapture = (order, response, env) => {
+const verifiedCapture = async (order, response, env, paypal) => {
   const capture = orderCapture(response);
-  const unit = response.purchase_units?.[0];
-  return response.status === "COMPLETED"
-    && capture
-    && capture.amount?.currency_code === order.currency
-    && capture.amount?.value === order.amount
-    && unit?.custom_id === `${order.product_id}@${order.product_version}`
-    && unit?.payee?.merchant_id === env.PAYPAL_MERCHANT_ID
-    && typeof capture.id === "string"
+  if (response.status !== "COMPLETED"
+    || typeof capture?.id !== "string"
+    || capture.amount?.currency_code !== order.currency
+    || capture.amount?.value !== order.amount) {
+    return null;
+  }
+
+  const unit = response.purchase_units[0];
+  let productReference = unit.custom_id;
+  let merchantId = unit.payee?.merchant_id;
+  if (productReference === undefined || merchantId === undefined) {
+    // PayPal's capture response can omit these order-level fields.
+    const details = await paypal.getOrder(env, order.paypal_order_id);
+    if (details.id !== order.paypal_order_id || orderCapture(details)?.id !== capture.id) return null;
+    productReference ??= details.purchase_units?.[0]?.custom_id;
+    merchantId ??= details.purchase_units?.[0]?.payee?.merchant_id;
+  }
+
+  return productReference === `${order.product_id}@${order.product_version}`
+    && merchantId === env.PAYPAL_MERCHANT_ID
     ? capture
     : null;
 };
@@ -200,7 +212,7 @@ const createOrder = async (request, env, catalog, storage, paypal, now, randomUU
     merchantId: env.PAYPAL_MERCHANT_ID,
     marketplaceOrigin: env.MARKETPLACE_ORIGIN,
   }), idempotencyKey);
-  if (!paypalOrderPattern.test(order.id ?? "") || order.status !== "CREATED") {
+  if (!paypalOrderPattern.test(order.id ?? "") || !["CREATED", "PAYER_ACTION_REQUIRED"].includes(order.status)) {
     throw new HttpError(502, "PayPal did not create a valid order.");
   }
   await env.ORDERS.prepare(
@@ -254,7 +266,7 @@ const captureOrder = async (request, env, catalog, storage, paypal, orderId, now
   }
 
   const response = await paypal.captureOrder(env, orderId, `capture-${order.reference}`);
-  const capture = verifiedCapture(order, response, env);
+  const capture = await verifiedCapture(order, response, env, paypal);
   if (!capture) throw new HttpError(502, "Captured payment did not match the order.");
   if (capture.status === "PENDING") {
     await env.ORDERS.prepare(

@@ -68,7 +68,7 @@ export const createPayPalClient = ({ fetchImpl = fetch } = {}) => {
     }),
     captureOrder: (env, orderId, requestId) => request(env, `/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
       method: "POST",
-      headers: { "PayPal-Request-Id": requestId },
+      headers: { "PayPal-Request-Id": requestId, Prefer: "return=representation" },
     }),
     getOrder: (env, orderId) => request(env, `/v2/checkout/orders/${encodeURIComponent(orderId)}`),
     verifyWebhook: (env, headers, rawEvent) => request(env, "/v1/notifications/verify-webhook-signature", {

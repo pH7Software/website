@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { createMarketplaceWorker } from "../marketplace-worker/src/index.mjs";
-import { paypalWebhookVerificationPayload } from "../marketplace-worker/src/paypal.mjs";
+import { createPayPalClient, paypalWebhookVerificationPayload } from "../marketplace-worker/src/paypal.mjs";
 import { createDownloadToken } from "../marketplace-worker/src/security.mjs";
 import { maximumKvPackageBytes } from "../marketplace-worker/src/storage.mjs";
 
@@ -115,7 +115,7 @@ class MockD1 {
   }
 }
 
-const paypal = () => {
+const paypal = ({ createStatus = "CREATED" } = {}) => {
   const state = {
     createCalls: 0,
     captureCalls: 0,
@@ -129,7 +129,7 @@ const paypal = () => {
     async createOrder(_env, payload) {
       state.createCalls += 1;
       state.lastPayload = payload;
-      return { id: "ORDER123456789", status: "CREATED" };
+      return { id: "ORDER123456789", status: createStatus };
     },
     async captureOrder(_env, _orderId, idempotencyKey) {
       state.captureCalls += 1;
@@ -294,6 +294,17 @@ test("order creation uses verified manifest data and is idempotent", async () =>
   assert.equal(client.state.createCalls, 1);
 });
 
+test("a PayPal Wallet order awaiting buyer approval stays unpaid", async () => {
+  const client = paypal({ createStatus: "PAYER_ACTION_REQUIRED" });
+  const env = environment();
+  const order = await createOrder(newWorker(client), env);
+
+  assert.equal(order.status, 201);
+  assert.deepEqual(await order.json(), { orderId: "ORDER123456789", status: "CREATED" });
+  assert.equal(env.ORDERS.orders[0].status, "CREATED");
+  assert.equal(client.state.captureCalls, 0);
+});
+
 test("KV quota failures pause ordering before PayPal is called", async () => {
   const client = paypal();
   const env = environment();
@@ -321,6 +332,44 @@ test("KV package limit is enforced before PayPal is called", async () => {
   const response = await createOrder(worker, environment());
   assert.equal(response.status, 503);
   assert.equal(client.state.createCalls, 0);
+});
+
+test("capture requests the PayPal details required to verify fulfilment", async () => {
+  const fixture = paypal();
+  const details = await fixture.captureOrder();
+  let lookups = 0;
+  const client = createPayPalClient({
+    fetchImpl: async (url, options) => {
+      const pathname = new URL(url).pathname;
+      if (pathname === "/v1/oauth2/token") return Response.json({ access_token: "example-token" });
+      if (pathname === "/v2/checkout/orders") {
+        return Response.json({ id: "ORDER123456789", status: "PAYER_ACTION_REQUIRED" }, { status: 201 });
+      }
+      if (pathname === "/v2/checkout/orders/ORDER123456789") {
+        assert.equal(options.method, undefined);
+        lookups += 1;
+        return Response.json({ id: "ORDER123456789", ...details });
+      }
+      assert.equal(pathname, "/v2/checkout/orders/ORDER123456789/capture");
+      const headers = new Headers(options.headers);
+      const capture = headers.get("Prefer") === "return=representation"
+        ? { status: "COMPLETED", purchase_units: [{ payments: details.purchase_units[0].payments }] }
+        : { id: "ORDER123456789", status: "COMPLETED" };
+      return Response.json(capture, { status: 201 });
+    },
+  });
+  const worker = newWorker(client);
+  const env = environment();
+  assert.equal((await createOrder(worker, env)).status, 201);
+  const capture = await worker.fetch(request("/v1/orders/ORDER123456789/capture", {
+    method: "POST",
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
+  }), env);
+
+  assert.equal(capture.status, 200);
+  assert.equal((await capture.json()).status, "COMPLETED");
+  assert.equal(env.ORDERS.orders[0].paypal_capture_id, "CAPTURE123456");
+  assert.equal(lookups, 1);
 });
 
 test("capture rejects a PayPal amount that does not match the stored order", async () => {
