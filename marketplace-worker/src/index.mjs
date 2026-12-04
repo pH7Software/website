@@ -328,7 +328,17 @@ const recoverPurchase = async (request, env, catalog, storage, paypal, now) => {
 };
 
 const webhookOrderId = (event) => event.resource?.supplementary_data?.related_ids?.order_id;
-const webhookCaptureId = (event) => event.resource?.supplementary_data?.related_ids?.capture_id ?? event.resource?.id;
+const webhookCaptureId = (event) => {
+  const resource = event.resource;
+  const captureId = resource?.supplementary_data?.related_ids?.capture_id;
+  if (paypalOrderPattern.test(captureId ?? "")) return captureId;
+  if (event.event_type !== "PAYMENT.CAPTURE.REFUNDED") return resource?.id;
+
+  // Payments v2 refunds have their own ID. The parent link identifies the capture.
+  const parent = Array.isArray(resource?.links) ? resource.links.find((link) => link?.rel === "up") : null;
+  if (typeof parent?.href !== "string") return undefined;
+  return parent.href.match(/^https:\/\/api(?:-m)?(?:\.sandbox)?\.paypal\.com\/v2\/payments\/captures\/([A-Za-z0-9-]{10,64})\/?$/u)?.[1];
+};
 const disputeCaptureId = (event) => event.resource?.disputed_transactions?.find(
   (transaction) => typeof transaction?.seller_transaction_id === "string",
 )?.seller_transaction_id;
@@ -369,9 +379,12 @@ const processWebhook = async (request, env, paypal, now) => {
     const status = event.event_type === "PAYMENT.CAPTURE.REFUNDED"
       ? "REFUNDED"
       : event.event_type === "PAYMENT.CAPTURE.REVERSED" ? "REVERSED" : "DENIED";
-    await env.ORDERS.prepare(
-      "UPDATE marketplace_orders SET status = ?, updated_at = ? WHERE paypal_capture_id = ?",
-    ).bind(status, timestamp, webhookCaptureId(event)).run();
+    const captureId = webhookCaptureId(event);
+    if (paypalOrderPattern.test(captureId ?? "")) {
+      await env.ORDERS.prepare(
+        "UPDATE marketplace_orders SET status = ?, updated_at = ? WHERE paypal_capture_id = ?",
+      ).bind(status, timestamp, captureId).run();
+    }
   } else if (["CUSTOMER.DISPUTE.CREATED", "CUSTOMER.DISPUTE.UPDATED", "CUSTOMER.DISPUTE.RESOLVED"].includes(event.event_type)) {
     const captureId = disputeCaptureId(event);
     if (paypalOrderPattern.test(captureId ?? "")) {

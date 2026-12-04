@@ -521,7 +521,13 @@ test("verified refund webhook revokes downloads and duplicate delivery is harmle
   const event = {
     id: "WH-REFUND-123",
     event_type: "PAYMENT.CAPTURE.REFUNDED",
-    resource: { id: "REFUND123", supplementary_data: { related_ids: { capture_id: "CAPTURE123456" } } },
+    resource: {
+      id: "REFUND123456",
+      links: [
+        { rel: "self", href: "https://api-m.sandbox.paypal.com/v2/payments/refunds/REFUND123456" },
+        { rel: "up", href: "https://api-m.sandbox.paypal.com/v2/payments/captures/CAPTURE123456" },
+      ],
+    },
   };
   const webhookRequest = () => new Request("https://marketplace-api.ph7builder.com/v1/webhooks/paypal", {
     method: "POST",
