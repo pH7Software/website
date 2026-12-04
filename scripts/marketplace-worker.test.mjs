@@ -23,6 +23,8 @@ const product = {
 };
 const catalog = new Map([[product.id, product]]);
 const fixedNow = Date.parse("2026-11-23T00:00:00Z");
+const approvalUrl = "https://www.sandbox.paypal.com/checkoutnow?token=ORDER123456789";
+const approvalLinks = [{ rel: "payer-action", href: approvalUrl }];
 
 class MockD1 {
   constructor() {
@@ -115,7 +117,7 @@ class MockD1 {
   }
 }
 
-const paypal = ({ createStatus = "CREATED" } = {}) => {
+const paypal = ({ createStatus = "CREATED", links = approvalLinks } = {}) => {
   const state = {
     createCalls: 0,
     captureCalls: 0,
@@ -129,7 +131,7 @@ const paypal = ({ createStatus = "CREATED" } = {}) => {
     async createOrder(_env, payload) {
       state.createCalls += 1;
       state.lastPayload = payload;
-      return { id: "ORDER123456789", status: createStatus };
+      return { id: "ORDER123456789", status: createStatus, links };
     },
     async captureOrder(_env, _orderId, idempotencyKey) {
       state.captureCalls += 1;
@@ -149,7 +151,9 @@ const paypal = ({ createStatus = "CREATED" } = {}) => {
     },
     async getOrder() {
       return {
+        id: "ORDER123456789",
         status: "COMPLETED",
+        links,
         payer: { email_address: "buyer@example.com" },
         purchase_units: [{ payee: { merchant_id: "2BCDEFGHJKLMN" } }],
       };
@@ -281,16 +285,19 @@ test("order creation uses verified manifest data and is idempotent", async () =>
   const env = environment();
   const first = await createOrder(worker, env);
   assert.equal(first.status, 201);
-  assert.deepEqual(await first.json(), { orderId: "ORDER123456789", status: "CREATED" });
+  assert.deepEqual(await first.json(), { orderId: "ORDER123456789", status: "CREATED", approvalUrl });
   assert.equal(client.state.lastPayload.purchase_units[0].custom_id, `${product.id}@${product.version}`);
   assert.equal(client.state.lastPayload.purchase_units[0].payee.merchant_id, "2BCDEFGHJKLMN");
   assert.equal(client.state.lastPayload.purchase_units[0].amount.value, "29.00");
   assert.equal(
     client.state.lastPayload.payment_source.paypal.experience_context.return_url,
-    "https://ph7builder.com/marketplace/community-events-mini/",
+    "https://ph7builder.com/marketplace/community-events-mini/?checkout=return",
   );
+  assert.equal(client.state.lastPayload.payment_source.paypal.experience_context.cancel_url,
+    "https://ph7builder.com/marketplace/community-events-mini/?checkout=cancelled");
   const duplicate = await createOrder(worker, env);
   assert.equal(duplicate.status, 200);
+  assert.equal((await duplicate.json()).approvalUrl, approvalUrl);
   assert.equal(client.state.createCalls, 1);
 });
 
@@ -300,9 +307,24 @@ test("a PayPal Wallet order awaiting buyer approval stays unpaid", async () => {
   const order = await createOrder(newWorker(client), env);
 
   assert.equal(order.status, 201);
-  assert.deepEqual(await order.json(), { orderId: "ORDER123456789", status: "CREATED" });
+  assert.deepEqual(await order.json(), { orderId: "ORDER123456789", status: "CREATED", approvalUrl });
   assert.equal(env.ORDERS.orders[0].status, "CREATED");
   assert.equal(client.state.captureCalls, 0);
+});
+
+test("an order can redirect only to the matching PayPal environment and order", async () => {
+  for (const href of [
+    "https://www.paypal.com/checkoutnow?token=ORDER123456789",
+    "https://www.sandbox.paypal.com/checkoutnow?token=OTHER123456789",
+    "https://example.net/checkoutnow?token=ORDER123456789",
+    "https://www.sandbox.paypal.com/checkoutnow?token=ORDER123456789&token=OTHER123456789",
+  ]) {
+    const client = paypal({ links: [{ rel: "payer-action", href }] });
+    const env = environment();
+    assert.equal((await createOrder(newWorker(client), env)).status, 502);
+    assert.equal(env.ORDERS.orders.length, 0);
+    assert.equal(client.state.captureCalls, 0);
+  }
 });
 
 test("KV quota failures pause ordering before PayPal is called", async () => {
@@ -343,7 +365,7 @@ test("capture requests the PayPal details required to verify fulfilment", async 
       const pathname = new URL(url).pathname;
       if (pathname === "/v1/oauth2/token") return Response.json({ access_token: "example-token" });
       if (pathname === "/v2/checkout/orders") {
-        return Response.json({ id: "ORDER123456789", status: "PAYER_ACTION_REQUIRED" }, { status: 201 });
+        return Response.json({ id: "ORDER123456789", status: "PAYER_ACTION_REQUIRED", links: approvalLinks }, { status: 201 });
       }
       if (pathname === "/v2/checkout/orders/ORDER123456789") {
         assert.equal(options.method, undefined);

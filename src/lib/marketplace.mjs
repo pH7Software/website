@@ -143,6 +143,19 @@ export const contributionMessage = ({ amount, minimum, suggested }) => {
   return "You receive the same complete extension; the extra supports future maintenance.";
 };
 
+export const isPayPalApprovalUrl = (value, environment, orderId) => {
+  if (typeof value !== "string" || !["production", "sandbox"].includes(environment)) return false;
+  const origin = environment === "production" ? "https://www.paypal.com" : "https://www.sandbox.paypal.com";
+  try {
+    const url = new URL(value);
+    const tokens = url.searchParams.getAll("token");
+    return url.origin === origin && url.pathname === "/checkoutnow" && !url.username && !url.password
+      && tokens.length === 1 && tokens[0] === orderId;
+  } catch {
+    return false;
+  }
+};
+
 export const isMarketplaceCheckoutReady = (config, sandboxAllowed = false) => (
   config?.enabled === true
   && typeof config.clientId === "string" && config.clientId.trim().length >= 10

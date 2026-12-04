@@ -95,8 +95,8 @@ export const paypalOrderPayload = ({ product, amount, reference, merchantId, mar
       experience_context: {
         shipping_preference: "NO_SHIPPING",
         user_action: "PAY_NOW",
-        return_url: `${marketplaceOrigin}/marketplace/${product.id}/`,
-        cancel_url: `${marketplaceOrigin}/marketplace/${product.id}/`,
+        return_url: `${marketplaceOrigin}/marketplace/${product.id}/?checkout=return`,
+        cancel_url: `${marketplaceOrigin}/marketplace/${product.id}/?checkout=cancelled`,
       },
     },
   },

@@ -81,3 +81,4 @@ export function marketplaceAvailability(
   checkoutEnabled?: boolean | null,
 ): Readonly<{ label: string; message: string; available: boolean }>;
 export function isMarketplaceCheckoutReady(config: unknown, sandboxAllowed?: boolean): boolean;
+export function isPayPalApprovalUrl(value: unknown, environment: unknown, orderId: string): value is string;

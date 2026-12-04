@@ -105,10 +105,12 @@ contributions support maintenance; they never unlock hidden product behaviour.
 2. The Worker validates the product, version, currency and minimum contribution
    against its own catalogue and confirms the exact package is readable before
    creating a PayPal order.
-3. PayPal approval returns an order ID. The Worker captures it with a
-   server-derived idempotency key and verifies amount, currency, product and
-   merchant before recording completion. Pending captures remain unavailable
-   until PayPal sends a verified completion webhook.
+3. The browser opens the hosted approval URL returned by PayPal Orders v2 for
+   that order. After PayPal returns the buyer to the product page, the browser
+   matches the order against its current checkout session. The Worker captures
+   it with a server-derived idempotency key and verifies amount, currency,
+   product and merchant before recording completion. Pending captures remain
+   unavailable until PayPal sends a verified completion webhook.
 4. The Worker checks package storage again before capture, then signs a
    short-lived token bound to the stored order, product and version. Downloads
    resolve only to the manifest-selected KV key.

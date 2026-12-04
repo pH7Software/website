@@ -2,7 +2,7 @@ import { createPayPalClient, PayPalApiError, paypalOrderPayload } from "./paypal
 import { productsById } from "./catalog.mjs";
 import { createDownloadToken, readDownloadToken, recoveryRateKey, signValue, verifySharedSecret, verifyValue } from "./security.mjs";
 import { createPackageStorage, PackageStorageUnavailableError } from "./storage.mjs";
-import { isContributionAllowed, parseUsdCents } from "../../src/lib/marketplace.mjs";
+import { isContributionAllowed, isPayPalApprovalUrl, parseUsdCents } from "../../src/lib/marketplace.mjs";
 
 const jsonHeaders = { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" };
 const idempotencyPattern = /^[A-Za-z0-9_-]{16,108}$/;
@@ -180,6 +180,12 @@ const issueDownload = async (env, catalog, storage, token, now) => {
   return new Response(storedPackage.body, { headers });
 };
 
+const payPalApprovalUrl = (order, env) => {
+  if (!Array.isArray(order.links)) return undefined;
+  return order.links.find((link) => ["payer-action", "approve"].includes(link?.rel)
+    && isPayPalApprovalUrl(link.href, env.PAYPAL_ENVIRONMENT, order.id))?.href;
+};
+
 const createOrder = async (request, env, catalog, storage, paypal, now, randomUUID) => {
   requireOrigin(request, env);
   await requirePurchasesEnabled(request, env);
@@ -201,7 +207,9 @@ const createOrder = async (request, env, catalog, storage, paypal, now, randomUU
     if (existing.product_id !== product.id || existing.product_version !== product.version || existing.amount !== amount) {
       throw new HttpError(409, "Idempotency key was already used for another order.");
     }
-    return json(request, env, { orderId: existing.paypal_order_id, status: existing.status }, 200);
+    const remote = existing.status === "CREATED" ? await paypal.getOrder(env, existing.paypal_order_id) : null;
+    const approvalUrl = remote?.id === existing.paypal_order_id ? payPalApprovalUrl(remote, env) : undefined;
+    return json(request, env, { orderId: existing.paypal_order_id, status: existing.status, approvalUrl }, 200);
   }
 
   const reference = randomUUID();
@@ -215,6 +223,8 @@ const createOrder = async (request, env, catalog, storage, paypal, now, randomUU
   if (!paypalOrderPattern.test(order.id ?? "") || !["CREATED", "PAYER_ACTION_REQUIRED"].includes(order.status)) {
     throw new HttpError(502, "PayPal did not create a valid order.");
   }
+  const approvalUrl = payPalApprovalUrl(order, env);
+  if (!approvalUrl) throw new HttpError(502, "PayPal did not provide a valid checkout link.");
   await env.ORDERS.prepare(
     `INSERT INTO marketplace_orders
       (idempotency_key, paypal_order_id, product_id, product_version, amount, currency, status, reference, created_at, updated_at)
@@ -231,7 +241,7 @@ const createOrder = async (request, env, catalog, storage, paypal, now, randomUU
     new Date(now()).toISOString(),
   ).run();
   console.info("marketplace_order_created", { productId: product.id, orderId: order.id });
-  return json(request, env, { orderId: order.id, status: "CREATED" }, 201);
+  return json(request, env, { orderId: order.id, status: "CREATED", approvalUrl }, 201);
 };
 
 const captureOrder = async (request, env, catalog, storage, paypal, orderId, now) => {
