@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import MarketplaceProductCard from "../../components/MarketplaceProductCard.astro";
-import { marketplace, marketplaceProducts } from "../../data/marketplace";
+import { marketplaceProducts } from "../../data/marketplace";
 
 const description = "Official premium pH7Builder extensions with transparent pay-what-you-wish pricing, verified compatibility and no subscription.";
 const activeProducts = marketplaceProducts.filter((product) => product.verification.status !== "retired");
@@ -42,12 +42,6 @@ const activeProducts = marketplaceProducts.filter((product) => product.verificat
       <div class="marketplace-grid">
         {activeProducts.map((product) => <MarketplaceProductCard product={product} />)}
       </div>
-      {!marketplace.checkout.enabled && (
-        <p class="catalogue-notice">
-          <strong>Checkout is currently paused.</strong> No payment can start until at least one
-          extension has passed its package, compatibility, payment and delivery checks.
-        </p>
-      )}
     </div>
   </section>
 
@@ -136,14 +130,6 @@ const activeProducts = marketplaceProducts.filter((product) => product.verificat
 
   .marketplace-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
   .marketplace-grid > :only-child { grid-column: span 2; max-width: 48rem; }
-
-  .catalogue-notice {
-    max-width: 58rem;
-    margin: 2.5rem 0 0;
-    padding: 1rem 1.2rem;
-    border-left: 0.4rem solid var(--coral);
-    background: var(--paper-strong);
-  }
 
   .standards-grid { align-items: start; }
   .purchase-path-grid {

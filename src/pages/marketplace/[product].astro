@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import MarketplaceCheckout from "../../components/MarketplaceCheckout.astro";
-import { marketplace, marketplaceProducts } from "../../data/marketplace";
+import { marketplaceProducts } from "../../data/marketplace";
 import { formatUsd, marketplaceAvailability } from "../../lib/marketplace.mjs";
 import { site } from "../../data/site";
 
@@ -12,7 +12,7 @@ export const getStaticPaths = () => marketplaceProducts
 const { product } = Astro.props;
 const path = `/marketplace/${product.id}/`;
 const isVerified = product.verification.status === "verified";
-const availability = marketplaceAvailability(product, marketplace.checkout.enabled);
+const availability = marketplaceAvailability(product);
 const description = isVerified
   ? `${product.summary} Official pH7Builder extension from ${formatUsd(product.pricing.minimum)} USD.`
   : `${product.summary} Official pH7Builder extension candidate under release review.`;
@@ -28,15 +28,6 @@ const schema = {
   softwareRequirements: `pH7Builder ${product.compatibility.pH7Builder.min} up to, but not including, ${product.compatibility.pH7Builder.maxExclusive}; PHP ${product.compatibility.php}`,
   author: { "@id": `${site.origin}/#creator` },
   publisher: { "@id": `${site.origin}/#organization` },
-  ...(availability.available ? {
-    offers: {
-      "@type": "Offer",
-      price: product.pricing.minimum,
-      priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
-      url: `${site.origin}${path}`,
-    },
-  } : {}),
 };
 ---
 
@@ -50,7 +41,7 @@ const schema = {
         <div class="product-meta">
           <span>Version {product.version}</span>
           <span>pH7Builder {product.compatibility.pH7Builder.min}–20.x</span>
-          <span class:list={["release-pill", { verified: availability.available }]}>{availability.label}</span>
+          <span class:list={["release-pill", { verified: isVerified }]}>{availability.label}</span>
         </div>
       </div>
       <aside class="product-ticket" aria-label="Product price">

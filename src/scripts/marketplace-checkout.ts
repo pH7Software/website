@@ -1,6 +1,6 @@
 export {};
 
-import { contributionMessage, normalizeUsdAmount, parseUsdCents } from "../lib/marketplace.mjs";
+import { contributionMessage, isMarketplaceCheckoutReady, normalizeUsdAmount, parseUsdCents } from "../lib/marketplace.mjs";
 
 type MarketplaceApiConfig = {
   enabled: boolean;
@@ -41,7 +41,15 @@ const statusMessage = panel?.querySelector<HTMLElement>("[data-checkout-status]"
 const result = panel?.querySelector<HTMLElement>("[data-checkout-result]");
 const finalAmount = panel?.querySelector<HTMLElement>("[data-final-amount]");
 const contributionFeedback = panel?.querySelector<HTMLElement>("[data-contribution-message]");
-const checkoutAvailable = panel?.dataset.marketplaceCheckout === "enabled";
+const checkoutHeading = panel?.querySelector<HTMLElement>("[data-checkout-heading]");
+const amountLabel = panel?.querySelector<HTMLElement>("[data-checkout-amount-label]");
+const amountNote = panel?.querySelector<HTMLElement>("[data-checkout-amount-note]");
+const checkoutPaused = panel?.querySelector<HTMLElement>("[data-checkout-paused]");
+const submit = form?.querySelector<HTMLButtonElement>("[data-checkout-submit]");
+const apiOrigin = panel?.dataset.apiOrigin;
+const checkoutEligible = panel?.dataset.marketplaceCheckout === "eligible";
+const sandboxAllowed = panel?.dataset.sandboxAllowed === "true";
+let checkoutReady = false;
 const minimum = Number(panel?.dataset.minimum ?? "0");
 const suggested = Number(panel?.dataset.suggested ?? "0");
 const minimumCents = parseUsdCents(minimum);
@@ -59,6 +67,18 @@ const selectedAmount = () => {
 
 const showStatus = (message: string) => {
   if (statusMessage) statusMessage.textContent = message;
+};
+
+const setCheckoutReady = (ready: boolean) => {
+  checkoutReady = ready;
+  if (submit) {
+    submit.hidden = !ready;
+    submit.disabled = !ready;
+  }
+  if (checkoutPaused) checkoutPaused.hidden = ready;
+  if (checkoutHeading) checkoutHeading.textContent = ready ? "Choose what the extension is worth to you." : "Preview your contribution.";
+  if (amountLabel) amountLabel.textContent = ready ? "Final amount" : "Contribution preview";
+  if (amountNote) amountNote.textContent = ready ? "Confirmed again by PayPal" : "No payment can start yet";
 };
 
 const updateAmount = () => {
@@ -86,10 +106,13 @@ const loadPayPal = async (environment: MarketplaceApiConfig["environment"]) => {
     ? "https://www.paypal.com/web-sdk/v6/core"
     : "https://www.sandbox.paypal.com/web-sdk/v6/core";
   script.async = true;
-  document.head.append(script);
   await new Promise<void>((resolve, reject) => {
     script.addEventListener("load", () => resolve(), { once: true });
-    script.addEventListener("error", () => reject(new Error("PayPal could not be loaded.")), { once: true });
+    script.addEventListener("error", () => {
+      script.remove();
+      reject(new Error("PayPal could not be loaded."));
+    }, { once: true });
+    document.head.append(script);
   });
 };
 
@@ -99,6 +122,14 @@ const requestJson = async (url: string, options?: RequestInit) => {
   if (!response.ok) throw new Error(typeof body.error === "string" ? body.error : "Checkout request failed.");
   return body;
 };
+
+const getCheckoutConfig = async () => requestJson(`${apiOrigin}/v1/config`, { cache: "no-store" }) as Promise<MarketplaceApiConfig>;
+
+if (checkoutEligible && apiOrigin) {
+  void getCheckoutConfig()
+    .then((config) => setCheckoutReady(isMarketplaceCheckoutReady(config, sandboxAllowed)))
+    .catch(() => setCheckoutReady(false));
+}
 
 form?.addEventListener("change", updateAmount);
 form?.addEventListener("input", (event) => {
@@ -111,8 +142,8 @@ form?.addEventListener("input", (event) => {
 
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!checkoutAvailable) {
-    showStatus("Checkout is still in release verification. No payment was started.");
+  if (!checkoutReady) {
+    showStatus("Checkout is temporarily paused.");
     return;
   }
   const amount = selectedAmount();
@@ -122,7 +153,6 @@ form?.addEventListener("submit", async (event) => {
     return;
   }
 
-  const apiOrigin = panel?.dataset.apiOrigin;
   const productId = panel?.dataset.productId;
   const productVersion = panel?.dataset.productVersion;
   if (!apiOrigin || !productId || !productVersion) {
@@ -130,13 +160,15 @@ form?.addEventListener("submit", async (event) => {
     return;
   }
 
-  const submit = form.querySelector<HTMLButtonElement>("button[type='submit']");
   if (submit) submit.disabled = true;
   showStatus("Preparing secure PayPal checkout…");
 
   try {
-    const config = await requestJson(`${apiOrigin}/v1/config`) as MarketplaceApiConfig;
-    if (!config.enabled || !config.clientId) throw new Error("Purchases are temporarily paused.");
+    const config = await getCheckoutConfig();
+    if (!isMarketplaceCheckoutReady(config, sandboxAllowed) || !config.clientId) {
+      setCheckoutReady(false);
+      throw new Error("Purchases are temporarily paused.");
+    }
     await loadPayPal(config.environment);
     if (!window.paypal) throw new Error("PayPal could not be initialized.");
 
@@ -204,7 +236,7 @@ form?.addEventListener("submit", async (event) => {
   } catch (error) {
     showStatus(error instanceof Error ? error.message : "Checkout could not be started.");
   } finally {
-    if (submit) submit.disabled = false;
+    if (submit) submit.disabled = !checkoutReady;
   }
 });
 

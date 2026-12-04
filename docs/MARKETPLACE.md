@@ -142,9 +142,11 @@ details. A browser redirect alone cannot grant a package.
 8. Request explicit owner authorisation before any production credential,
    payment, refund or purchase activation.
 
-Turning on `marketplace/config.json` alone cannot activate production. The
-public config forbids that state, while the Worker also requires its independent
-production gate.
+The static catalogue declares whether a product has a verified, purchasable
+package. Its production pages only show the PayPal button after the Worker
+reports an enabled production checkout. Sandbox checkout on the public site
+requires a separate static opt-in. The Worker verifies eligibility, payment,
+and delivery independently for each request.
 
 ## Maintenance
 

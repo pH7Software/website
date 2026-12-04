@@ -8,15 +8,15 @@ type Props = {
 };
 
 const { product } = Astro.props;
-const checkoutAvailable = marketplace.checkout.enabled
-  && product.purchasable
-  && product.verification.status === "verified";
+const checkoutEligible = product.purchasable && product.verification.status === "verified";
+const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.environment === "sandbox";
 ---
 
 <section
   class="checkout-panel"
   aria-labelledby="checkout-title"
-  data-marketplace-checkout={checkoutAvailable ? "enabled" : "disabled"}
+  data-marketplace-checkout={checkoutEligible ? "eligible" : "disabled"}
+  data-sandbox-allowed={String(sandboxAllowed)}
   data-product-id={product.id}
   data-product-version={product.version}
   data-minimum={product.pricing.minimum}
@@ -26,9 +26,7 @@ const checkoutAvailable = marketplace.checkout.enabled
   <div class="checkout-heading">
     <div>
       <p class="eyebrow">Pay what you wish</p>
-      <h2 id="checkout-title">
-        {checkoutAvailable ? "Choose what the extension is worth to you." : "Preview your contribution."}
-      </h2>
+      <h2 id="checkout-title" data-checkout-heading>Preview your contribution.</h2>
     </div>
     <p>
       Every contribution receives the same complete package. The recommended amount
@@ -85,8 +83,8 @@ const checkoutAvailable = marketplace.checkout.enabled
 
     <div class="checkout-summary" aria-live="polite">
       <div>
-        <p>{checkoutAvailable ? "Final amount" : "Contribution preview"}</p>
-        <small>{checkoutAvailable ? "Confirmed again by PayPal" : "No payment can start yet"}</small>
+        <p data-checkout-amount-label>Contribution preview</p>
+        <small data-checkout-amount-note>No payment can start yet</small>
       </div>
       <strong data-final-amount>{formatUsd(product.pricing.suggested)} USD</strong>
     </div>
@@ -97,25 +95,21 @@ const checkoutAvailable = marketplace.checkout.enabled
       <li><strong>Purchase recovery</strong><span>Create a fresh expiring link with the PayPal order details.</span></li>
     </ul>
 
-    {checkoutAvailable ? (
-      <>
-        <button class="button" type="submit">Continue securely with PayPal</button>
-        <paypal-button hidden></paypal-button>
-      </>
-    ) : (
-      <div id="release-status" class="checkout-paused">
-        <div role="status">
-          <strong>Release verification is in progress.</strong>
-          <span>No payment can start yet. Try the amounts above to preview the exact total.</span>
-        </div>
-        <ol class="release-steps">
-          <li><span>1</span><strong>Choose</strong><small>Preview a contribution</small></li>
-          <li><span>2</span><strong>Review</strong><small>See the exact total</small></li>
-          <li><span>3</span><strong>Pay later</strong><small>Only after checkout opens</small></li>
-        </ol>
-        <a href="#package-title">Review the package and compatibility</a>
-      </div>
+    {checkoutEligible && (
+      <button class="button" type="submit" data-checkout-submit hidden disabled>Continue securely with PayPal</button>
     )}
+    <div id="release-status" class="checkout-paused" data-checkout-paused>
+      <div role="status">
+        <strong>Checkout is currently paused.</strong>
+        <span>No payment can start yet. Try the amounts above to preview the exact total.</span>
+      </div>
+      <ol class="release-steps">
+        <li><span>1</span><strong>Choose</strong><small>Preview a contribution</small></li>
+        <li><span>2</span><strong>Review</strong><small>See the exact total</small></li>
+        <li><span>3</span><strong>Pay later</strong><small>Only after checkout opens</small></li>
+      </ol>
+      <a href="#package-title">Review the package and compatibility</a>
+    </div>
 
     <p class="checkout-terms">
       One payment. No subscription. Purchase means accepting the{" "}
@@ -132,6 +126,9 @@ const checkoutAvailable = marketplace.checkout.enabled
 </script>
 
 <style>
+  [data-checkout-submit][hidden],
+  [data-checkout-paused][hidden] { display: none; }
+
   .checkout-panel {
     padding: clamp(1.5rem, 5vw, 3.5rem);
     border: 2px solid var(--ink);

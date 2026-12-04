@@ -7,6 +7,7 @@ import {
   contributionMessage,
   formatUsd,
   isContributionAllowed,
+  isMarketplaceCheckoutReady,
   marketplaceAvailability,
   normalizeUsdAmount,
   parseUsdCents,
@@ -107,6 +108,20 @@ test("availability reflects verification and checkout state", () => {
   });
   assert.equal(marketplaceAvailability(verifiedProduct(), false).available, false);
   assert.equal(marketplaceAvailability(verifiedProduct(), true).available, true);
+  assert.equal(marketplaceAvailability(verifiedProduct()).label, "Verified package");
+  assert.equal(marketplaceAvailability(verifiedProduct()).available, false);
+});
+
+test("public checkout requires an enabled Worker and a usable PayPal client ID", () => {
+  const production = { enabled: true, environment: "production", clientId: "test-client-id" };
+  assert.equal(isMarketplaceCheckoutReady(production), true);
+  assert.equal(isMarketplaceCheckoutReady({ ...production, enabled: false }), false);
+  assert.equal(isMarketplaceCheckoutReady({ ...production, clientId: "" }), false);
+  assert.equal(isMarketplaceCheckoutReady({ ...production, environment: "unknown" }), false);
+  assert.equal(isMarketplaceCheckoutReady(undefined), false);
+  const sandbox = { ...production, environment: "sandbox" };
+  assert.equal(isMarketplaceCheckoutReady(sandbox), false);
+  assert.equal(isMarketplaceCheckoutReady(sandbox, true), true);
 });
 
 test("public config cannot enable production checkout", () => {

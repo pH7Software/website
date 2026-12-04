@@ -78,5 +78,6 @@ export function contributionMessage(pricing: {
 }): string;
 export function marketplaceAvailability(
   product: MarketplaceProduct,
-  checkoutEnabled: boolean,
+  checkoutEnabled?: boolean | null,
 ): Readonly<{ label: string; message: string; available: boolean }>;
+export function isMarketplaceCheckoutReady(config: unknown, sandboxAllowed?: boolean): boolean;

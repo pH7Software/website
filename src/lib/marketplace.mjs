@@ -143,7 +143,13 @@ export const contributionMessage = ({ amount, minimum, suggested }) => {
   return "You receive the same complete extension; the extra supports future maintenance.";
 };
 
-export const marketplaceAvailability = (product, checkoutEnabled) => {
+export const isMarketplaceCheckoutReady = (config, sandboxAllowed = false) => (
+  config?.enabled === true
+  && typeof config.clientId === "string" && config.clientId.trim().length >= 10
+  && (config.environment === "production" || (sandboxAllowed && config.environment === "sandbox"))
+);
+
+export const marketplaceAvailability = (product, checkoutEnabled = null) => {
   if (product.verification.status === "candidate") {
     return Object.freeze({
       label: "In release review",
@@ -158,10 +164,17 @@ export const marketplaceAvailability = (product, checkoutEnabled) => {
       available: false,
     });
   }
-  if (!product.purchasable || !checkoutEnabled) {
+  if (!product.purchasable || checkoutEnabled === false) {
     return Object.freeze({
       label: "Checkout paused",
       message: "No payment can start while delivery or compatibility is under review.",
+      available: false,
+    });
+  }
+  if (checkoutEnabled === null) {
+    return Object.freeze({
+      label: "Verified package",
+      message: "View compatibility, package contents and current checkout availability on the product page.",
       available: false,
     });
   }

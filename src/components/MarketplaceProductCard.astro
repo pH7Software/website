@@ -1,6 +1,5 @@
 ---
 import type { MarketplaceProduct } from "../data/marketplace";
-import { marketplace } from "../data/marketplace";
 import { formatUsd, marketplaceAvailability } from "../lib/marketplace.mjs";
 
 type Props = {
@@ -9,13 +8,13 @@ type Props = {
 
 const { product } = Astro.props;
 const isVerified = product.verification.status === "verified";
-const availability = marketplaceAvailability(product, marketplace.checkout.enabled);
+const availability = marketplaceAvailability(product);
 ---
 
 <article class="marketplace-card">
   <div class="marketplace-card-topline">
     <span>{product.category}</span>
-    <span class:list={["release-state", { verified: availability.available }]}>
+    <span class:list={["release-state", { verified: isVerified }]}>
       {availability.label}
     </span>
   </div>
