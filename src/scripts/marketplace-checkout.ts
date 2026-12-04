@@ -123,12 +123,29 @@ const requestJson = async (url: string, options?: RequestInit) => {
   return body;
 };
 
-const getCheckoutConfig = async () => requestJson(`${apiOrigin}/v1/config`, { cache: "no-store" }) as Promise<MarketplaceApiConfig>;
+let paypalSdk: PayPalSdk | undefined;
 
 if (checkoutEligible && apiOrigin) {
-  void getCheckoutConfig()
-    .then((config) => setCheckoutReady(isMarketplaceCheckoutReady(config, sandboxAllowed)))
-    .catch(() => setCheckoutReady(false));
+  void (async () => {
+    const config: MarketplaceApiConfig = await requestJson(`${apiOrigin}/v1/config`, { cache: "no-store" });
+    if (!isMarketplaceCheckoutReady(config, sandboxAllowed) || !config.clientId) return;
+
+    await loadPayPal(config.environment);
+    if (!window.paypal) throw new Error("PayPal did not load.");
+    const sdk = await window.paypal.createInstance({
+      clientId: config.clientId,
+      components: ["paypal-payments"],
+      pageType: "product-details",
+    });
+    const eligibility = await sdk.findEligibleMethods({ currencyCode: "USD" });
+    if (!eligibility.isEligible("paypal")) throw new Error("PayPal is unavailable in this browser.");
+
+    paypalSdk = sdk;
+    setCheckoutReady(true);
+  })().catch(() => {
+    setCheckoutReady(false);
+    showStatus("PayPal checkout did not load. Refresh the page to try again.");
+  });
 }
 
 form?.addEventListener("change", updateAmount);
@@ -142,7 +159,7 @@ form?.addEventListener("input", (event) => {
 
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!checkoutReady) {
+  if (!checkoutReady || !paypalSdk) {
     showStatus("Checkout is temporarily paused.");
     return;
   }
@@ -164,22 +181,6 @@ form?.addEventListener("submit", async (event) => {
   showStatus("Preparing secure PayPal checkout…");
 
   try {
-    const config = await getCheckoutConfig();
-    if (!isMarketplaceCheckoutReady(config, sandboxAllowed) || !config.clientId) {
-      setCheckoutReady(false);
-      throw new Error("Purchases are temporarily paused.");
-    }
-    await loadPayPal(config.environment);
-    if (!window.paypal) throw new Error("PayPal could not be initialized.");
-
-    const sdk = await window.paypal.createInstance({
-      clientId: config.clientId,
-      components: ["paypal-payments"],
-      pageType: "product-details",
-    });
-    const eligibility = await sdk.findEligibleMethods({ currencyCode: "USD" });
-    if (!eligibility.isEligible("paypal")) throw new Error("PayPal is not available for this browser.");
-
     const idempotencyKey = crypto.randomUUID();
     const createOrder = async () => {
       const order = await requestJson(`${apiOrigin}/v1/orders`, {
@@ -193,7 +194,7 @@ form?.addEventListener("submit", async (event) => {
       return { orderId: order.orderId as string };
     };
 
-    const session = sdk.createPayPalOneTimePaymentSession({
+    const session = paypalSdk.createPayPalOneTimePaymentSession({
       onApprove: async ({ orderId }) => {
         showStatus("Verifying payment…");
         const capture = await requestJson(`${apiOrigin}/v1/orders/${encodeURIComponent(orderId)}/capture`, {
@@ -232,9 +233,11 @@ form?.addEventListener("submit", async (event) => {
       onError: () => showStatus("PayPal could not complete checkout. No download was granted."),
     });
 
+    // Start the PayPal session in the same user gesture that submitted the form.
+    // The Worker checks that purchases are still open before creating the order.
     await session.start({ presentationMode: "auto" }, createOrder());
-  } catch (error) {
-    showStatus(error instanceof Error ? error.message : "Checkout could not be started.");
+  } catch {
+    showStatus("PayPal checkout could not be opened. Please try again.");
   } finally {
     if (submit) submit.disabled = !checkoutReady;
   }
