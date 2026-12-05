@@ -15,7 +15,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  # PR builds must not replace the queued deployment of a synced release.
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
   cancel-in-progress: false
 
 jobs:
