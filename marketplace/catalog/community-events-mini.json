@@ -24,11 +24,11 @@
   },
   "version": "1.0.0",
   "releasedAt": "2026-11-23",
-  "updatedAt": "2026-11-29",
+  "updatedAt": "2026-12-06",
   "compatibility": {
     "pH7Builder": {
-      "min": "20.0.0",
-      "maxExclusive": "21.0.0"
+      "min": "20.0.2",
+      "maxExclusive": "20.0.3"
     },
     "php": ">=8.3 <8.6"
   },
@@ -43,10 +43,10 @@
   "installation": {
     "target": "_repository/module/community-events-mini/",
     "steps": [
-      "Back up the application files and database.",
+      "Run pH7Builder 20.0.2 and back up the application files and database.",
       "Extract the community-events-mini folder into _repository/module/.",
       "Open the pH7Builder admin panel and install Community Events Mini from Modules.",
-      "Review the new module before publishing the first event."
+      "Open /m/community-events-mini/admin/index as an administrator to publish an event."
     ],
     "uninstall": "Use the module manager to uninstall the module. Uninstalling removes the module tables and their event data after the administrator confirms the action."
   },
@@ -87,13 +87,12 @@
   },
   "verification": {
     "status": "verified",
-    "verifiedAt": "2026-11-29",
+    "verifiedAt": "2026-12-06",
     "checks": [
-      "PHP syntax, focused policy behaviour and PHPStan",
-      "MySQL install, foreign-key integrity and clean uninstall",
-      "Fresh pH7Builder 20.0.1 install and administrator module lifecycle",
-      "Member RSVP, duplicate, capacity, withdrawal and privacy journeys",
-      "Deterministic package build with verified SHA-256 and byte size"
+      "PHP syntax and focused event policy checks",
+      "Exact release package verified by SHA-256 and byte size",
+      "pH7Builder 20.0.2 with PHP 8.5 and MySQL 8.4: module-manager installation, publishing and clean uninstall",
+      "Signed-in member RSVP and withdrawal in Chrome"
     ]
   },
   "purchasable": true

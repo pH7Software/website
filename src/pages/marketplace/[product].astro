@@ -16,6 +16,11 @@ const availability = marketplaceAvailability(product);
 const description = isVerified
   ? `${product.summary} Official pH7Builder extension from ${formatUsd(product.pricing.minimum)} USD.`
   : `${product.summary} Official pH7Builder extension candidate under release review.`;
+const { min: minimumCoreVersion, maxExclusive: nextUnverifiedCoreVersion } = product.compatibility.pH7Builder;
+const [major, minor, patch] = minimumCoreVersion.split(".");
+const coreVersionLabel = nextUnverifiedCoreVersion === `${major}.${minor}.${Number(patch) + 1}`
+  ? minimumCoreVersion
+  : `${minimumCoreVersion} or later, before ${nextUnverifiedCoreVersion}`;
 const schema = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
@@ -25,7 +30,7 @@ const schema = {
   applicationCategory: "BusinessApplication",
   operatingSystem: "pH7Builder",
   softwareVersion: product.version,
-  softwareRequirements: `pH7Builder ${product.compatibility.pH7Builder.min} up to, but not including, ${product.compatibility.pH7Builder.maxExclusive}; PHP ${product.compatibility.php}`,
+  softwareRequirements: `pH7Builder ${coreVersionLabel}; PHP ${product.compatibility.php}`,
   author: { "@id": `${site.origin}/#creator` },
   publisher: { "@id": `${site.origin}/#organization` },
 };
@@ -40,7 +45,7 @@ const schema = {
         <p class="lede">{product.summary}</p>
         <div class="product-meta">
           <span>Version {product.version}</span>
-          <span>pH7Builder {product.compatibility.pH7Builder.min}–20.x</span>
+          <span>pH7Builder {coreVersionLabel}</span>
           <span class:list={["release-pill", { verified: isVerified }]}>{availability.label}</span>
         </div>
       </div>
@@ -90,7 +95,10 @@ const schema = {
   </section>
 
   <section class="section">
-    <div class="shell"><MarketplaceCheckout product={product} /></div>
+    <div class="shell">
+      {isVerified && <p>Check that your installation uses pH7Builder {coreVersionLabel} before buying. <a href="#installation-title">Read the installation steps</a>.</p>}
+      <MarketplaceCheckout product={product} />
+    </div>
   </section>
 
   <section class="section surface" aria-labelledby="package-title">
@@ -103,7 +111,7 @@ const schema = {
         </ul>
       </div>
       <dl class="package-facts">
-        <div><dt>pH7Builder</dt><dd>{product.compatibility.pH7Builder.min} to 20.x</dd></div>
+        <div><dt>pH7Builder</dt><dd>{coreVersionLabel}</dd></div>
         <div><dt>PHP</dt><dd>{product.compatibility.php}</dd></div>
         <div><dt>Dependencies</dt><dd>{product.dependencies.length ? product.dependencies.join(", ") : "None"}</dd></div>
         <div><dt>Updated</dt><dd>{product.updatedAt}</dd></div>

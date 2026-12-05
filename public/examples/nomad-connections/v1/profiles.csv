@@ -1,0 +1,4 @@
+first_name,last_name,username,email,sex,match_sex,birth_date,description,country,city,state,zip_code,is_active
+Maya,Example,nomadmaya,maya@nomad.example.test,female,male,1993-05-14,"Demo profile. Wellington-based book lover planning a trip to Melbourne.",NZ,Wellington,Wellington,6011,1
+Alex,Example,nomadalex,alex@nomad.example.test,male,female,1990-09-08,"Demo profile. New to Wellington and looking for company on weekend walks.",NZ,Wellington,Wellington,6011,1
+Sofia,Example,nomadsofia,sofia@nomad.example.test,female,male,1995-01-22,"Demo profile. Based in Melbourne and learning where to find a good coastal walk.",AU,Melbourne,Victoria,3000,1
