@@ -1,0 +1,50 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { site } from "../../data/site";
+
+const release = "20.0.2";
+const releaseRef = `v${release}`;
+const core = site.githubUrl;
+const docs = `${core}/blob/${releaseRef}/docs`;
+const profilesUrl = "/examples/nomad-connections/v1/profiles.csv";
+---
+
+<BaseLayout
+  title="Nomad Connections example | Build with pH7Builder"
+  description="Reproduce a travel and expat dating community in staging with pH7Builder, three synthetic profiles and a checklist for discovery and messaging."
+  path="/build/nomad-connections/"
+>
+  <article class="section narrow-shell">
+    <header>
+      <p class="eyebrow">pH7Builder build example · Version 1</p>
+      <h1>Nomad Connections</h1>
+      <p class="lede">A dating community for people who travel or live abroad. Start with city-based discovery and member messaging, then decide what travel-specific features the community actually needs.</p>
+      <p><a class="button button-dark" href={profilesUrl} download>Download three sample profiles</a></p>
+    </header>
+
+    <section class="section-tight" aria-labelledby="setup">
+      <h2 id="setup">Reproduce it in staging</h2>
+      <ol>
+        <li>Install <a href={`${core}/releases/tag/${releaseRef}`}>pH7Builder {release}</a> using the <a href={`${docs}/QUICK_START.md`}>quick start</a>. Keep the site private, route email to a staging mail catcher and skip the installer's sample data.</li>
+        <li>Set the site name to <strong>Nomad Connections</strong> in the general settings. Use the core profile and search pages with city and country. Keep messaging enabled and give test members permission to send messages.</li>
+        <li>Go to <strong>Administration → Users → Import Users</strong>. Preview the CSV before importing. On a fresh database, expect three importable rows and zero duplicates. See the <a href={`${docs}/DATA_MIGRATION.md#preview-and-import-in-ph7builder`}>CSV import guide</a> for the full procedure.</li>
+        <li>Create two separate staging accounts for signing in and messaging. Use only addresses routed to your mail catcher. The three imported profiles use reserved example addresses and have no shared or published password.</li>
+      </ol>
+    </section>
+
+    <section class="section-tight" aria-labelledby="verify">
+      <h2 id="verify">Check the member journey</h2>
+      <ol>
+        <li>Find Maya and Alex with a Wellington location search. Check that Sofia in Melbourne is excluded. In Quick Search, use ages 18–65 and leave <strong>With photo</strong> off. Search as a man looking for women to find Maya, then as a woman looking for men to find Alex. Switch to Melbourne, Australia to find Sofia.</li>
+        <li>Send a message between the two staging accounts. Sign into the recipient account and confirm it can read the message and send a reply.</li>
+        <li>Preview the CSV again. Expect three duplicates. Before launch, start with a clean production database or remove all synthetic accounts and messages from the instance.</li>
+      </ol>
+    </section>
+
+    <section class="section-tight" aria-labelledby="extend">
+      <h2 id="extend">Extend the example when members need it</h2>
+      <p>The core handles profiles, discovery and messaging. Upcoming stops and multi-city itineraries would require customisation. If the community starts organising meetups, <a href="/marketplace/community-events-mini/">Community Events Mini</a> is an optional extension for events and RSVPs.</p>
+      <p><a href="/build/">Generate a blueprint for your own idea</a></p>
+    </section>
+  </article>
+</BaseLayout>
