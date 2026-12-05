@@ -101,15 +101,26 @@ order request instead. Logs omit the PayPal response body and credentials.
 6. Obtain explicit owner approval before configuring production credentials,
    accepting a real payment, issuing a real refund or enabling live checkout.
 
-## Automated disabled-sandbox deployment
+## GitHub Actions deployment
 
-The repository workflow `.github/workflows/deploy-marketplace-worker.yml`
-verifies marketplace changes on every relevant push. Deployment stays skipped
-until `MARKETPLACE_WORKER_DEPLOY_ENABLED=true` is configured in GitHub and the
-documented Cloudflare secrets and resource identifiers are available in the
-`marketplace-sandbox` environment. It renders an untracked configuration,
-deploys with PayPal sandbox and both purchase gates disabled, then checks the
-public configuration endpoint. The workflow cannot enable production sales.
+`Deploy marketplace Worker` verifies source on relevant pushes. Deployments
+are dispatched from `main` with an explicit target.
+
+| Target | GitHub environment | Settings |
+| --- | --- | --- |
+| `production` | `marketplace-production` | Secrets `MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Variables `MARKETPLACE_D1_DATABASE_ID` and `MARKETPLACE_KV_NAMESPACE_ID` must identify the existing production bindings. |
+| `sandbox` | `marketplace-sandbox` | Secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Variables `MARKETPLACE_D1_DATABASE_ID`, `MARKETPLACE_KV_NAMESPACE_ID` and `MARKETPLACE_PAYPAL_MERCHANT_ID` must match the sandbox resources. Set the repository variable `MARKETPLACE_WORKER_DEPLOY_ENABLED=true` before dispatch. |
+
+For production, restrict the GitHub environment to `main` and use a dedicated
+Cloudflare deployment token for the marketplace account. The workflow uploads
+Worker code and bindings with `--keep-vars`, preserving Cloudflare-managed
+payment credentials and gates. It checks that the public API reports the same
+production checkout state before and after deployment. Pause checkout from
+the Worker settings with `PURCHASES_ENABLED=false` if delivery fails.
+
+For sandbox, connect `marketplace-sandbox-api.ph7builder.com` to the separate
+`ph7builder-marketplace-api-sandbox` Worker. The sandbox deployment keeps
+purchases disabled and verifies that status on the sandbox hostname.
 
 GitHub Actions can run deterministic checks and prepare an artefact. It cannot
 run Codex by itself. Ongoing Codex maintenance requires an explicitly scheduled

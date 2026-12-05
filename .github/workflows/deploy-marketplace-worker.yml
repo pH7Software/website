@@ -12,14 +12,21 @@ on:
       - "scripts/render-marketplace-worker-config.mjs"
       - "scripts/render-marketplace-worker-config.test.mjs"
       - "scripts/validate-marketplace.mjs"
+      - "src/lib/marketplace.mjs"
   workflow_dispatch:
+    inputs:
+      target:
+        description: Verify, deploy an isolated sandbox, or deploy production source
+        type: choice
+        options: [verify, sandbox, production]
+        default: verify
 
 permissions:
   contents: read
   deployments: write
 
 concurrency:
-  group: marketplace-worker-sandbox
+  group: marketplace-worker-${{ inputs.target || 'verify' }}
   cancel-in-progress: false
 
 jobs:
@@ -41,8 +48,8 @@ jobs:
       - name: Verify marketplace source
         run: npm run build:ci
 
-  deploy:
-    if: vars.MARKETPLACE_WORKER_DEPLOY_ENABLED == 'true'
+  deploy-sandbox:
+    if: github.ref == 'refs/heads/main' && inputs.target == 'sandbox' && vars.MARKETPLACE_WORKER_DEPLOY_ENABLED == 'true'
     needs: verify
     runs-on: ubuntu-latest
     environment: marketplace-sandbox
@@ -72,9 +79,62 @@ jobs:
           command: deploy --config wrangler.ci.jsonc
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verify fail-closed production route
+      - name: Verify the isolated sandbox route remains disabled
         run: |
           response="$(curl --fail-with-body --retry 5 --retry-all-errors \
             --header 'Origin: https://ph7builder.com' \
-            https://marketplace-api.ph7builder.com/v1/config)"
+            https://marketplace-sandbox-api.ph7builder.com/v1/config)"
           jq -e '.enabled == false and .environment == "sandbox"' <<< "${response}"
+
+  deploy-production:
+    if: github.ref == 'refs/heads/main' && inputs.target == 'production'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: marketplace-production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+
+      - name: Read current production checkout state
+        id: production-state
+        run: |
+          response="$(curl --fail --silent --show-error --header 'Origin: https://ph7builder.com' \
+            https://marketplace-api.ph7builder.com/v1/config)"
+          enabled="$(jq -r 'if .environment == "production" and (.enabled | type == "boolean") then .enabled else error("Unexpected production checkout state") end' <<< "${response}")"
+          echo "enabled=${enabled}" >> "${GITHUB_OUTPUT}"
+
+      - name: Prepare production configuration without runtime variables
+        env:
+          MARKETPLACE_D1_DATABASE_ID: ${{ vars.MARKETPLACE_D1_DATABASE_ID }}
+          MARKETPLACE_KV_NAMESPACE_ID: ${{ vars.MARKETPLACE_KV_NAMESPACE_ID }}
+        run: node scripts/render-marketplace-worker-config.mjs production
+
+      - name: Deploy source and preserve Cloudflare-managed payment configuration
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
+        with:
+          apiToken: ${{ secrets.MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: marketplace-worker
+          wranglerVersion: "4.169.0"
+          command: deploy --config wrangler.ci.jsonc --keep-vars
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify production checkout state is preserved
+        env:
+          CHECKOUT_ENABLED: ${{ steps.production-state.outputs.enabled }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if response="$(curl --fail --silent --show-error --header 'Origin: https://ph7builder.com' \
+              https://marketplace-api.ph7builder.com/v1/config)" &&
+              jq -e --argjson enabled "${CHECKOUT_ENABLED}" '.environment == "production" and .enabled == $enabled' <<< "${response}" >/dev/null; then
+              exit 0
+            fi
+            if [ "${attempt}" != 5 ]; then sleep 2; fi
+          done
+          echo 'The public production checkout state changed after deploying.' >&2
+          exit 1

@@ -118,7 +118,10 @@ contributions support maintenance; they never unlock hidden product behaviour.
    downloads. Dispute resolution does not automatically restore access because
    a verified financial outcome must be reconciled first.
 6. Recovery requires the PayPal order ID and matching PayPal payer email. The
-   email is checked against PayPal and is not stored locally.
+   confirmation screen has a copy button and a recovery link. The Worker
+   checks the email and capture directly with PayPal without storing the email.
+   If PayPal already captured the payment but the local order is unfinished,
+   this check can record the verified capture without making another charge.
 
 Webhook verification preserves the exact event JSON received from PayPal when
 it calls PayPal's signature-verification endpoint. Parsing and serialising the
@@ -158,22 +161,12 @@ link and build drift. It does not run Codex or publish packages. Product changes
 remain normal reviewed pull requests; an external Codex schedule can propose
 maintenance, but tests and owner-controlled release gates decide publication.
 
-Changes to the Worker, catalogue or marketplace configuration also run the
-`Deploy marketplace Worker` workflow. Its verification job always runs. The
-deployment job remains skipped until the repository variable
-`MARKETPLACE_WORKER_DEPLOY_ENABLED` is explicitly set to `true` and the
-`marketplace-sandbox` environment contains:
-
-- secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`;
-- variables `MARKETPLACE_D1_DATABASE_ID`, `MARKETPLACE_KV_NAMESPACE_ID` and
-  `MARKETPLACE_PAYPAL_MERCHANT_ID`.
-
-Use a Cloudflare token restricted to this account and Worker deployment. The
-workflow builds a temporary untracked Wrangler configuration, deploys only the
-disabled PayPal sandbox state, then verifies the public API still reports
-`enabled: false` and `environment: sandbox`. PayPal secrets remain stored in
-Cloudflare and are not copied into GitHub. Production purchase activation is a
-separate owner-authorised operation and is deliberately outside this workflow.
+Changes to the Worker, catalogue or marketplace configuration run verification
+in the `Deploy marketplace Worker` workflow. Dispatch that workflow from `main`
+to deploy a specific target. Each target has its own GitHub environment. See
+the [Worker deployment instructions](../marketplace-worker/README.md#github-actions-deployment)
+for the environment settings. Production payment credentials and launch gates
+are managed in Cloudflare.
 
 To pause sales immediately, set Worker `PURCHASES_ENABLED=false`. To retire one
 product, set `purchasable=false` before changing its verification status to
