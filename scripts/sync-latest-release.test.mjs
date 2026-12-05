@@ -37,3 +37,18 @@ Use the complete tagged package.
   assert.match(article, /## Upgrade notes\n\nUse the complete tagged package\./);
   assert.doesNotMatch(article, /^# pH7Builder/m);
 });
+
+test("relative Markdown links in release notes follow the tagged source document", () => {
+  const article = buildReleaseArticle(release, `# pH7Builder 20.1.0
+
+  Restart after preparing your upgrade.
+
+  See [the upgrade guide](UPGRADING.md#restore), [the README](../README.md),
+  [the release overview](#overview), and [the website](https://ph7builder.com/).
+  `);
+
+  assert.match(article, /\[the upgrade guide\]\(https:\/\/github\.com\/pH7Software\/pH7-Social-Dating-CMS\/blob\/v20\.1\.0\/docs\/UPGRADING\.md#restore\)/);
+  assert.match(article, /\[the README\]\(https:\/\/github\.com\/pH7Software\/pH7-Social-Dating-CMS\/blob\/v20\.1\.0\/README\.md\)/);
+  assert.ok(article.includes("[the release overview](#overview)"));
+  assert.ok(article.includes("[the website](https://ph7builder.com/)"));
+});
