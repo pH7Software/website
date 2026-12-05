@@ -39,6 +39,14 @@ class MockD1 {
       bind(...values) {
         return {
           async first() {
+            if (sql.includes("RETURNING *")) {
+              const [captureId, timestamp, orderId, sameCapture] = values;
+              const order = database.orders.find((item) => item.paypal_order_id === orderId);
+              if (!order || !["CREATED", "APPROVED", "PENDING", "COMPLETED"].includes(order.status)
+                || (order.paypal_capture_id && order.paypal_capture_id !== sameCapture)) return null;
+              Object.assign(order, { status: "COMPLETED", paypal_capture_id: captureId, updated_at: timestamp });
+              return order;
+            }
             if (sql.includes("WHERE idempotency_key")) return database.orders.find((order) => order.idempotency_key === values[0]) ?? null;
             if (sql.includes("WHERE paypal_order_id")) return database.orders.find((order) => order.paypal_order_id === values[0]) ?? null;
             if (sql.includes("FROM marketplace_webhook_events")) return database.events.has(values[0]) ? { event_id: values[0] } : null;
@@ -65,16 +73,6 @@ class MockD1 {
                 paypal_capture_id: null,
                 download_count: 0,
               });
-              return { success: true };
-            }
-            if (sql.includes("status = 'COMPLETED'")) {
-              const orderId = values.at(-1);
-              const order = database.orders.find((item) => item.paypal_order_id === orderId);
-              if (order) {
-                order.status = "COMPLETED";
-                order.paypal_capture_id = values[0];
-                order.updated_at = values[1];
-              }
               return { success: true };
             }
             if (sql.includes("status = 'PENDING'") || sql.includes("status = 'DENIED'")) {
@@ -125,6 +123,7 @@ const paypal = ({ createStatus = "CREATED", links = approvalLinks } = {}) => {
     captureStatus: "COMPLETED",
     mismatchedCapture: false,
     mismatchedMerchant: false,
+    remoteCaptureStatus: "COMPLETED",
   };
   return {
     state,
@@ -155,7 +154,15 @@ const paypal = ({ createStatus = "CREATED", links = approvalLinks } = {}) => {
         status: "COMPLETED",
         links,
         payer: { email_address: "buyer@example.com" },
-        purchase_units: [{ payee: { merchant_id: "2BCDEFGHJKLMN" } }],
+        purchase_units: [{
+          custom_id: `${product.id}@${product.version}`,
+          payee: { merchant_id: state.mismatchedMerchant ? "2WRNGMERCHANT" : "2BCDEFGHJKLMN" },
+          payments: { captures: [{
+            id: "CAPTURE123456",
+            status: state.remoteCaptureStatus,
+            amount: { currency_code: "USD", value: state.mismatchedCapture ? "99.00" : "29.00" },
+          }] },
+        }],
       };
     },
     async verifyWebhook(_env, _headers, rawEvent) {
@@ -641,6 +648,62 @@ test("purchase recovery validates PayPal payer email without storing it", async 
   assert.equal(recovered.status, 200);
   assert.match((await recovered.json()).downloadUrl, /\/v1\/download\//);
   assert.equal("email" in env.ORDERS.orders[0], false);
+});
+
+test("recovery reconciles a missing capture record without charging again or reopening a dispute", async () => {
+  const client = paypal();
+  const worker = newWorker(client);
+  const env = environment();
+  await createOrder(worker, env);
+  const recover = () => worker.fetch(request("/v1/recover", {
+    method: "POST",
+    body: JSON.stringify({ orderId: "ORDER123456789", email: "buyer@example.com" }),
+  }), env);
+
+  const order = env.ORDERS.orders[0];
+  assert.equal(order.status, "CREATED");
+  client.state.remoteCaptureStatus = "PENDING";
+  assert.equal((await recover()).status, 404);
+  client.state.remoteCaptureStatus = "COMPLETED";
+  client.state.mismatchedCapture = true;
+  assert.equal((await recover()).status, 404);
+  client.state.mismatchedCapture = false;
+  const recovered = await recover();
+  assert.equal(recovered.status, 200);
+  const { downloadUrl } = await recovered.json();
+  assert.equal((await worker.fetch(new Request(downloadUrl), env)).status, 200);
+  assert.equal(order.status, "COMPLETED");
+  assert.equal(order.paypal_capture_id, "CAPTURE123456");
+  assert.equal(client.state.captureCalls, 0);
+
+  order.status = "DISPUTED";
+  assert.equal((await recover()).status, 404);
+  assert.equal((await worker.fetch(new Request(downloadUrl), env)).status, 404);
+  assert.equal(order.status, "DISPUTED");
+});
+
+test("a retry after PayPal already captured the order verifies it via an order lookup", async () => {
+  const fixture = paypal();
+  const client = createPayPalClient({ fetchImpl: async (url) => {
+    switch (new URL(url).pathname) {
+      case "/v1/oauth2/token": return Response.json({ access_token: "example-token" });
+      case "/v2/checkout/orders": return Response.json({ id: "ORDER123456789", status: "CREATED", links: approvalLinks });
+      case "/v2/checkout/orders/ORDER123456789/capture": return Response.json({
+        name: "UNPROCESSABLE_ENTITY", details: [{ issue: "ORDER_ALREADY_CAPTURED" }],
+      }, { status: 422 });
+      case "/v2/checkout/orders/ORDER123456789": return Response.json(await fixture.getOrder());
+      default: assert.fail("Unexpected PayPal API path");
+    }
+  } });
+  const worker = newWorker(client);
+  const env = environment();
+  await createOrder(worker, env);
+  const result = await worker.fetch(request("/v1/orders/ORDER123456789/capture", {
+    method: "POST",
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
+  }), env);
+  assert.equal(result.status, 200);
+  assert.equal(env.ORDERS.orders[0].status, "COMPLETED");
 });
 
 test("download tokens reject path-shaped product identifiers", async () => {

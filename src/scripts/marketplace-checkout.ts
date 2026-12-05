@@ -14,6 +14,10 @@ const panel = document.querySelector<HTMLElement>("[data-marketplace-checkout]")
 const form = panel?.querySelector<HTMLFormElement>(".contribution-form");
 const statusMessage = panel?.querySelector<HTMLElement>("[data-checkout-status]");
 const result = panel?.querySelector<HTMLElement>("[data-checkout-result]");
+const receiptOrder = result?.querySelector<HTMLElement>("[data-checkout-order-id]");
+const download = result?.querySelector<HTMLAnchorElement>("[data-checkout-download]");
+const copyOrder = result?.querySelector<HTMLButtonElement>("[data-checkout-copy-order]");
+const copyStatus = result?.querySelector<HTMLElement>("[data-checkout-copy-status]");
 const finalAmount = panel?.querySelector<HTMLElement>("[data-final-amount]");
 const contributionFeedback = panel?.querySelector<HTMLElement>("[data-contribution-message]");
 const checkoutHeading = panel?.querySelector<HTMLElement>("[data-checkout-heading]");
@@ -82,6 +86,17 @@ const clearCheckoutReturn = (url: URL) => {
   window.history.replaceState(window.history.state, "", url);
 };
 
+copyOrder?.addEventListener("click", async () => {
+  const orderId = receiptOrder?.textContent;
+  if (!orderId || !copyStatus) return;
+  try {
+    await navigator.clipboard.writeText(orderId);
+    copyStatus.textContent = "Order ID copied.";
+  } catch {
+    copyStatus.textContent = "You can select and copy the order ID above.";
+  }
+});
+
 const handlePayPalReturn = async () => {
   const url = new URL(window.location.href);
   const outcome = url.searchParams.get("checkout");
@@ -103,6 +118,10 @@ const handlePayPalReturn = async () => {
     return;
   }
 
+  if (receiptOrder && result) {
+    receiptOrder.textContent = orderId;
+    result.hidden = false;
+  }
   showStatus("Verifying payment…");
   try {
     const capture = await requestJson(`${apiOrigin}/v1/orders/${encodeURIComponent(orderId)}/capture`, {
@@ -112,21 +131,17 @@ const handlePayPalReturn = async () => {
     const completed = capture.status === "COMPLETED" && typeof capture.downloadUrl === "string";
     if (!completed && capture.status !== "PENDING") throw new Error("Payment could not be verified.");
 
-    if (result) {
-      const link = document.createElement("a");
-      link.href = completed ? capture.downloadUrl : "/marketplace/recover/";
-      link.className = "button button-small";
-      link.textContent = completed ? "Download verified package" : "Open purchase recovery";
-      result.replaceChildren(link);
-      result.hidden = false;
+    if (completed && download) {
+      download.href = capture.downloadUrl;
+      download.hidden = false;
     }
     sessionStorage.removeItem(checkoutStorageKey);
     clearCheckoutReturn(url);
     showStatus(completed
-      ? `Payment verified. Keep PayPal order ${orderId} for purchase recovery.`
-      : `PayPal is still processing this payment. Keep order ${orderId} and recover the download once it completes.`);
+      ? "Payment verified. Keep the order ID for purchase recovery."
+      : "PayPal is still processing this payment. Use purchase recovery once it completes.");
   } catch {
-    showStatus(`Payment could not be verified yet. Refresh to retry or use purchase recovery with PayPal order ${orderId}.`);
+    showStatus("Payment could not be verified yet. Refresh to retry or use purchase recovery.");
   }
 };
 

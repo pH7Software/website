@@ -3,12 +3,13 @@ const paypalBaseUrl = (environment) => environment === "production"
   : "https://api-m.sandbox.paypal.com";
 
 export class PayPalApiError extends Error {
-  constructor(operation, status, code) {
+  constructor(operation, status, code, alreadyCaptured = false) {
     super("PayPal request failed.");
     this.name = "PayPalApiError";
     this.operation = operation;
     this.status = status;
     this.code = code;
+    this.alreadyCaptured = alreadyCaptured;
   }
 }
 
@@ -17,7 +18,9 @@ const readJson = async (response, operation) => {
     const data = await response.json().catch(() => null);
     const code = data?.name ?? data?.error;
     const safeCode = typeof code === "string" && /^[A-Za-z][A-Za-z0-9_]{1,63}$/u.test(code) ? code : undefined;
-    throw new PayPalApiError(operation, response.status, safeCode);
+    const alreadyCaptured = operation === "capture_order" && response.status === 422
+      && Array.isArray(data?.details) && data.details.some((detail) => detail?.issue === "ORDER_ALREADY_CAPTURED");
+    throw new PayPalApiError(operation, response.status, safeCode, alreadyCaptured);
   }
   const text = await response.text();
   return text ? JSON.parse(text) : {};

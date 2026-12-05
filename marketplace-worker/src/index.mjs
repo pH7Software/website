@@ -123,7 +123,9 @@ const orderCapture = (response) => response.purchase_units?.[0]?.payments?.captu
 const verifiedCapture = async (order, response, env, paypal) => {
   const capture = orderCapture(response);
   if (response.status !== "COMPLETED"
-    || typeof capture?.id !== "string"
+    || (response.id !== undefined && response.id !== order.paypal_order_id)
+    || !paypalOrderPattern.test(capture?.id ?? "")
+    || (order.paypal_capture_id && capture.id !== order.paypal_capture_id)
     || capture.amount?.currency_code !== order.currency
     || capture.amount?.value !== order.amount) {
     return null;
@@ -134,8 +136,8 @@ const verifiedCapture = async (order, response, env, paypal) => {
   let merchantId = unit.payee?.merchant_id;
   if (productReference === undefined || merchantId === undefined) {
     // PayPal's capture response can omit these order-level fields.
-    const details = await paypal.getOrder(env, order.paypal_order_id);
-    if (details.id !== order.paypal_order_id || orderCapture(details)?.id !== capture.id) return null;
+    const details = await paypal?.getOrder(env, order.paypal_order_id);
+    if (details?.id !== order.paypal_order_id || orderCapture(details)?.id !== capture.id) return null;
     productReference ??= details.purchase_units?.[0]?.custom_id;
     merchantId ??= details.purchase_units?.[0]?.payee?.merchant_id;
   }
@@ -149,6 +151,12 @@ const verifiedCapture = async (order, response, env, paypal) => {
 const findOrder = (env, orderId) => env.ORDERS.prepare(
   "SELECT * FROM marketplace_orders WHERE paypal_order_id = ? LIMIT 1",
 ).bind(orderId).first();
+
+const recordCompletedOrder = (env, order, capture, now) => env.ORDERS.prepare(
+  `UPDATE marketplace_orders SET status = 'COMPLETED', paypal_capture_id = ?, updated_at = ?
+   WHERE paypal_order_id = ? AND status IN ('CREATED', 'APPROVED', 'PENDING', 'COMPLETED')
+   AND (paypal_capture_id IS NULL OR paypal_capture_id = ?) RETURNING *`,
+).bind(capture.id, new Date(now()).toISOString(), order.paypal_order_id, capture.id).first();
 
 const issueDownload = async (env, catalog, storage, token, now) => {
   const claims = await readDownloadToken(token, env.DOWNLOAD_SIGNING_SECRET, now());
@@ -275,8 +283,15 @@ const captureOrder = async (request, env, catalog, storage, paypal, orderId, now
     throw new HttpError(409, "Order cannot be captured.");
   }
 
-  const response = await paypal.captureOrder(env, orderId, `capture-${order.reference}`);
-  const capture = await verifiedCapture(order, response, env, paypal);
+  let capture;
+  try {
+    const response = await paypal.captureOrder(env, orderId, `capture-${order.reference}`);
+    capture = await verifiedCapture(order, response, env, paypal);
+  } catch (error) {
+    if (!(error instanceof PayPalApiError) || !error.alreadyCaptured) throw error;
+    const details = await paypal.getOrder(env, orderId);
+    if (details.id === orderId) capture = await verifiedCapture(order, details, env);
+  }
   if (!capture) throw new HttpError(502, "Captured payment did not match the order.");
   if (capture.status === "PENDING") {
     await env.ORDERS.prepare(
@@ -295,10 +310,8 @@ const captureOrder = async (request, env, catalog, storage, paypal, orderId, now
     throw new HttpError(409, "PayPal did not complete this payment.");
   }
   if (capture.status !== "COMPLETED") throw new HttpError(502, "PayPal returned an unsupported capture state.");
-  await env.ORDERS.prepare(
-    "UPDATE marketplace_orders SET status = 'COMPLETED', paypal_capture_id = ?, updated_at = ? WHERE paypal_order_id = ? AND status IN ('CREATED', 'APPROVED')",
-  ).bind(capture.id, new Date(now()).toISOString(), orderId).run();
-  const completedOrder = { ...order, status: "COMPLETED", paypal_capture_id: capture.id };
+  const completedOrder = await recordCompletedOrder(env, order, capture, now);
+  if (!completedOrder) throw new HttpError(409, "Order is no longer eligible for download.");
   const token = await newDownloadToken(completedOrder, env, now);
   console.info("marketplace_order_completed", { productId: order.product_id, orderId });
   return json(request, env, { status: "COMPLETED", downloadUrl: `${env.API_ORIGIN}/v1/download/${token}` });
@@ -321,19 +334,25 @@ const recoverPurchase = async (request, env, catalog, storage, paypal, now) => {
   if ((attempt?.attempts ?? 6) > 5) throw new HttpError(429, "Too many recovery attempts. Try again later.");
 
   const order = await findOrder(env, body.orderId);
-  if (!order || order.status !== "COMPLETED") throw new HttpError(404, "Purchase could not be verified.");
+  if (!order || !["CREATED", "APPROVED", "PENDING", "COMPLETED"].includes(order.status)) {
+    throw new HttpError(404, "Purchase could not be verified.");
+  }
   const remote = await paypal.getOrder(env, body.orderId);
-  const email = remote.payer?.email_address;
-  const merchantId = remote.purchase_units?.[0]?.payee?.merchant_id;
-  if (remote.status !== "COMPLETED"
-    || merchantId !== env.PAYPAL_MERCHANT_ID
-    || typeof email !== "string"
+  const email = remote.payer?.email_address ?? remote.payment_source?.paypal?.email_address;
+  if (remote.id !== body.orderId || typeof email !== "string"
     || email.toLowerCase() !== body.email.trim().toLowerCase()) {
     throw new HttpError(404, "Purchase could not be verified.");
   }
+  const capture = await verifiedCapture(order, remote, env);
+  if (capture?.status !== "COMPLETED") throw new HttpError(404, "Purchase could not be verified.");
   const product = readVerifiedProduct(catalog, order.product_id, order.product_version);
   await storage.inspect(product);
-  const token = await newDownloadToken(order, env, now);
+  const completedOrder = order.status === "COMPLETED" && order.paypal_capture_id === capture.id
+    ? order
+    : await recordCompletedOrder(env, order, capture, now);
+  if (!completedOrder) throw new HttpError(404, "Purchase could not be verified.");
+  if (completedOrder !== order) console.info("marketplace_order_reconciled", { productId: order.product_id, orderId: body.orderId });
+  const token = await newDownloadToken(completedOrder, env, now);
   return json(request, env, { downloadUrl: `${env.API_ORIGIN}/v1/download/${token}` });
 };
 

@@ -117,7 +117,15 @@ const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.envi
       <a href="/marketplace/refunds/">refund policy</a>.
     </p>
     <p class="checkout-status" data-checkout-status aria-live="assertive"></p>
-    <div class="checkout-result" data-checkout-result hidden></div>
+    <div class="checkout-result" data-checkout-result hidden>
+      <p>PayPal order ID <strong data-checkout-order-id></strong></p>
+      <div class="checkout-result-actions">
+        <a class="button button-small" data-checkout-download hidden>Download verified package</a>
+        <button class="button button-secondary button-small" type="button" data-checkout-copy-order>Copy order ID</button>
+        <a href="/marketplace/recover/">Recover a download</a>
+      </div>
+      <span data-checkout-copy-status aria-live="polite"></span>
+    </div>
   </form>
 </section>
 
@@ -280,6 +288,14 @@ const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.envi
   .checkout-terms,
   .checkout-status { margin: 1rem 0 0; font-size: 0.88rem; }
   .checkout-status:empty { display: none; }
+  [data-checkout-download][hidden] { display: none; }
+
+  .checkout-result-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
 
   .checkout-result {
     margin-top: 1rem;
