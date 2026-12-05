@@ -62,7 +62,12 @@ export function buildReleaseArticle(release, markdown) {
 
   const slug = `release-notes-${release.version.replaceAll(".", "-")}`;
   const sourceUrl = `https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/v${release.version}/docs/RELEASE_NOTES_${release.version}.md`;
-  const body = markdown.replace(/^# .+\n+/u, "").trim();
+  const body = markdown
+    .replace(/^# .+\n+/u, "")
+    .trim()
+    // These notes are copied from the tagged docs directory to a different site.
+    .replace(/(\]\()((?:\.{1,2}\/)*[\w-][\w./-]*\.md(?:#[^\s)]*)?)(?=\s|\))/gu,
+      (_match, opening, destination) => opening + new URL(destination, sourceUrl).href);
 
   return `---
 title: ${JSON.stringify(heading)}
