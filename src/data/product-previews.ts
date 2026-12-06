@@ -2,12 +2,12 @@ export const productPreviews = [
   {
     id: "dating",
     tabLabel: "Social dating",
-    productName: "Nomad Hearts",
-    productMark: "NH",
+    productName: "Nomad Connections",
+    productMark: "NC",
     prompt: "Build a warm dating network for people living between cities, with travel plans, shared interests and privacy-first discovery.",
     features: ["Profiles", "Travel plans", "Discovery", "Messaging"],
-    ctaLabel: "Explore Nomad Connections",
-    href: "/blueprints/nomad-connections/",
+    ctaLabel: "Follow the staging walkthrough",
+    href: "/build/nomad-connections/",
   },
   {
     id: "community",
