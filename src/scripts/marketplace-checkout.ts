@@ -16,6 +16,7 @@ const statusMessage = panel?.querySelector<HTMLElement>("[data-checkout-status]"
 const result = panel?.querySelector<HTMLElement>("[data-checkout-result]");
 const receiptOrder = result?.querySelector<HTMLElement>("[data-checkout-order-id]");
 const download = result?.querySelector<HTMLAnchorElement>("[data-checkout-download]");
+const retry = result?.querySelector<HTMLButtonElement>("[data-checkout-retry]");
 const copyOrder = result?.querySelector<HTMLButtonElement>("[data-checkout-copy-order]");
 const copyStatus = result?.querySelector<HTMLElement>("[data-checkout-copy-status]");
 const finalAmount = panel?.querySelector<HTMLElement>("[data-final-amount]");
@@ -24,6 +25,7 @@ const checkoutHeading = panel?.querySelector<HTMLElement>("[data-checkout-headin
 const amountLabel = panel?.querySelector<HTMLElement>("[data-checkout-amount-label]");
 const amountNote = panel?.querySelector<HTMLElement>("[data-checkout-amount-note]");
 const checkoutPaused = panel?.querySelector<HTMLElement>("[data-checkout-paused]");
+const checkoutAvailability = panel?.querySelector<HTMLElement>("[data-checkout-availability]");
 const submit = form?.querySelector<HTMLButtonElement>("[data-checkout-submit]");
 const apiOrigin = panel?.dataset.apiOrigin;
 const checkoutEligible = panel?.dataset.marketplaceCheckout === "eligible";
@@ -35,6 +37,8 @@ const orderIdPattern = /^[A-Za-z0-9-]{10,64}$/u;
 const checkoutKeyPattern = /^[a-f0-9-]{36}$/u;
 let environment: MarketplaceApiConfig["environment"] | undefined;
 let checkoutReady = false;
+let returnedCheckout: PendingCheckout | null = null;
+let verifyingPayment = false;
 const minimum = Number(panel?.dataset.minimum ?? "0");
 const suggested = Number(panel?.dataset.suggested ?? "0");
 const minimumCents = parseUsdCents(minimum);
@@ -57,10 +61,11 @@ const showStatus = (message: string) => {
 const setCheckoutReady = (ready: boolean) => {
   checkoutReady = ready;
   if (submit) {
-    submit.hidden = !ready;
-    submit.disabled = !ready;
+    submit.hidden = !ready || returnedCheckout !== null;
+    submit.disabled = submit.hidden;
   }
-  if (checkoutPaused) checkoutPaused.hidden = ready;
+  if (checkoutAvailability && !ready) checkoutAvailability.textContent = "Checkout is currently paused.";
+  if (checkoutPaused) checkoutPaused.hidden = ready || returnedCheckout !== null;
   if (checkoutHeading) checkoutHeading.textContent = ready ? "Choose what the extension is worth to you." : "Preview your contribution.";
   if (amountLabel) amountLabel.textContent = ready ? "Final amount" : "Contribution preview";
   if (amountNote) amountNote.textContent = ready ? "Confirmed again by PayPal" : "No payment can start yet";
@@ -97,6 +102,44 @@ copyOrder?.addEventListener("click", async () => {
   }
 });
 
+const checkReturnedPayment = async () => {
+  if (!returnedCheckout || verifyingPayment) return;
+  const { orderId, idempotencyKey } = returnedCheckout;
+  verifyingPayment = true;
+  if (retry) retry.disabled = true;
+  showStatus("Verifying payment…");
+  try {
+    const capture = await requestJson(`${apiOrigin}/v1/orders/${encodeURIComponent(orderId)}/capture`, {
+      method: "POST",
+      headers: { "Idempotency-Key": `capture-${idempotencyKey}` },
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (capture.status === "PENDING") {
+      showStatus("PayPal is still processing this payment. Check this order again in a moment.");
+      if (retry) retry.hidden = false;
+      return;
+    }
+    if (capture.status !== "COMPLETED" || typeof capture.downloadUrl !== "string") {
+      throw new Error("Payment could not be verified.");
+    }
+
+    if (download) {
+      download.href = capture.downloadUrl;
+      download.hidden = false;
+    }
+    if (retry) retry.hidden = true;
+    sessionStorage.removeItem(checkoutStorageKey);
+    clearCheckoutReturn(new URL(window.location.href));
+    showStatus("Payment verified. Keep the order ID for purchase recovery.");
+  } catch {
+    showStatus("Payment could not be verified yet. Check this order again or use purchase recovery.");
+    if (retry) retry.hidden = false;
+  } finally {
+    verifyingPayment = false;
+    if (retry) retry.disabled = false;
+  }
+};
+
 const handlePayPalReturn = async () => {
   const url = new URL(window.location.href);
   const outcome = url.searchParams.get("checkout");
@@ -118,32 +161,16 @@ const handlePayPalReturn = async () => {
     return;
   }
 
+  returnedCheckout = pending;
+  if (checkoutPaused) checkoutPaused.hidden = true;
   if (receiptOrder && result) {
     receiptOrder.textContent = orderId;
     result.hidden = false;
   }
-  showStatus("Verifying payment…");
-  try {
-    const capture = await requestJson(`${apiOrigin}/v1/orders/${encodeURIComponent(orderId)}/capture`, {
-      method: "POST",
-      headers: { "Idempotency-Key": `capture-${pending.idempotencyKey}` },
-    });
-    const completed = capture.status === "COMPLETED" && typeof capture.downloadUrl === "string";
-    if (!completed && capture.status !== "PENDING") throw new Error("Payment could not be verified.");
-
-    if (completed && download) {
-      download.href = capture.downloadUrl;
-      download.hidden = false;
-    }
-    sessionStorage.removeItem(checkoutStorageKey);
-    clearCheckoutReturn(url);
-    showStatus(completed
-      ? "Payment verified. Keep the order ID for purchase recovery."
-      : "PayPal is still processing this payment. Use purchase recovery once it completes.");
-  } catch {
-    showStatus("Payment could not be verified yet. Refresh to retry or use purchase recovery.");
-  }
+  await checkReturnedPayment();
 };
+
+retry?.addEventListener("click", checkReturnedPayment);
 
 if (checkoutEligible && apiOrigin) {
   void (async () => {
@@ -152,11 +179,13 @@ if (checkoutEligible && apiOrigin) {
     } catch {
       showStatus("Checkout could not be restored in this browser. Use purchase recovery for a completed payment.");
     }
-    const config: MarketplaceApiConfig = await requestJson(`${apiOrigin}/v1/config`, { cache: "no-store" });
-    if (isMarketplaceCheckoutReady(config, sandboxAllowed)) {
-      environment = config.environment;
-      setCheckoutReady(true);
-    }
+    const config: MarketplaceApiConfig = await requestJson(`${apiOrigin}/v1/config`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+    const ready = isMarketplaceCheckoutReady(config, sandboxAllowed);
+    if (ready) environment = config.environment;
+    setCheckoutReady(ready);
   })().catch(() => setCheckoutReady(false));
 }
 
@@ -171,6 +200,7 @@ form?.addEventListener("input", (event) => {
 
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (returnedCheckout) return;
   if (!checkoutReady || !environment || !apiOrigin || !productId || !productVersion) {
     showStatus("Checkout is temporarily paused.");
     return;
