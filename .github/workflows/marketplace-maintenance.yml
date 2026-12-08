@@ -3,13 +3,37 @@ name: Verify marketplace maintenance
 on:
   schedule:
     - cron: "17 4 * * 1"
+    - cron: "23 19 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  storefront:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check live marketplace and purchase recovery pages
+        run: |
+          curl --fail --silent --show-error --max-time 15 --retry 2 \
+            --output /dev/null https://ph7builder.com/marketplace/
+          curl --fail --silent --show-error --max-time 15 --retry 2 \
+            --output /dev/null https://ph7builder.com/marketplace/recover/
+
+      - name: Check public production PayPal availability
+        run: |
+          config="$(curl --fail --silent --show-error --max-time 15 --retry 2 \
+            --header 'Origin: https://ph7builder.com' \
+            https://marketplace-api.ph7builder.com/v1/config)"
+          if ! jq -e '.enabled == true and .environment == "production" and
+            (.clientId | type == "string" and length > 0)' <<< "$config" >/dev/null; then
+            echo '::error::The marketplace is not reporting an enabled production PayPal checkout.'
+            exit 1
+          fi
+
   verify:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 4 * * 1'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
