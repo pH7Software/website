@@ -302,7 +302,7 @@ const captureOrder = async (request, env, catalog, storage, paypal, orderId, now
   const capture = isPending
     ? order.paypal_capture_id && await readVerifiedCapture(env, paypal, order)
     : await capturePayment(env, paypal, order);
-  if (isPending && capture?.status !== "COMPLETED") return pendingPayment(request, env, orderId);
+  if (isPending && (!capture || capture.status === "PENDING")) return pendingPayment(request, env, orderId);
   if (!capture) throw new HttpError(502, "Captured payment did not match the order.");
   if (capture.status === "PENDING") {
     await env.ORDERS.prepare(
@@ -312,9 +312,14 @@ const captureOrder = async (request, env, catalog, storage, paypal, orderId, now
   }
   if (["DECLINED", "FAILED"].includes(capture.status)) {
     await env.ORDERS.prepare(
-      "UPDATE marketplace_orders SET status = 'DENIED', paypal_capture_id = ?, updated_at = ? WHERE paypal_order_id = ? AND status IN ('CREATED', 'APPROVED')",
-    ).bind(capture.id, new Date(now()).toISOString(), orderId).run();
+      `UPDATE marketplace_orders SET status = 'DENIED', paypal_capture_id = ?, updated_at = ?
+       WHERE paypal_order_id = ? AND status IN ('CREATED', 'APPROVED', 'PENDING')
+       AND (paypal_capture_id IS NULL OR paypal_capture_id = ?)`,
+    ).bind(capture.id, new Date(now()).toISOString(), orderId, capture.id).run();
     throw new HttpError(409, "PayPal did not complete this payment.");
+  }
+  if (isPending && ["REFUNDED", "PARTIALLY_REFUNDED"].includes(capture.status)) {
+    throw new HttpError(409, "Order is no longer eligible for download.");
   }
   if (capture.status !== "COMPLETED") throw new HttpError(502, "PayPal returned an unsupported capture state.");
   const completedOrder = await recordCompletedOrder(env, order, capture, now);

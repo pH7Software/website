@@ -10,6 +10,12 @@ type MarketplaceApiConfig = {
 
 type PendingCheckout = { orderId: string; idempotencyKey: string };
 
+class CheckoutRequestError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
 const panel = document.querySelector<HTMLElement>("[data-marketplace-checkout]");
 const form = panel?.querySelector<HTMLFormElement>(".contribution-form");
 const statusMessage = panel?.querySelector<HTMLElement>("[data-checkout-status]");
@@ -35,6 +41,7 @@ const productVersion = panel?.dataset.productVersion;
 const checkoutStorageKey = `marketplace:${productId}:${productVersion}`;
 const orderIdPattern = /^[A-Za-z0-9-]{10,64}$/u;
 const checkoutKeyPattern = /^[a-f0-9-]{36}$/u;
+const isPayPalReturn = new URLSearchParams(window.location.search).get("checkout") === "return";
 let environment: MarketplaceApiConfig["environment"] | undefined;
 let checkoutReady = false;
 let returnedCheckout: PendingCheckout | null = null;
@@ -61,11 +68,11 @@ const showStatus = (message: string) => {
 const setCheckoutReady = (ready: boolean) => {
   checkoutReady = ready;
   if (submit) {
-    submit.hidden = !ready || returnedCheckout !== null;
+    submit.hidden = !ready || isPayPalReturn;
     submit.disabled = submit.hidden;
   }
   if (checkoutAvailability && !ready) checkoutAvailability.textContent = "Checkout is currently paused.";
-  if (checkoutPaused) checkoutPaused.hidden = ready || returnedCheckout !== null;
+  if (checkoutPaused) checkoutPaused.hidden = ready || isPayPalReturn;
   if (checkoutHeading) checkoutHeading.textContent = ready ? "Choose what the extension is worth to you." : "Preview your contribution.";
   if (amountLabel) amountLabel.textContent = ready ? "Final amount" : "Contribution preview";
   if (amountNote) amountNote.textContent = ready ? "Confirmed again by PayPal" : "No payment can start yet";
@@ -82,7 +89,9 @@ const updateAmount = () => {
 const requestJson = async (url: string, options?: RequestInit) => {
   const response = await fetch(url, options);
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(typeof body.error === "string" ? body.error : "Checkout request failed.");
+  if (!response.ok) {
+    throw new CheckoutRequestError(response.status, typeof body.error === "string" ? body.error : "Checkout request failed.");
+  }
   return body;
 };
 
@@ -131,7 +140,12 @@ const checkReturnedPayment = async () => {
     sessionStorage.removeItem(checkoutStorageKey);
     clearCheckoutReturn(new URL(window.location.href));
     showStatus("Payment verified. Keep the order ID for purchase recovery.");
-  } catch {
+  } catch (error) {
+    if (error instanceof CheckoutRequestError && error.status === 409) {
+      showStatus("This order is no longer eligible for a download. Keep the order ID if you need support.");
+      if (retry) retry.hidden = true;
+      return;
+    }
     showStatus("Payment could not be verified yet. Check this order again or use purchase recovery.");
     if (retry) retry.hidden = false;
   } finally {
@@ -153,6 +167,11 @@ const handlePayPalReturn = async () => {
   }
 
   const orderId = url.searchParams.get("token");
+  if (checkoutPaused) checkoutPaused.hidden = true;
+  if (orderId && orderIdPattern.test(orderId) && receiptOrder && result) {
+    receiptOrder.textContent = orderId;
+    result.hidden = false;
+  }
   const stored = sessionStorage.getItem(checkoutStorageKey);
   const pending: PendingCheckout | null = stored ? JSON.parse(stored) : null;
   if (!orderId || !orderIdPattern.test(orderId) || pending?.orderId !== orderId
@@ -162,11 +181,6 @@ const handlePayPalReturn = async () => {
   }
 
   returnedCheckout = pending;
-  if (checkoutPaused) checkoutPaused.hidden = true;
-  if (receiptOrder && result) {
-    receiptOrder.textContent = orderId;
-    result.hidden = false;
-  }
   await checkReturnedPayment();
 };
 
@@ -200,7 +214,7 @@ form?.addEventListener("input", (event) => {
 
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (returnedCheckout) return;
+  if (isPayPalReturn) return;
   if (!checkoutReady || !environment || !apiOrigin || !productId || !productVersion) {
     showStatus("Checkout is temporarily paused.");
     return;

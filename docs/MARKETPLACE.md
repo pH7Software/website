@@ -109,9 +109,10 @@ contributions support maintenance; they never unlock hidden product behaviour.
    that order. After PayPal returns the buyer to the product page, the browser
    matches the order against its current checkout session. The Worker captures
    it with a server-derived idempotency key and verifies amount, currency,
-   product and merchant before recording completion. Pending captures remain
-   unavailable until PayPal sends a verified completion webhook. The buyer can
-   check the original order again from the confirmation screen.
+   product and merchant before recording completion. A pending order becomes
+   available after a verified completion webhook or when a check of the
+   original order confirms the same capture has completed. The confirmation
+   screen lets buyers check that order without attempting another capture.
 4. The Worker checks package storage again before capture, then signs a
    short-lived token bound to the stored order, product and version. Downloads
    resolve only to the manifest-selected KV key.

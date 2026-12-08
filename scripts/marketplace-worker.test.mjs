@@ -520,6 +520,27 @@ test("retry verifies a pending PayPal capture and delivers it even without a web
   assert.equal(await download.text(), "package");
 });
 
+test("retry stops a pending order when PayPal confirms its capture failed", async () => {
+  const client = paypal();
+  client.state.captureStatus = "PENDING";
+  client.state.remoteCaptureStatus = "DECLINED";
+  const worker = newWorker(client);
+  const env = environment();
+  await createOrder(worker, env);
+  const checkPayment = () => worker.fetch(request("/v1/orders/ORDER123456789/capture", {
+    method: "POST",
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
+  }), env);
+
+  assert.equal((await checkPayment()).status, 202);
+  const declined = await checkPayment();
+  assert.equal(declined.status, 409);
+  assert.deepEqual(await declined.json(), { error: "PayPal did not complete this payment." });
+  assert.equal(env.ORDERS.orders[0].status, "DENIED");
+  assert.equal((await checkPayment()).status, 409);
+  assert.equal(client.state.captureCalls, 1);
+});
+
 test("completed capture grants an expiring link to the manifest package only", async () => {
   const client = paypal();
   const worker = newWorker(client);
