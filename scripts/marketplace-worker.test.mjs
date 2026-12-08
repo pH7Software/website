@@ -123,6 +123,7 @@ const paypal = ({ createStatus = "CREATED", links = approvalLinks } = {}) => {
     captureStatus: "COMPLETED",
     mismatchedCapture: false,
     mismatchedMerchant: false,
+    remoteCaptureId: "CAPTURE123456",
     remoteCaptureStatus: "COMPLETED",
   };
   return {
@@ -158,7 +159,7 @@ const paypal = ({ createStatus = "CREATED", links = approvalLinks } = {}) => {
           custom_id: `${product.id}@${product.version}`,
           payee: { merchant_id: state.mismatchedMerchant ? "2WRNGMERCHANT" : "2BCDEFGHJKLMN" },
           payments: { captures: [{
-            id: "CAPTURE123456",
+            id: state.remoteCaptureId,
             status: state.remoteCaptureStatus,
             amount: { currency_code: "USD", value: state.mismatchedCapture ? "99.00" : "29.00" },
           }] },
@@ -446,7 +447,7 @@ test("capture rejects a payment routed to another merchant", async () => {
   assert.equal(env.ORDERS.orders[0].status, "CREATED");
 });
 
-test("pending capture grants nothing until a verified completion webhook arrives", async () => {
+test("a verified completion webhook can settle a pending capture", async () => {
   const client = paypal();
   client.state.captureStatus = "PENDING";
   const worker = newWorker(client);
@@ -483,6 +484,40 @@ test("pending capture grants nothing until a verified completion webhook arrives
   assert.equal(webhook.status, 200);
   assert.equal(client.state.lastWebhookRaw, rawEvent);
   assert.equal(env.ORDERS.orders[0].status, "COMPLETED");
+});
+
+test("retry verifies a pending PayPal capture and delivers it even without a webhook", async () => {
+  const client = paypal();
+  client.state.captureStatus = "PENDING";
+  client.state.remoteCaptureStatus = "PENDING";
+  const worker = newWorker(client);
+  const env = environment();
+  await createOrder(worker, env);
+  const checkPayment = () => worker.fetch(request("/v1/orders/ORDER123456789/capture", {
+    method: "POST",
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
+  }), env);
+
+  assert.equal((await checkPayment()).status, 202);
+  assert.equal((await checkPayment()).status, 202);
+
+  client.state.remoteCaptureStatus = "COMPLETED";
+  client.state.remoteCaptureId = "UNRELATED123456";
+  const mismatch = await checkPayment();
+  assert.equal(mismatch.status, 202);
+  assert.equal((await mismatch.json()).downloadUrl, undefined);
+  assert.equal(env.ORDERS.orders[0].status, "PENDING");
+
+  client.state.remoteCaptureId = "CAPTURE123456";
+  const completed = await checkPayment();
+  assert.equal(completed.status, 200);
+  const { downloadUrl } = await completed.json();
+  assert.equal(env.ORDERS.orders[0].status, "COMPLETED");
+  assert.equal(client.state.captureCalls, 1);
+  assert.equal(client.state.verifyCalls, 0);
+  const download = await worker.fetch(new Request(downloadUrl), env);
+  assert.equal(download.status, 200);
+  assert.equal(await download.text(), "package");
 });
 
 test("completed capture grants an expiring link to the manifest package only", async () => {

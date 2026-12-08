@@ -252,6 +252,27 @@ const createOrder = async (request, env, catalog, storage, paypal, now, randomUU
   return json(request, env, { orderId: order.id, status: "CREATED", approvalUrl }, 201);
 };
 
+const readVerifiedCapture = async (env, paypal, order) => {
+  const details = await paypal.getOrder(env, order.paypal_order_id);
+  return details.id === order.paypal_order_id ? verifiedCapture(order, details, env) : null;
+};
+
+const capturePayment = async (env, paypal, order) => {
+  try {
+    const response = await paypal.captureOrder(env, order.paypal_order_id, `capture-${order.reference}`);
+    return await verifiedCapture(order, response, env, paypal);
+  } catch (error) {
+    if (!(error instanceof PayPalApiError) || !error.alreadyCaptured) throw error;
+    return readVerifiedCapture(env, paypal, order);
+  }
+};
+
+const pendingPayment = (request, env, orderId) => json(request, env, {
+  status: "PENDING",
+  orderId,
+  message: "PayPal is still processing this payment.",
+}, 202);
+
 const captureOrder = async (request, env, catalog, storage, paypal, orderId, now) => {
   requireOrigin(request, env);
   await requirePurchasesEnabled(request, env);
@@ -272,36 +293,22 @@ const captureOrder = async (request, env, catalog, storage, paypal, orderId, now
     const token = await newDownloadToken(order, env, now);
     return json(request, env, { status: "COMPLETED", downloadUrl: `${env.API_ORIGIN}/v1/download/${token}` });
   }
-  if (order.status === "PENDING") {
-    return json(request, env, {
-      status: "PENDING",
-      orderId,
-      message: "PayPal is still processing this payment.",
-    }, 202);
-  }
-  if (order.status !== "CREATED" && order.status !== "APPROVED") {
+  const isPending = order.status === "PENDING";
+  if (!isPending && order.status !== "CREATED" && order.status !== "APPROVED") {
     throw new HttpError(409, "Order cannot be captured.");
   }
 
-  let capture;
-  try {
-    const response = await paypal.captureOrder(env, orderId, `capture-${order.reference}`);
-    capture = await verifiedCapture(order, response, env, paypal);
-  } catch (error) {
-    if (!(error instanceof PayPalApiError) || !error.alreadyCaptured) throw error;
-    const details = await paypal.getOrder(env, orderId);
-    if (details.id === orderId) capture = await verifiedCapture(order, details, env);
-  }
+  // A pending order already has a capture. Check PayPal directly if its webhook has not arrived.
+  const capture = isPending
+    ? order.paypal_capture_id && await readVerifiedCapture(env, paypal, order)
+    : await capturePayment(env, paypal, order);
+  if (isPending && capture?.status !== "COMPLETED") return pendingPayment(request, env, orderId);
   if (!capture) throw new HttpError(502, "Captured payment did not match the order.");
   if (capture.status === "PENDING") {
     await env.ORDERS.prepare(
       "UPDATE marketplace_orders SET status = 'PENDING', paypal_capture_id = ?, updated_at = ? WHERE paypal_order_id = ? AND status IN ('CREATED', 'APPROVED')",
     ).bind(capture.id, new Date(now()).toISOString(), orderId).run();
-    return json(request, env, {
-      status: "PENDING",
-      orderId,
-      message: "PayPal is still processing this payment.",
-    }, 202);
+    return pendingPayment(request, env, orderId);
   }
   if (["DECLINED", "FAILED"].includes(capture.status)) {
     await env.ORDERS.prepare(
