@@ -109,8 +109,10 @@ contributions support maintenance; they never unlock hidden product behaviour.
    that order. After PayPal returns the buyer to the product page, the browser
    matches the order against its current checkout session. The Worker captures
    it with a server-derived idempotency key and verifies amount, currency,
-   product and merchant before recording completion. Pending captures remain
-   unavailable until PayPal sends a verified completion webhook.
+   product and merchant before recording completion. A pending order becomes
+   available after a verified completion webhook or when a check of the
+   original order confirms the same capture has completed. The confirmation
+   screen lets buyers check that order without attempting another capture.
 4. The Worker checks package storage again before capture, then signs a
    short-lived token bound to the stored order, product and version. Downloads
    resolve only to the manifest-selected KV key.
@@ -154,6 +156,11 @@ requires a separate static opt-in. The Worker verifies eligibility, payment,
 and delivery independently for each request.
 
 ## Maintenance
+
+The daily storefront job checks the public catalogue and recovery page and
+expects the Worker to report enabled production checkout. It makes read-only
+requests. A passing run confirms storefront availability. Run the sandbox
+purchase lifecycle separately to verify payment and delivery.
 
 Normal pull requests run deterministic catalogue, Worker, safety and site
 checks. The scheduled workflow repeats those checks weekly to catch dependency,

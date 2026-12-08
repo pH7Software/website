@@ -100,7 +100,7 @@ const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.envi
     )}
     <div id="release-status" class="checkout-paused" data-checkout-paused>
       <div role="status">
-        <strong>Checkout is currently paused.</strong>
+        <strong data-checkout-availability>{checkoutEligible ? "Checking PayPal availability…" : "Checkout is currently paused."}</strong>
         <span>No payment can start yet. Try the amounts above to preview the exact total.</span>
       </div>
       <ol class="release-steps">
@@ -121,6 +121,7 @@ const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.envi
       <p>PayPal order ID <strong data-checkout-order-id></strong></p>
       <div class="checkout-result-actions">
         <a class="button button-small" data-checkout-download hidden>Download verified package</a>
+        <button class="button button-secondary button-small" type="button" data-checkout-retry hidden>Check this payment again</button>
         <button class="button button-secondary button-small" type="button" data-checkout-copy-order>Copy order ID</button>
         <a href="/marketplace/recover/">Recover a download</a>
       </div>
@@ -135,6 +136,7 @@ const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.envi
 
 <style>
   [data-checkout-submit][hidden],
+  [data-checkout-retry][hidden],
   [data-checkout-paused][hidden] { display: none; }
 
   .checkout-panel {
