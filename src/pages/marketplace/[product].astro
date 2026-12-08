@@ -12,6 +12,7 @@ export const getStaticPaths = () => marketplaceProducts
 const { product } = Astro.props;
 const path = `/marketplace/${product.id}/`;
 const isVerified = product.verification.status === "verified";
+const canCheckOut = isVerified && product.purchasable;
 const availability = marketplaceAvailability(product);
 const description = isVerified
   ? `${product.summary} Official pH7Builder extension from ${formatUsd(product.pricing.minimum)} USD.`
@@ -46,7 +47,12 @@ const schema = {
         <div class="product-meta">
           <span>Version {product.version}</span>
           <span>pH7Builder {coreVersionLabel}</span>
+          <span>PHP {product.compatibility.php}</span>
           <span class:list={["release-pill", { verified: isVerified }]}>{availability.label}</span>
+        </div>
+        <div class="product-actions">
+          {canCheckOut && <a class="button button-small" href="#checkout">Choose a contribution</a>}
+          <a href="#installation-title">Review installation steps</a>
         </div>
       </div>
       <aside class="product-ticket" aria-label="Product price">
@@ -94,9 +100,9 @@ const schema = {
     </div>
   </section>
 
-  <section class="section">
+  <section id="checkout" class="section" tabindex="-1">
     <div class="shell">
-      {isVerified && <p>Check that your installation uses pH7Builder {coreVersionLabel} before buying. <a href="#installation-title">Read the installation steps</a>.</p>}
+      {canCheckOut && <p>Before paying, check that your site runs pH7Builder {coreVersionLabel} and PHP {product.compatibility.php}. <a href="#installation-title">Review installation steps</a>.</p>}
       <MarketplaceCheckout product={product} />
     </div>
   </section>
@@ -156,6 +162,17 @@ const schema = {
   }
   .product-meta .release-pill { background: var(--yellow); }
   .product-meta .release-pill.verified { background: var(--lime); }
+
+  .product-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  #checkout,
+  #installation-title { scroll-margin-top: 6rem; }
 
   .product-ticket {
     padding: clamp(1.5rem, 4vw, 2.5rem);
