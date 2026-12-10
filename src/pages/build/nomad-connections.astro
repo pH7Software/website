@@ -11,7 +11,7 @@ const profilesUrl = "/examples/nomad-connections/v1/profiles.csv";
 
 <BaseLayout
   title="Nomad Connections example | Build with pH7Builder"
-  description="Reproduce a travel and expat dating community in staging with pH7Builder, three synthetic profiles and a checklist for discovery and messaging."
+  description="Reproduce a travel and expat dating community with pH7Builder, test the member journey in staging and plan a pilot in one city."
   path="/build/nomad-connections/"
 >
   <article class="section narrow-shell">
@@ -29,16 +29,26 @@ const profilesUrl = "/examples/nomad-connections/v1/profiles.csv";
         <li>Install <a href={`${core}/releases/tag/${releaseRef}`}>pH7Builder {release}</a> using the <a href={`${docs}/QUICK_START.md`}>quick start</a>. Keep the site private, route email to a staging mail catcher and skip the installer's sample data.</li>
         <li>Set the site name to <strong>Nomad Connections</strong> in the general settings. Use the core profile and search pages with city and country. Keep messaging enabled and give test members permission to send messages.</li>
         <li>Go to <strong>Administration → Users → Import Users</strong>. Preview the CSV before importing. On a fresh database, expect three importable rows and zero duplicates. See the <a href={`${docs}/DATA_MIGRATION.md#preview-and-import-in-ph7builder`}>CSV import guide</a> for the full procedure.</li>
-        <li>Create two separate staging accounts for signing in and messaging. Use only addresses routed to your mail catcher. The three imported profiles use reserved example addresses and have no shared or published password.</li>
+        <li>Create two test accounts using the member signup form and addresses routed to your mail catcher. The imported profiles are only for search tests and have no shared or published password.</li>
       </ol>
     </section>
 
     <section class="section-tight" aria-labelledby="verify">
       <h2 id="verify">Check the member journey</h2>
       <ol>
+        <li>Check that a new member can activate their account from the email in the mail catcher if email activation is enabled. If you require manual approval, approve the test member in admin. Sign in as the member and complete their profile.</li>
         <li>Find Maya and Alex with a Wellington location search. Check that Sofia in Melbourne is excluded. In Quick Search, use ages 18–65 and leave <strong>With photo</strong> off. Search as a man looking for women to find Maya, then as a woman looking for men to find Alex. Switch to Melbourne, Australia to find Sofia.</li>
         <li>Send a message between the two staging accounts. Sign into the recipient account and confirm it can read the message and send a reply.</li>
-        <li>Preview the CSV again. Expect three duplicates. Before launch, start with a clean production database or remove all synthetic accounts and messages from the instance.</li>
+        <li>Preview the CSV again. Expect three duplicates.</li>
+      </ol>
+    </section>
+
+    <section class="section-tight" aria-labelledby="pilot">
+      <h2 id="pilot">Launch with one local group</h2>
+      <ol>
+        <li>Pick one city where you can reach an existing group, such as a local expat meetup. Invite that group first so members have people nearby to find and message.</li>
+        <li>Start with a clean production database or remove the synthetic accounts and messages before launch. Use the <a href="/tools/dating-site-launch-checklist/">launch checklist</a> to verify email delivery, reporting and blocking, and decide who will handle member reports before opening registration.</li>
+        <li>In the first week, count how many invited members complete a profile and get a first reply. Ask where people got stuck. Use those results to decide what to improve before inviting the next group.</li>
       </ol>
     </section>
 
