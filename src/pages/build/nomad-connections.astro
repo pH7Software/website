@@ -7,6 +7,9 @@ const releaseRef = `v${release}`;
 const core = site.githubUrl;
 const docs = `${core}/blob/${releaseRef}/docs`;
 const profilesUrl = "/examples/nomad-connections/v1/profiles.csv";
+const pilotSubject = encodeURIComponent("Curated Introductions pilot");
+const pilotBody = encodeURIComponent("Community or event:\nHow we make introductions today:\nWhat takes the most time:\n");
+const pilotEmail = `mailto:${site.contactEmail}?subject=${pilotSubject}&body=${pilotBody}`;
 ---
 
 <BaseLayout
@@ -56,6 +59,12 @@ const profilesUrl = "/examples/nomad-connections/v1/profiles.csv";
       <h2 id="extend">Extend the example when members need it</h2>
       <p>The core handles profiles, discovery and messaging. Upcoming stops and multi-city itineraries would require customisation. If the community starts organising meetups, <a href="/marketplace/community-events-mini/">Community Events Mini</a> is an optional extension for events and RSVPs.</p>
       <p><a href="/build/">Generate a blueprint for your own idea</a></p>
+    </section>
+
+    <section class="section-tight" aria-labelledby="introductions-pilot">
+      <h2 id="introductions-pilot">Already making introductions?</h2>
+      <p>I’m testing a paid pilot with matchmakers and singles-event hosts who already run an active group. You’ll try two small rounds of introductions. You choose which pairs to suggest, and each introduction goes ahead only if both people accept.</p>
+      <p><a href={pilotEmail}>Ask about the Curated Introductions pilot</a>. Tell me how you make introductions today and what takes the most time. Please share only a summary of your process. I’ll send the scope and price before you decide.</p>
     </section>
   </article>
 </BaseLayout>
