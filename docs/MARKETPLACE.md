@@ -141,10 +141,11 @@ details. A browser redirect alone cannot grant a package.
 4. Create private KV and D1 resources, apply the reviewed schema, upload the
    exact package with its checksum and byte size as metadata, and add Worker
    secrets directly through Cloudflare tooling.
-5. Route `marketplace-api.ph7builder.com` directly to the Worker and deploy it
-   with purchases disabled. No Krystal origin is involved.
-6. Run sandbox create, approve, cancel, failure, duplicate, recovery, expiry,
-   refund, dispute and webhook-retry tests.
+5. Deploy the isolated [sandbox Worker](../marketplace-worker/README.md) and
+   route `marketplace-sandbox-api.ph7builder.com` directly to it. Register the
+   Sandbox app's webhook on that same host.
+6. Run private sandbox create, approve, cancel, failure, duplicate, recovery,
+   expiry, refund, dispute and webhook-retry tests.
 7. Review the visible licence, support and refund terms.
 8. Request explicit owner authorisation before any production credential,
    payment, refund or purchase activation.

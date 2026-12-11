@@ -50,33 +50,39 @@ the payment or fulfilment flow.
   the public website.
 - Refund, reversal and dispute webhooks revoke future downloads. A resolved
   dispute remains suspended until the transaction is reconciled deliberately.
-- Pending captures never grant a download. A verified completion webhook moves
-  them forward without asking the customer to pay twice.
+- Pending captures grant a download only after a verified completion webhook
+  or a check of the original order confirms the same capture has completed.
 
 ## Required Cloudflare resources
 
+Use separate resources and PayPal apps for each environment.
+
+| Environment | Worker | API host |
+| --- | --- | --- |
+| Sandbox | `ph7builder-marketplace-api-sandbox` | `marketplace-sandbox-api.ph7builder.com` |
+| Production | `ph7builder-marketplace-api` | `marketplace-api.ph7builder.com` |
+
 1. Copy `wrangler.jsonc.example` to the untracked deployment configuration and
-   fill in the D1 database identifier.
+   set the Worker name and host for the target environment.
 2. Create the D1 database and apply `migrations/0001_orders.sql`.
 3. Create a private Workers KV namespace and bind it as `PACKAGES`. Upload only
    packages no larger than 25 MiB that match the public manifest key, byte size
    and SHA-256 checksum. Store this metadata with each value:
    `{"sha256":"…","sizeBytes":13950,"contentType":"application/zip"}`.
-4. Set the sandbox PayPal merchant ID as `PAYPAL_MERCHANT_ID` in the untracked
+4. Set the target environment's PayPal merchant ID as `PAYPAL_MERCHANT_ID` in the
    Worker configuration. The Worker verifies it on captures and completion
    webhooks so another merchant cannot fulfil an order accidentally.
-5. Add Worker secrets with `wrangler secret put`:
-   `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`, and
-   `DOWNLOAD_SIGNING_SECRET`. Add `SANDBOX_TEST_SECRET` only while running a
-   gated sandbox lifecycle test, then remove it before public activation.
-6. Register `https://marketplace-api.ph7builder.com/v1/webhooks/paypal` for
+5. Deploy the Worker with purchases disabled and route its API host to it.
+6. Register `/v1/webhooks/paypal` on that environment's API host in the matching
+   PayPal app. Check the sandbox app's webhook destinations before test orders.
+   Subscribe to
    `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.REFUNDED`,
    `PAYMENT.CAPTURE.REVERSED`, `PAYMENT.CAPTURE.DENIED`,
    `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED`, and
    `CUSTOMER.DISPUTE.RESOLVED`.
-7. Keep purchases disabled while running PayPal sandbox tests.
-8. Route `marketplace-api.ph7builder.com` to this Worker. Do not configure a
-   Krystal or other shared-hosting origin for the API hostname.
+7. Add the matching app's `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` and
+   `PAYPAL_WEBHOOK_ID` as Worker secrets with `wrangler secret put`. Give each
+   Worker its own `DOWNLOAD_SIGNING_SECRET`.
 
 Secrets must be entered directly through Cloudflare tooling. Do not place them
 in a file, command argument, GitHub variable or chat message.
@@ -95,10 +101,15 @@ order request instead. Logs omit the PayPal response body and credentials.
 3. Upload the exact verified package to KV with its checksum, size and content
    type metadata. Use the immutable manifest artefact key and never overwrite a
    published key with different bytes.
-4. Enable sandbox purchases and test successful, cancelled, failed, duplicate,
-   refunded, disputed and recovery paths with PayPal sandbox accounts.
+4. On the sandbox Worker, set `SANDBOX_TEST_MODE=true`, add
+   `SANDBOX_TEST_SECRET`, then set `PURCHASES_ENABLED=true`. Verify that public
+   configuration still reports disabled. Send the secret in the
+   `X-Marketplace-Sandbox-Token` header from the private test runner when
+   creating or capturing sandbox orders. Test successful, cancelled, failed,
+   duplicate, refunded, disputed and recovery paths with sandbox accounts.
 5. Review D1 records, webhook retries, download expiry and the public terms.
-6. Obtain explicit owner approval before configuring production credentials,
+6. Restore `PURCHASES_ENABLED=false` on the sandbox Worker after testing.
+7. Obtain explicit owner approval before configuring production credentials,
    accepting a real payment, issuing a real refund or enabling live checkout.
 
 ## GitHub Actions deployment
