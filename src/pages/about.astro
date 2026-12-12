@@ -25,7 +25,15 @@ import { site } from "../data/site";
 
   <section class="section shell">
     <div class="creator-card">
-      <div class="creator-monogram" aria-hidden="true">PHS</div>
+      <img
+        class="creator-portrait"
+        src="/images/pierre-henry-soria.webp"
+        alt={`Portrait of ${site.author.name}`}
+        width="720"
+        height="688"
+        loading="lazy"
+        decoding="async"
+      />
       <div>
         <p class="eyebrow">Created and maintained by</p>
         <h2>{site.author.name}</h2>
@@ -43,8 +51,22 @@ import { site } from "../data/site";
   .about-grid h2 { max-width: 12ch; }
   .about-copy { align-self: end; font-size: 1.1rem; }
   .about-copy p:last-child { margin-bottom: 0; }
-  .creator-card { display: grid; grid-template-columns: 14rem 1fr; align-items: center; gap: clamp(2rem, 7vw, 6rem); padding: clamp(1.5rem, 5vw, 4rem); border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper-strong); box-shadow: var(--shadow); }
-  .creator-monogram { display: grid; aspect-ratio: 1; place-items: center; border: 2px solid var(--ink); border-radius: 50%; background: var(--blue); color: white; font-family: var(--serif); font-size: 3rem; }
+  .creator-card { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 7vw, 6rem); padding: clamp(1.5rem, 5vw, 4rem); border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper-strong); box-shadow: var(--shadow); }
+  .creator-portrait {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: 35% 25%;
+    border: 2px solid var(--ink);
+    border-radius: calc(var(--radius) / 2);
+    background: var(--blue-soft);
+    box-shadow: 6px 6px 0 var(--blue-soft);
+  }
   .creator-card h2 { font-size: clamp(2.4rem, 5vw, 4.5rem); }
-  @media (max-width: 700px) { .about-grid, .creator-card { grid-template-columns: 1fr; } .creator-monogram { width: 8rem; } }
+  @media (max-width: 700px) {
+    .about-grid, .creator-card { grid-template-columns: 1fr; }
+    .creator-portrait { max-width: 15rem; }
+  }
 </style>
