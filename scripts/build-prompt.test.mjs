@@ -20,6 +20,8 @@ const {
   generateBuildBlueprint,
   generateBuildPrompt,
   generateBuildShareCardSummary,
+  getBuildPalette,
+  maximumDesignNotesLength,
   maximumIdeaLength,
   slugifyBuildProductName,
 } = await import(moduleUrl);
@@ -66,6 +68,53 @@ test("the portable blueprint records the published foundation without claiming d
   assert.match(blueprint, new RegExp(`published_version_at_generation: "${latestRelease.replaceAll(".", "\\.")}"`));
   assert.match(blueprint, /The application runs locally/);
   assert.doesNotMatch(blueprint, /production-ready in minutes/i);
+});
+
+test("a design choice and project notes travel in both exports", () => {
+  const input = {
+    idea: "Dating for people new to the city",
+    agentId: "claude-code",
+    designId: "after-hours",
+    designNotes: 'Use "cobalt" accents.\r\nEnlarge the focus ring.',
+  };
+
+  const prompt = generateBuildPrompt(input);
+  const blueprint = generateBuildBlueprint(input);
+
+  assert.match(prompt, /Visual direction: After Hours/);
+  assert.match(prompt, /PH7Tpl templates for signup, discovery, member profiles and messages/);
+  assert.match(blueprint, /preset: "after-hours"/);
+  assert.match(blueprint, /"accent":"#e7ff70"/);
+  const expectedNotes = JSON.stringify('Use "cobalt" accents.\nEnlarge the focus ring.');
+  assert.ok(prompt.includes(expectedNotes));
+  assert.ok(blueprint.includes(expectedNotes));
+});
+
+test("an unknown design uses the default and bounds pasted notes", () => {
+  const notes = "x".repeat(maximumDesignNotesLength);
+  const input = { idea: "Dating", agentId: "codex", designId: "unknown", designNotes: "\u0000" + notes + "excess" };
+
+  assert.match(generateBuildPrompt(input), /Visual direction: Field Notes/);
+  assert.ok(generateBuildBlueprint(input).includes(`custom_notes: "${notes}"`));
+});
+
+test("a valid brand accent appears with contrasting text in both exports", () => {
+  const input = { idea: "Dating", agentId: "codex", designId: "after-hours", brandAccent: "#19306B" };
+
+  assert.match(generateBuildPrompt(input), /accent #19306b, text on accent #ffffff/);
+  assert.match(generateBuildBlueprint(input), /"accent":"#19306b","accentInk":"#ffffff"/);
+  assert.equal(getBuildPalette("after-hours", "#fffcee").accentInk, "#000000");
+  assert.equal(getBuildPalette("after-hours", "#bad").accent, "#e7ff70");
+});
+
+test("the verified add-on enters the files only when explicitly selected", () => {
+  const input = { idea: "A dating app for hikers", agentId: "codex" };
+  const communityEventsUrl = "https://ph7builder.com/marketplace/community-events-mini/";
+
+  assert.doesNotMatch(generateBuildPrompt(input), /Community Events Mini/);
+  assert.doesNotMatch(generateBuildBlueprint(input), /optional_add_ons/);
+  assert.match(generateBuildPrompt({ ...input, communityEventsUrl }), /explicit approval before purchase or installation/);
+  assert.ok(generateBuildBlueprint({ ...input, communityEventsUrl }).includes(communityEventsUrl));
 });
 
 test("the share card accepts only explicitly public fields", () => {

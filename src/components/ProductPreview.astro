@@ -47,7 +47,10 @@ import { productPreviews } from "../data/product-previews";
           <div class="preview-feature-list" aria-label="Capabilities represented in this concept">
             {preview.features.map((feature) => <span>{feature}</span>)}
           </div>
-          <a class="text-link" href={preview.href}>{preview.ctaLabel}<ArrowIcon /></a>
+          <div class="preview-links">
+            <a class="text-link" href="/build/#visual-direction">Try a look for your own site<ArrowIcon /></a>
+            {preview.id !== "matchmaking" && <a class="text-link" href={preview.href}>{preview.ctaLabel}<ArrowIcon /></a>}
+          </div>
         </aside>
 
         <div class="concept-browser" aria-hidden="true">
@@ -200,6 +203,7 @@ import { productPreviews } from "../data/product-previews";
   .preview-feature-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .preview-feature-list span { padding: 0.38rem 0.55rem; border: 1px solid #596078; border-radius: 999px; color: #cfd4e2; font-size: 0.7rem; }
   .preview-brief .text-link { align-self: flex-start; color: white; text-decoration-color: var(--lime); }
+  .preview-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; }
   .concept-browser { min-width: 0; padding: clamp(0.75rem, 2.5vw, 1.5rem); background: #111628; }
   .browser-chrome { display: grid; grid-template-columns: repeat(3, 0.55rem) 1fr; align-items: center; gap: 0.35rem; min-height: 2.25rem; padding: 0 0.8rem; border-radius: 0.7rem 0.7rem 0 0; background: #d8d9de; }
   .browser-chrome > span { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #ff7d6a; }
@@ -287,7 +291,7 @@ import { productPreviews } from "../data/product-previews";
   @media (max-width: 980px) {
     .preview-experience { grid-template-columns: 1fr; }
     .preview-brief { display: grid; grid-template-columns: 1fr minmax(15rem, 0.55fr); border-right: 0; border-bottom: 1px solid #4a5169; }
-    .preview-brief .text-link { grid-column: 2; }
+    .preview-links { grid-column: 2; }
   }
 
   @media (max-width: 760px) {
@@ -302,7 +306,6 @@ import { productPreviews } from "../data/product-previews";
     .preview-tabs { grid-template-columns: 1fr; }
     .preview-tabs button { min-height: 3.4rem; }
     .preview-brief { display: flex; }
-    .preview-brief .text-link { grid-column: auto; }
     .concept-browser { margin-inline: -0.35rem; padding: 0.45rem; }
     .concept-app,
     .concept-body { min-height: auto; }

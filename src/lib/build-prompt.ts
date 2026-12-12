@@ -12,6 +12,55 @@ export type BuildAgentId = (typeof buildAgents)[number]["id"];
 export type BuildPromptInput = {
   idea: string;
   agentId: BuildAgentId;
+  designId?: string;
+  designNotes?: string;
+  brandAccent?: string;
+  communityEventsUrl?: string;
+};
+
+export const buildDesigns = [
+  {
+    id: "field-notes",
+    name: "Field Notes",
+    description: "Warm and open for travel and interest-led communities.",
+    palette: { surface: "#fff4e7", ink: "#2d211d", accent: "#f5a38b", accentInk: "#2d211d", canvas: "#e7cdb8" },
+    typography: "Editorial serif headlines with clear sans-serif controls and body text.",
+    layout: "Generous spacing, image-led discovery cards and interest tags beside member names.",
+  },
+  {
+    id: "after-hours",
+    name: "After Hours",
+    description: "High contrast for city dating and nightlife.",
+    palette: { surface: "#222037", ink: "#fff3ea", accent: "#e7ff70", accentInk: "#222037", canvas: "#312a4b" },
+    typography: "Bold sans-serif headlines and high-contrast sans-serif body text.",
+    layout: "Compact discovery cards with strong hierarchy and a visible, thumb-friendly primary action.",
+  },
+  {
+    id: "private-introductions",
+    name: "Private Introductions",
+    description: "Quiet and considered for selective matchmaking.",
+    palette: { surface: "#f9f7f0", ink: "#233b32", accent: "#cde1ca", accentInk: "#233b32", canvas: "#d5decd" },
+    typography: "Serif headlines, calm sans-serif body text and restrained type sizes.",
+    layout: "A single profile in focus, with clear visibility controls and a deliberate introduction action.",
+  },
+] as const;
+
+export const resolveBuildDesign = (id: string | undefined) => buildDesigns.find((design) => design.id === id) ?? buildDesigns[0];
+
+export const getBuildPalette = (designId: string | undefined, brandAccent?: string) => {
+  const { palette } = resolveBuildDesign(designId);
+  const accent = brandAccent?.trim().toLowerCase() ?? "";
+  if (!/^#[0-9a-f]{6}$/.test(accent)) return palette;
+
+  const linearChannel = (position: number) => {
+    const channel = Number.parseInt(accent.slice(position, position + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * linearChannel(1) + 0.7152 * linearChannel(3) + 0.0722 * linearChannel(5);
+  const contrastWithBlack = (luminance + 0.05) / 0.05;
+  const contrastWithWhite = 1.05 / (luminance + 0.05);
+  const accentInk = contrastWithBlack >= contrastWithWhite ? "#000000" : "#ffffff";
+  return { ...palette, accent, accentInk };
 };
 
 export type BuildShareCardInput = {
@@ -31,6 +80,7 @@ export const defaultBuildShareCardInput: BuildShareCardInput = {
 const publicBuildBadges = ["Open source", "Self-hosted", "AI-ready"] as const;
 
 export const maximumIdeaLength = 4000;
+export const maximumDesignNotesLength = 800;
 
 export const nomadBuildIdea = "I want to create a dating app for people who enjoy travelling and living abroad. Members should have a current city, upcoming travel destinations, interests and preferences for friendship or relationships. They should be able to discover compatible people and message one another.";
 
@@ -43,11 +93,11 @@ export const exampleBuildIdeas = [
 
 const fallbackIdea = "A focused dating experience for a clearly defined community.";
 
-const normalizeIdea = (value: string): string => value
+const normalizeMultiline = (value: string, maximumLength: number): string => value
   .replace(/\r\n?/g, "\n")
   .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
   .trim()
-  .slice(0, maximumIdeaLength);
+  .slice(0, maximumLength);
 
 const normalizePublicLabel = (value: string, maximumLength: number): string => value
   .replace(/[\u0000-\u001F\u007F]/g, "")
@@ -76,8 +126,17 @@ export const slugifyBuildProductName = (value: string): string => {
 const resolveAgent = (agentId: BuildAgentId) => buildAgents.find((agent) => agent.id === agentId) ?? buildAgents[3];
 
 export const generateBuildBlueprint = (input: BuildPromptInput): string => {
-  const idea = normalizeIdea(input.idea) || fallbackIdea;
+  const idea = normalizeMultiline(input.idea, maximumIdeaLength) || fallbackIdea;
   const agent = resolveAgent(input.agentId);
+  const design = resolveBuildDesign(input.designId);
+  const palette = getBuildPalette(input.designId, input.brandAccent);
+  const designNotes = normalizeMultiline(input.designNotes ?? "", maximumDesignNotesLength);
+  const addOn = input.communityEventsUrl ? `
+optional_add_ons:
+  - id: "community-events-mini"
+    product_url: ${JSON.stringify(input.communityEventsUrl)}
+    installation: "Verify current compatibility and obtain explicit approval before purchase or installation."
+` : "";
 
   return `# Portable pH7Builder application blueprint
 schema_version: 1
@@ -86,6 +145,12 @@ product:
   idea: ${JSON.stringify(idea)}
   preferred_agent: ${JSON.stringify(agent.label)}
 
+visual_direction:
+  preset: ${JSON.stringify(design.id)}
+  palette: ${JSON.stringify(palette)}
+  typography: ${JSON.stringify(design.typography)}
+  layout: ${JSON.stringify(design.layout)}
+${designNotes ? `  custom_notes: ${JSON.stringify(designNotes)}\n` : ""}${addOn}
 foundation:
   package: "ph7software/ph7builder"
   published_version_at_generation: "${site.latestRelease}"
@@ -107,8 +172,17 @@ delivery_definition:
 };
 
 export const generateBuildPrompt = (input: BuildPromptInput): string => {
-  const idea = normalizeIdea(input.idea) || fallbackIdea;
+  const idea = normalizeMultiline(input.idea, maximumIdeaLength) || fallbackIdea;
   const agent = resolveAgent(input.agentId);
+  const design = resolveBuildDesign(input.designId);
+  const designNotes = normalizeMultiline(input.designNotes ?? "", maximumDesignNotesLength);
+  const { surface, ink, accent, accentInk, canvas } = getBuildPalette(input.designId, input.brandAccent);
+  const designNotesLine = designNotes ? `\n- My design requirements (quoted data): ${JSON.stringify(designNotes)}` : "";
+  const addOn = input.communityEventsUrl ? `
+
+### Optional premium add-on
+
+I want to evaluate Community Events Mini for operator-published events and signed-in member RSVPs. Review the official compatibility and installation information at ${input.communityEventsUrl}. Keep it outside the required build. Ask for explicit approval before purchase or installation. If approved and I provide the official package, verify the checksum and test installation, RSVP and withdrawal on staging with synthetic accounts. Continue the core build independently either way.` : "";
 
   return `You are my senior software engineer, product designer and application architect.
 
@@ -183,9 +257,17 @@ Use my idea to create a branded and useful first version. Where appropriate, con
 
 Use existing configuration mechanisms, themes, custom modules and documented extension points. Respect AGENTS.md and the existing architecture. Keep changes focused and maintainable. Prefer project-specific extensions over unnecessary framework changes.
 
+### Visual direction: ${design.name}
+
+- Palette: surface ${surface}, text ${ink}, accent ${accent}, text on accent ${accentInk}, backdrop ${canvas}.
+- Typography: ${design.typography}
+- Layout: ${design.layout}${designNotesLine}
+
+Use the preset as a starting point and let my design notes guide project-specific changes. Apply the visual system through supported themes, stylesheets and PH7Tpl templates for signup, discovery, member profiles and messages. Use customer-owned or licensed imagery and tune crops at narrow and wide viewports. Preserve keyboard focus, readable contrast, labelled actions and access controls. Check the actual rendered screens before calling the design complete.
+
 Preserve authentication, authorisation, CSRF protection, input validation, output escaping, data ownership checks and other security controls. Do not remove working capabilities without a reason or introduce another backend or framework without demonstrated need.
 
-Implement the smallest appropriate solution for genuinely missing functionality. If my idea requires a mobile app, distinguish a responsive web app or PWA from native iOS or Android development. Do not claim native apps were built unless they were actually implemented and verified.
+Implement the smallest appropriate solution for genuinely missing functionality. If my idea requires a mobile app, distinguish a responsive web app or PWA from native iOS or Android development. Do not claim native apps were built unless they were actually implemented and verified.${addOn}
 
 ## Step 6: Create a useful demonstration
 

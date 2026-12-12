@@ -1,111 +1,133 @@
 ---
 import ArrowIcon from "../components/ArrowIcon.astro";
+import BuildDesignPreview from "../components/BuildDesignPreview.astro";
 import ShareCardBuilder from "../components/ShareCardBuilder.astro";
 import ServiceOffers from "../components/ServiceOffers.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { marketplaceProductById } from "../data/marketplace";
+import { site } from "../data/site";
 import { buildAgents, exampleBuildIdeas, maximumIdeaLength, nomadBuildIdea } from "../lib/build-prompt";
+import { formatUsd } from "../lib/marketplace.mjs";
+
+const eventsProduct = marketplaceProductById.get("community-events-mini");
+const eventsAddOn = eventsProduct?.verification.status === "verified" && eventsProduct.purchasable ? eventsProduct : null;
+const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
 ---
 
 <BaseLayout
   title="Build your dating app with AI"
-  description="Describe your dating or matchmaking idea, choose your coding agent and receive a complete pH7Builder execution prompt plus a portable blueprint. Everything runs in your browser."
+  description="Preview a look for your dating or matchmaking site, then turn your idea and design choices into a free coding-agent prompt and a portable pH7Builder blueprint."
   path="/build/"
 >
   <header class="build-header shell">
     <div>
       <p class="eyebrow">Product blueprint workbench</p>
-      <h1>Turn your dating idea into a build brief.</h1>
+      <h1>Give your dating idea a look of its own.</h1>
     </div>
     <div>
-      <p class="lede">Describe the audience and experience. Take away an execution prompt and portable blueprint for your coding agent.</p>
-      <p class="scope-note">This starts the build process. A customised production business takes further engineering, testing and operating work.</p>
+      <p class="lede">Picture the member experience. Give Codex, Claude Code or your preferred coding agent a design brief and a working, self-hosted foundation to build on.</p>
+      <a class="text-link" href="#build-input-title">Go to your build brief<ArrowIcon /></a>
     </div>
   </header>
 
-  <div class="builder-shell shell" data-build-prompt>
-    <section class="builder-form-panel" aria-labelledby="build-input-title">
-      <div class="panel-heading">
-        <span class="step-box">01</span>
-        <div>
-          <h2 id="build-input-title">Describe your idea</h2>
-          <p>Your idea stays in this browser page.</p>
-        </div>
-      </div>
-
-      <form id="build-form">
-        <label for="application-idea">What dating app do you want to build?</label>
-        <textarea id="application-idea" name="idea" rows="9" maxlength={maximumIdeaLength} required>{nomadBuildIdea}</textarea>
-        <p class="field-help"><span data-character-count>{nomadBuildIdea.length}</span> / {maximumIdeaLength} characters</p>
-
-        <div class="example-ideas" aria-labelledby="example-ideas-title">
-          <p id="example-ideas-title">Try an example</p>
+  <div class="builder-space shell" data-build-prompt>
+    <BuildDesignPreview />
+    <div class="builder-shell">
+      <section class="builder-form-panel" aria-labelledby="build-input-title">
+        <div class="panel-heading">
+          <span class="step-box">01</span>
           <div>
-            {exampleBuildIdeas.map((idea, index) => (
-              <button type="button" data-example={idea}>{index === 0 ? "Travel and expat dating" : index === 1 ? "Fitness dating" : index === 2 ? "Serious matchmaking" : "Digital nomads"}</button>
-            ))}
+            <h2 id="build-input-title">Describe your idea</h2>
+            <p>Your idea stays in this browser page.</p>
           </div>
         </div>
 
-        <p class="field-help"><a href="/build/nomad-connections/">Reproduce the travel dating example with sample profiles</a></p>
+        <form id="build-form">
+          <label for="application-idea">What dating app do you want to build?</label>
+          <textarea id="application-idea" name="idea" rows="9" maxlength={maximumIdeaLength} required>{nomadBuildIdea}</textarea>
+          <p class="field-help"><span data-character-count>{nomadBuildIdea.length}</span> / {maximumIdeaLength} characters</p>
 
-        <fieldset>
-          <legend>Choose your coding agent</legend>
-          <div class="agent-options">
-            {buildAgents.map((agent, index) => (
+          <div class="example-ideas" aria-labelledby="example-ideas-title">
+            <p id="example-ideas-title">Try an example</p>
+            <div>
+              {exampleBuildIdeas.map((idea, index) => (
+                <button type="button" data-example={idea}>{index === 0 ? "Travel and expat dating" : index === 1 ? "Fitness dating" : index === 2 ? "Serious matchmaking" : "Digital nomads"}</button>
+              ))}
+            </div>
+          </div>
+
+          <p class="field-help"><a href="/build/nomad-connections/">Reproduce the travel dating example with sample profiles</a></p>
+
+          <fieldset>
+            <legend>Choose your coding agent</legend>
+            <div class="agent-options">
+              {buildAgents.map((agent, index) => (
+                <label>
+                  <input type="radio" name="agentId" value={agent.id} checked={index === 0} />
+                  <span>{agent.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {eventsAddOn && eventsPath && (
+            <div class="add-on">
               <label>
-                <input type="radio" name="agentId" value={agent.id} checked={index === 0} />
-                <span>{agent.label}</span>
+                <input type="checkbox" name="planEvents" value={new URL(eventsPath, site.origin).href} aria-describedby="build-events-details" />
+                <span><strong>Plan member events</strong><small>Optional paid add-on</small></span>
               </label>
-            ))}
+              <p id="build-events-details"><a href={eventsPath}>{eventsAddOn.name}</a> adds operator-run events and member RSVPs. One-time contribution from {formatUsd(eventsAddOn.pricing.minimum)} USD. Selecting this adds it to your plan.</p>
+            </div>
+          )}
+
+          <button class="button button-dark" type="submit" disabled>Generate my build prompt<ArrowIcon /></button>
+          <p class="privacy-note">No account. No AI API. No idea stored or transmitted. Design notes stay in this page too.</p>
+          <noscript><p>Enable JavaScript to generate your files in this browser.</p></noscript>
+        </form>
+      </section>
+
+      <section class="builder-output-panel" aria-labelledby="build-output-title">
+        <div class="panel-heading">
+          <span class="step-box">02</span>
+          <div>
+            <h2 id="build-output-title">Take the prompt</h2>
+            <p>Review it before giving it to your agent.</p>
           </div>
-        </fieldset>
-
-        <button class="button button-dark" type="submit">Generate my build prompt<ArrowIcon /></button>
-        <p class="privacy-note">No account. No AI API. No idea stored or transmitted.</p>
-      </form>
-    </section>
-
-    <section class="builder-output-panel" aria-labelledby="build-output-title">
-      <div class="panel-heading">
-        <span class="step-box">02</span>
-        <div>
-          <h2 id="build-output-title">Take the prompt</h2>
-          <p>Review it before giving it to your agent.</p>
         </div>
-      </div>
 
-      <div class="output-tabs" role="tablist" aria-label="Generated build files">
-        <button id="prompt-tab" type="button" role="tab" aria-selected="true" aria-controls="prompt-panel">Execution prompt</button>
-        <button id="blueprint-tab" type="button" role="tab" aria-selected="false" aria-controls="blueprint-panel" tabindex="-1">Portable blueprint</button>
-      </div>
-      <div id="prompt-panel" role="tabpanel" aria-labelledby="prompt-tab"><pre tabindex="0"><code data-prompt-output></code></pre></div>
-      <div id="blueprint-panel" role="tabpanel" aria-labelledby="blueprint-tab" hidden><pre tabindex="0"><code data-blueprint-output></code></pre></div>
+        <div class="output-tabs" role="tablist" aria-label="Generated build files">
+          <button id="prompt-tab" type="button" role="tab" aria-selected="true" aria-controls="prompt-panel">Execution prompt</button>
+          <button id="blueprint-tab" type="button" role="tab" aria-selected="false" aria-controls="blueprint-panel" tabindex="-1">Portable blueprint</button>
+        </div>
+        <div id="prompt-panel" role="tabpanel" aria-labelledby="prompt-tab"><pre tabindex="0"><code data-prompt-output></code></pre></div>
+        <div id="blueprint-panel" role="tabpanel" aria-labelledby="blueprint-tab" hidden><pre tabindex="0"><code data-blueprint-output></code></pre></div>
 
-      <p class="output-status" aria-live="polite"></p>
-      <div class="tool-actions">
-        <button class="button button-small" type="button" data-copy-prompt>Copy execution prompt</button>
-        <button class="button button-secondary button-small" type="button" data-copy-blueprint>Copy blueprint</button>
-        <button class="button button-secondary button-small" type="button" data-download-files>Download both files</button>
-      </div>
+        <p class="output-status" aria-live="polite"></p>
+        <div class="tool-actions">
+          <button class="button button-small" type="button" data-copy-prompt>Copy execution prompt</button>
+          <button class="button button-secondary button-small" type="button" data-copy-blueprint>Copy blueprint</button>
+          <button class="button button-secondary button-small" type="button" data-download-files>Download both files</button>
+        </div>
 
-      <div class="output-note">
-        <strong>What happens next?</strong>
-        <ol>
-          <li>Open a new project folder in a capable coding agent with terminal and filesystem access.</li>
-          <li>Paste the execution prompt and let the agent inspect the environment.</li>
-          <li>Keep the downloaded blueprint with the application so another agent or developer can continue later.</li>
-        </ol>
-      </div>
-    </section>
+        <div class="output-note">
+          <strong>What happens next?</strong>
+          <ol>
+            <li>Open a new project folder in a capable coding agent with terminal and filesystem access.</li>
+            <li>Paste the execution prompt so the agent can install the foundation and apply your design.</li>
+            <li>Keep the downloaded blueprint with the application so another agent or developer can continue later.</li>
+          </ol>
+        </div>
+      </section>
+    </div>
   </div>
 
   <ShareCardBuilder />
 
   <section class="section-tight narrow-shell build-explanation">
     <p class="eyebrow">What this gives you</p>
-    <h2>A serious starting brief, not a pretend generated application.</h2>
+    <h2>A design brief you can keep with your code.</h2>
     <p>The execution prompt tells a capable agent how to inspect, install, customise and verify the published pH7Builder release. The blueprint records your original intent separately from the implementation.</p>
-    <p>You still choose the tools, approve sensitive operations and decide when the application is ready for real members.</p>
+    <p>A customised production business takes further engineering and testing. You decide when the application is ready for real members.</p>
   </section>
 
   <section class="section surface" aria-labelledby="build-help-title">
@@ -128,6 +150,8 @@ import { buildAgents, exampleBuildIdeas, maximumIdeaLength, nomadBuildIdea } fro
     buildAgents,
     generateBuildBlueprint,
     generateBuildPrompt,
+    getBuildPalette,
+    resolveBuildDesign,
     type BuildAgentId,
     type BuildPromptInput,
   } from "../lib/build-prompt";
@@ -139,6 +163,8 @@ import { buildAgents, exampleBuildIdeas, maximumIdeaLength, nomadBuildIdea } fro
   const blueprintOutput = root?.querySelector<HTMLElement>("[data-blueprint-output]");
   const status = root?.querySelector<HTMLElement>(".output-status");
   const characterCount = root?.querySelector<HTMLElement>("[data-character-count]");
+  const designPreview = root?.querySelector<HTMLElement>("[data-design-preview]");
+  const submitButton = form?.querySelector<HTMLButtonElement>("button[type='submit']");
   const tabs = Array.from(root?.querySelectorAll<HTMLButtonElement>("[role='tab']") ?? []);
 
   const setStatus = (message: string) => {
@@ -149,13 +175,30 @@ import { buildAgents, exampleBuildIdeas, maximumIdeaLength, nomadBuildIdea } fro
     const data = new FormData(form ?? undefined);
     const requestedAgent = String(data.get("agentId") ?? "other");
     const agentId = buildAgents.some((agent) => agent.id === requestedAgent) ? requestedAgent as BuildAgentId : "other";
-    return { idea: String(data.get("idea") ?? ""), agentId };
+    return {
+      idea: String(data.get("idea") ?? ""),
+      agentId,
+      designId: String(data.get("designId") ?? ""),
+      designNotes: String(data.get("designNotes") ?? ""),
+      brandAccent: String(data.get("brandAccent") ?? ""),
+      communityEventsUrl: String(data.get("planEvents") ?? ""),
+    };
   };
 
   const renderFiles = () => {
     const input = readInput();
     if (promptOutput) promptOutput.textContent = generateBuildPrompt(input);
     if (blueprintOutput) blueprintOutput.textContent = generateBuildBlueprint(input);
+
+    if (designPreview) {
+      const palette = getBuildPalette(input.designId, input.brandAccent);
+      designPreview.dataset.designPreview = resolveBuildDesign(input.designId).id;
+      designPreview.style.setProperty("--surface", palette.surface);
+      designPreview.style.setProperty("--text", palette.ink);
+      designPreview.style.setProperty("--accent", palette.accent);
+      designPreview.style.setProperty("--accent-ink", palette.accentInk);
+      designPreview.style.setProperty("--canvas", palette.canvas);
+    }
   };
 
   const selectTab = (selected: HTMLButtonElement) => {
@@ -196,7 +239,7 @@ import { buildAgents, exampleBuildIdeas, maximumIdeaLength, nomadBuildIdea } fro
     root?.querySelector<HTMLElement>("#build-output-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
-  form?.addEventListener("input", renderFiles);
+  root?.addEventListener("input", renderFiles);
 
   root?.querySelectorAll<HTMLButtonElement>("[data-example]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -244,18 +287,21 @@ import { buildAgents, exampleBuildIdeas, maximumIdeaLength, nomadBuildIdea } fro
   });
 
   renderFiles();
+  if (submitButton) submitButton.disabled = false;
 </script>
 
 <style>
-  .build-header { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(20rem, 0.6fr); align-items: end; gap: clamp(2rem, 6vw, 6rem); padding-block: clamp(4rem, 8vw, 7rem); }
-  .build-header h1 { max-width: 12ch; margin-bottom: 0; }
+  .build-header { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(20rem, 0.6fr); align-items: end; gap: clamp(1.25rem, 6vw, 6rem); padding-block: clamp(2.5rem, 5vw, 5rem); }
+  .build-header h1 { max-width: 14ch; margin-bottom: 0; }
   .build-header .lede { margin-bottom: 1rem; }
-  .scope-note, .field-help, .privacy-note, .service-disclaimer { color: var(--ink-soft); font-size: 0.86rem; }
+  .field-help, .privacy-note, .service-disclaimer { color: var(--ink-soft); font-size: 0.86rem; }
+  .builder-space { display: grid; gap: clamp(2rem, 5vw, 4rem); }
   .builder-shell { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper-strong); box-shadow: var(--shadow); overflow: hidden; }
   .builder-form-panel, .builder-output-panel { min-width: 0; padding: clamp(1.25rem, 4vw, 2.5rem); }
   .builder-form-panel { border-right: 2px solid var(--ink); background: var(--yellow); }
   .panel-heading { display: grid; grid-template-columns: 3.5rem 1fr; gap: 1rem; align-items: start; padding-bottom: 2rem; border-bottom: 2px solid var(--ink); }
   .panel-heading h2 { margin: 0; font-family: var(--sans); font-size: clamp(1.5rem, 3vw, 2.2rem); letter-spacing: -0.035em; }
+  #build-input-title, #build-output-title { scroll-margin-top: 6rem; }
   .panel-heading p { margin: 0.25rem 0 0; color: var(--ink-soft); }
   .step-box { display: grid; width: 3.5rem; height: 3.5rem; place-items: center; border: 2px solid var(--ink); border-radius: 0.4rem; background: var(--lime); font-family: var(--mono); font-weight: 800; }
   form { padding-top: 1.75rem; }
@@ -274,6 +320,12 @@ import { buildAgents, exampleBuildIdeas, maximumIdeaLength, nomadBuildIdea } fro
   .agent-options span { display: grid; min-height: 3.4rem; place-items: center; padding: 0.7rem; border: 2px solid var(--ink); border-radius: 0.4rem; background: var(--paper-strong); font-size: 0.86rem; text-align: center; }
   .agent-options input:checked + span { background: var(--lime); box-shadow: inset 0 0 0 2px var(--paper-strong); }
   .agent-options input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .add-on { margin: 1.25rem 0 0.75rem; padding: 0.85rem 1rem; border: 1px solid var(--ink); border-left: 4px solid var(--coral); border-radius: 0.4rem; background: var(--paper-strong); }
+  .add-on label { display: flex; gap: 0.65rem; width: fit-content; align-items: center; cursor: pointer; }
+  .add-on input { margin: 0; accent-color: var(--ink); }
+  .add-on strong, .add-on small { display: block; }
+  .add-on p { margin: 0.45rem 0 0; color: var(--ink-soft); font-size: 0.86rem; }
+  .add-on a { text-decoration: underline; text-underline-offset: 0.16em; }
   form > .button { margin-top: 0.75rem; }
   .privacy-note { margin: 0.8rem 0 0; }
   .output-tabs { display: flex; gap: 0.25rem; padding-top: 1.75rem; border-bottom: 1px solid var(--line); }

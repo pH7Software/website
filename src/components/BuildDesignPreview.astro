@@ -1,0 +1,141 @@
+---
+import { buildDesigns, maximumDesignNotesLength } from "../lib/build-prompt";
+
+const { id, palette } = buildDesigns[0];
+---
+
+<section id="visual-direction" class="design-workbench" aria-labelledby="design-title">
+  <div class="design-controls">
+    <h2 id="design-title">Find your look.</h2>
+    <p>Try a visual direction on a sample member profile. Your choice goes into the prompt and blueprint.</p>
+
+    <fieldset>
+      <legend>Visual direction</legend>
+      {buildDesigns.map((design, index) => (
+        <label class="direction-option">
+          <input form="build-form" type="radio" name="designId" value={design.id} checked={index === 0} />
+          <span class="direction-swatch" aria-hidden="true" style={{ backgroundColor: design.palette.accent, color: design.palette.accentInk }}>Aa</span>
+          <span><strong>{design.name}</strong><small>{design.description}</small></span>
+        </label>
+      ))}
+    </fieldset>
+
+  </div>
+
+  <figure
+    class="design-preview"
+    data-design-preview={id}
+    style={{ "--surface": palette.surface, "--text": palette.ink, "--accent": palette.accent, "--accent-ink": palette.accentInk, "--canvas": palette.canvas }}
+  >
+    <div class="member-window">
+      <div class="member-masthead">
+        <strong>Nomad Connections</strong>
+        <span>Discover</span>
+      </div>
+      <div class="member-card">
+        <img class="member-photo" src="/images/build-member-lina.webp" width="840" height="560" alt="" decoding="async" />
+        <div class="member-details">
+          <p class="member-city">Berlin <span aria-hidden="true">→</span><span class="sr-only"> to </span> Lisbon</p>
+          <p class="member-name">Lina, 31</p>
+          <p class="member-bio">New in town. Always up for a long walk and a good bakery.</p>
+          <div class="member-interests"><span>Slow travel</span><span>Photography</span></div>
+          <span class="member-action">View profile <span aria-hidden="true">↗</span></span>
+        </div>
+      </div>
+    </div>
+    <figcaption>Design preview · fictional member</figcaption>
+  </figure>
+
+  <div class="design-details">
+    <div class="accent-field">
+      <label for="brand-accent">Brand accent <span>(optional)</span></label>
+      <input id="brand-accent" name="brandAccent" form="build-form" type="text" pattern="#[0-9a-fA-F]{6}" maxlength="7" placeholder="#19306B" title="Enter a six-digit hex colour such as #19306B" autocapitalize="off" autocomplete="off" spellcheck="false" />
+    </div>
+    <label for="design-notes">Your design notes <span>(optional)</span></label>
+    <textarea
+      id="design-notes"
+      name="designNotes"
+      form="build-form"
+      rows="2"
+      maxlength={maximumDesignNotesLength}
+      placeholder="For example, use smaller photos and a calmer signup page."
+    ></textarea>
+  </div>
+</section>
+
+<style>
+  .design-workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    background: var(--paper-strong);
+    overflow: hidden;
+    scroll-margin-top: 6rem;
+  }
+  .design-controls, .design-details, .design-preview { padding: clamp(1.25rem, 3.5vw, 2.5rem); }
+  .design-controls { padding-bottom: 0.85rem; }
+  .design-details { padding-top: 0; }
+  .design-controls h2 { margin-bottom: 0.5rem; font-size: clamp(2rem, 3.8vw, 3.5rem); }
+  .design-controls p { color: var(--ink-soft); max-width: 41ch; margin-bottom: 1rem; }
+  fieldset { min-width: 0; display: grid; gap: 0.4rem; border: 0; padding: 0; margin: 0; }
+  legend, .design-details label { font-weight: 800; }
+  legend { margin-bottom: 0.5rem; }
+  .direction-option {
+    display: grid;
+    grid-template-columns: auto 2rem minmax(0, 1fr);
+    gap: 0.6rem;
+    align-items: center;
+    min-height: 3.35rem;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 0.55rem;
+    cursor: pointer;
+  }
+  .direction-option:has(:checked) { border-color: var(--ink); background: var(--paper); box-shadow: inset 3px 0 var(--ink); }
+  .direction-option input { margin: 0; accent-color: var(--ink); }
+  .direction-swatch { display: grid; place-items: center; width: 2rem; aspect-ratio: 1; border-radius: 50%; font-family: var(--serif); font-size: 0.9rem; }
+  .direction-option strong, .direction-option small { display: block; line-height: 1.35; }
+  .direction-option small { color: var(--ink-soft); }
+  .design-details label span { font-weight: 500; color: var(--ink-soft); }
+  .accent-field { display: flex; flex-wrap: wrap; gap: 0.35rem 0.85rem; align-items: center; margin-bottom: 0.85rem; }
+  .accent-field input, textarea { padding: 0.6rem; border: 1px solid var(--ink); border-radius: 0.5rem; background: var(--paper-strong); }
+  .accent-field input { width: 7rem; font-family: var(--mono); text-transform: uppercase; }
+  textarea { width: 100%; margin-top: 0.35rem; resize: vertical; }
+  .design-preview { grid-area: 1 / 2 / span 2; display: grid; align-content: center; gap: 0.75rem; margin: 0; border-left: 2px solid var(--ink); background: var(--canvas); color: var(--text); }
+  .member-window { container-type: inline-size; border: 1px solid var(--text); border-radius: 0.9rem; overflow: hidden; background: var(--surface); box-shadow: 5px 5px 0 color-mix(in srgb, var(--text) 48%, transparent); }
+  .member-masthead { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; padding: 0.95rem 1rem; border-bottom: 1px solid color-mix(in srgb, var(--text) 28%, transparent); }
+  .member-masthead strong { font-family: var(--serif); font-size: clamp(1.05rem, 2vw, 1.45rem); }
+  .member-masthead span, .member-city, figcaption { font-family: var(--mono); font-size: 0.72rem; }
+  .member-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.98fr); }
+  .member-photo { display: block; width: 100%; height: 100%; min-height: 14rem; object-fit: cover; object-position: 48% 38%; }
+  .member-details { align-self: center; padding: clamp(0.85rem, 2vw, 1.65rem); }
+  .member-city { margin-bottom: 0.35rem; }
+  .member-name { margin-bottom: 0.25rem; font-family: var(--serif); font-size: clamp(2rem, 4.7vw, 3.6rem); line-height: 1; letter-spacing: -0.04em; }
+  .member-bio { margin-bottom: 0.8rem; font-size: 0.86rem; line-height: 1.45; }
+  .member-interests { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 1rem; }
+  .member-interests span { border: 1px solid color-mix(in srgb, var(--text) 48%, transparent); padding: 0.18rem 0.4rem; border-radius: 999px; font-size: 0.7rem; }
+  .member-action { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.45rem 0.65rem; background: var(--accent); color: var(--accent-ink); border-radius: 0.35rem; font-size: 0.78rem; font-weight: 800; }
+  [data-design-preview="after-hours"] :is(.member-name, .member-masthead strong) { font-family: var(--sans); font-weight: 800; }
+  [data-design-preview="after-hours"] .member-action { border-radius: 999px; }
+  [data-design-preview="private-introductions"] .member-photo { aspect-ratio: 1; min-height: 0; height: auto; align-self: center; border-radius: 0.35rem; }
+  [data-design-preview="private-introductions"] .member-card { padding: 0.6rem; }
+  [data-design-preview="private-introductions"] .member-name { font-size: clamp(1.7rem, 3.4vw, 2.6rem); }
+  @container (max-width: 23rem) {
+    .member-card { grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr); }
+    .member-details { padding: 0.7rem; }
+    .member-bio { font-size: 0.79rem; }
+    .member-interests { margin-bottom: 0.55rem; }
+  }
+  @container (max-width: 16rem) {
+    .member-card { grid-template-columns: 1fr; }
+    .member-photo { height: 9rem; min-height: 0; }
+    [data-design-preview="private-introductions"] .member-photo { aspect-ratio: 4 / 3; }
+  }
+  @media (max-width: 820px) {
+    .design-workbench { grid-template-columns: 1fr; }
+    .design-preview { grid-area: auto; border-left: 0; border-block: 2px solid var(--ink); }
+    .design-details { padding-top: 1.25rem; }
+  }
+</style>
