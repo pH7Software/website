@@ -1,0 +1,74 @@
+<section id="event-preview" class="section surface" aria-labelledby="preview-title">
+  <div class="shell preview-grid">
+    <div>
+      <p class="eyebrow">Interactive preview</p>
+      <h2 id="preview-title">Take the last seat.</h2>
+      <p>Try what a signed-in member can do in Community Events Mini. RSVP for a sample event, then withdraw to free up the seat.</p>
+      <p class="preview-note">Sample event. Your actions stay on this page.</p>
+    </div>
+    <article class="event-card" data-event-preview aria-labelledby="sample-event-title">
+      <p class="eyebrow">Community event</p>
+      <h3 id="sample-event-title">Saturday coffee meetup</h3>
+      <p>Meet a few members over coffee at a neighbourhood café.</p>
+      <div class="event-capacity">
+        <span data-event-count>2 of 3 attending</span>
+        <progress data-event-capacity value="2" max="3" aria-label="Sample event attendance"></progress>
+      </div>
+      <button class="button button-small" type="button" data-event-rsvp hidden>RSVP</button>
+      <p class="event-status" role="status" data-event-feedback></p>
+    </article>
+  </div>
+</section>
+
+<script>
+  const preview = document.querySelector("[data-event-preview]");
+  const rsvp = preview?.querySelector<HTMLButtonElement>("[data-event-rsvp]");
+  const capacity = preview?.querySelector<HTMLProgressElement>("[data-event-capacity]");
+  const count = preview?.querySelector("[data-event-count]");
+  const feedback = preview?.querySelector("[data-event-feedback]");
+
+  if (rsvp && capacity && count && feedback) {
+    let attending = false;
+    const otherAttendees = capacity.value;
+    rsvp.addEventListener("click", () => {
+      attending = !attending;
+      capacity.value = otherAttendees + Number(attending);
+      count.textContent = `${capacity.value} of ${capacity.max} attending`;
+      rsvp.textContent = attending ? "Withdraw RSVP" : "RSVP";
+      feedback.textContent = attending
+        ? "You’re going. The sample event is now full."
+        : "RSVP withdrawn. One seat is available again.";
+    });
+    rsvp.hidden = false;
+  }
+</script>
+
+<style>
+  #event-preview { scroll-margin-top: 6rem; }
+  .preview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1.5rem, 6vw, 5rem);
+  }
+  .preview-grid h2 { margin-bottom: 0.9rem; }
+  .preview-note, .event-status { color: var(--ink-soft); font-size: 0.9rem; }
+  .event-card {
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 2rem);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--paper-strong);
+    box-shadow: var(--shadow);
+  }
+  .event-card h3 { margin-bottom: 0.45rem; }
+  .event-capacity { display: grid; gap: 0.35rem; margin-bottom: 1.15rem; font-weight: 800; }
+  .event-capacity progress { width: 100%; accent-color: var(--blue); }
+  .event-card [hidden] { display: none; }
+  .event-status { margin: 0.65rem 0 0; }
+  .event-status:empty { margin: 0; }
+
+  @media (max-width: 700px) {
+    .preview-grid { grid-template-columns: 1fr; }
+  }
+</style>

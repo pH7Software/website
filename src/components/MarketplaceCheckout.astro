@@ -10,6 +10,7 @@ type Props = {
 const { product } = Astro.props;
 const checkoutEligible = product.purchasable && product.verification.status === "verified";
 const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.environment === "sandbox";
+const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.options])];
 ---
 
 <section
@@ -38,7 +39,7 @@ const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.envi
     <fieldset aria-describedby="contribution-feedback">
       <legend>Contribution in US dollars</legend>
       <div class="contribution-options">
-        {product.pricing.options.map((amount) => (
+        {presetAmounts.map((amount) => (
           <label class="contribution-option">
             <input
               type="radio"
@@ -48,29 +49,29 @@ const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.envi
             />
             <span>
               <strong>{formatUsd(amount)}</strong>
-              <small>{contributionLabel(product, amount)}</small>
+              <small>{amount === product.pricing.minimum && amount !== product.pricing.suggested ? "Minimum" : contributionLabel(product, amount)}</small>
             </span>
           </label>
         ))}
-        <label class="contribution-option contribution-custom">
+        <label class="contribution-option">
           <input type="radio" name="contribution" value="custom" />
           <span>
             <strong>Custom</strong>
-            <small>{formatUsd(product.pricing.minimum)} or more</small>
-          </span>
-          <span class="custom-amount">
-            <span aria-hidden="true">$</span>
-            <input
-              type="number"
-              name="customAmount"
-              min={product.pricing.minimum}
-              step="0.01"
-              inputmode="decimal"
-              aria-label="Custom contribution in US dollars"
-            />
+            <small>Set your amount</small>
           </span>
         </label>
       </div>
+      <label class="custom-amount" data-custom-amount hidden>
+        <span>Custom amount in USD</span>
+        <input
+          type="number"
+          name="customAmount"
+          min={product.pricing.minimum}
+          step="0.01"
+          inputmode="decimal"
+          disabled
+        />
+      </label>
     </fieldset>
 
     <p id="contribution-feedback" class="contribution-feedback" data-contribution-message aria-live="polite">
@@ -92,7 +93,7 @@ const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.envi
     <ul class="checkout-assurances plain-list" aria-label="Purchase assurances">
       <li><strong>No marketplace account</strong><span>Use PayPal, then receive the protected download.</span></li>
       <li><strong>Server-verified payment</strong><span>A browser redirect alone can never release a package.</span></li>
-      <li><strong>Purchase recovery</strong><span>Create a fresh expiring link with the PayPal order details.</span></li>
+      <li><strong><a href="/marketplace/recover/">Recover a purchase</a></strong><span>Create a fresh expiring link with the PayPal order details.</span></li>
     </ul>
 
     {checkoutEligible && (
@@ -162,7 +163,7 @@ const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.envi
   legend { margin-bottom: 0.8rem; font-weight: 800; }
   .contribution-options {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: 0.75rem;
   }
 
@@ -188,7 +189,7 @@ const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.envi
     box-shadow: 3px 3px 0 var(--ink);
   }
 
-  .contribution-option > span:not(.custom-amount) { display: grid; }
+  .contribution-option > span { display: grid; }
   .contribution-option small { color: var(--ink-soft); }
   .contribution-option input[type="radio"] { width: 1.2rem; height: 1.2rem; accent-color: var(--blue); }
 
@@ -199,13 +200,13 @@ const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.envi
     font-weight: 700;
   }
 
-  .contribution-custom { grid-template-columns: auto auto; }
+  .custom-amount[hidden] { display: none; }
   .custom-amount {
     display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: auto 1fr;
-    align-items: center;
+    width: min(100%, 16rem);
+    margin-top: 1rem;
     gap: 0.35rem;
+    font-weight: 700;
   }
 
   .custom-amount input {
@@ -308,13 +309,11 @@ const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.envi
 
   @media (max-width: 800px) {
     .checkout-heading { grid-template-columns: 1fr; }
-    .contribution-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .checkout-assurances { grid-template-columns: 1fr; }
     .release-steps { grid-template-columns: 1fr; }
   }
 
   @media (max-width: 480px) {
-    .contribution-options { grid-template-columns: 1fr; }
     .checkout-summary { align-items: flex-start; }
   }
 

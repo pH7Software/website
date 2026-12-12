@@ -18,6 +18,8 @@ class CheckoutRequestError extends Error {
 
 const panel = document.querySelector<HTMLElement>("[data-marketplace-checkout]");
 const form = panel?.querySelector<HTMLFormElement>(".contribution-form");
+const customAmount = form?.querySelector<HTMLInputElement>("[name='customAmount']");
+const customAmountLabel = form?.querySelector<HTMLElement>("[data-custom-amount]");
 const statusMessage = panel?.querySelector<HTMLElement>("[data-checkout-status]");
 const result = panel?.querySelector<HTMLElement>("[data-checkout-result]");
 const receiptOrder = result?.querySelector<HTMLElement>("[data-checkout-order-id]");
@@ -50,15 +52,13 @@ const minimum = Number(panel?.dataset.minimum ?? "0");
 const suggested = Number(panel?.dataset.suggested ?? "0");
 const minimumCents = parseUsdCents(minimum);
 
-const selectedAmount = () => {
-  const selected = form?.querySelector<HTMLInputElement>("input[name='contribution']:checked");
-  if (!selected) return null;
-  if (selected.value !== "custom") return normalizeUsdAmount(selected.value);
+const selectedContribution = () =>
+  form?.querySelector<HTMLInputElement>("input[name='contribution']:checked")?.value;
 
-  const custom = form?.elements.namedItem("customAmount");
-  return custom instanceof HTMLInputElement && custom.value !== ""
-    ? normalizeUsdAmount(custom.value)
-    : null;
+const selectedAmount = () => {
+  const contribution = selectedContribution();
+  const amount = contribution === "custom" ? customAmount?.value : contribution;
+  return amount ? normalizeUsdAmount(amount) : null;
 };
 
 const showStatus = (message: string) => {
@@ -79,6 +79,9 @@ const setCheckoutReady = (ready: boolean) => {
 };
 
 const updateAmount = () => {
+  const isCustom = selectedContribution() === "custom";
+  if (customAmount) customAmount.disabled = !isCustom;
+  if (customAmountLabel) customAmountLabel.hidden = !isCustom;
   const amount = selectedAmount();
   if (finalAmount) finalAmount.textContent = amount ? `$${amount} USD` : "Choose an amount";
   if (contributionFeedback) {
@@ -204,13 +207,7 @@ if (checkoutEligible && apiOrigin) {
 }
 
 form?.addEventListener("change", updateAmount);
-form?.addEventListener("input", (event) => {
-  if (event.target instanceof HTMLInputElement && event.target.name === "customAmount") {
-    const customOption = form.querySelector<HTMLInputElement>("input[name='contribution'][value='custom']");
-    if (customOption) customOption.checked = true;
-  }
-  updateAmount();
-});
+customAmount?.addEventListener("input", updateAmount);
 
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
