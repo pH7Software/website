@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import CommunityEventsPreview from "../../components/CommunityEventsPreview.astro";
 import MarketplaceCheckout from "../../components/MarketplaceCheckout.astro";
 import { marketplaceProducts } from "../../data/marketplace";
 import { formatUsd, marketplaceAvailability } from "../../lib/marketplace.mjs";
@@ -13,6 +14,7 @@ const { product } = Astro.props;
 const path = `/marketplace/${product.id}/`;
 const isVerified = product.verification.status === "verified";
 const canCheckOut = isVerified && product.purchasable;
+const hasEventPreview = isVerified && product.id === "community-events-mini";
 const availability = marketplaceAvailability(product);
 const description = isVerified
   ? `${product.summary} Official pH7Builder extension from ${formatUsd(product.pricing.minimum)} USD.`
@@ -52,6 +54,7 @@ const schema = {
         </div>
         <div class="product-actions">
           {canCheckOut && <a class="button button-small" href="#checkout">Choose a contribution</a>}
+          {hasEventPreview && <a href="#event-preview">Try an RSVP</a>}
           <a href="#installation-title">Review installation steps</a>
         </div>
       </div>
@@ -99,6 +102,8 @@ const schema = {
       </aside>
     </div>
   </section>
+
+  {hasEventPreview && <CommunityEventsPreview />}
 
   <section id="checkout" class="section" tabindex="-1">
     <div class="shell">
