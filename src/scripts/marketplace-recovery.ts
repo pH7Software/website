@@ -5,6 +5,8 @@ type RecoveryResponse = { downloadUrl?: string; error?: string };
 const form = document.querySelector<HTMLFormElement>("[data-purchase-recovery]");
 const statusMessage = form?.querySelector<HTMLElement>("[data-recovery-status]");
 const result = form?.querySelector<HTMLElement>("[data-recovery-result]");
+const download = result?.querySelector<HTMLAnchorElement>("[data-recovery-download]");
+const submit = form?.querySelector<HTMLButtonElement>("button[type='submit']");
 
 const showStatus = (message: string) => {
   if (statusMessage) statusMessage.textContent = message;
@@ -22,7 +24,6 @@ form?.addEventListener("submit", async (event) => {
     return;
   }
 
-  const submit = form.querySelector<HTMLButtonElement>("button[type='submit']");
   if (submit) submit.disabled = true;
   showStatus("Checking the completed purchase with PayPal…");
   if (result) result.hidden = true;
@@ -32,18 +33,15 @@ form?.addEventListener("submit", async (event) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ orderId: orderId.value.trim(), email: email.value.trim() }),
+      signal: AbortSignal.timeout(30_000),
     });
     const body = await response.json().catch(() => ({})) as RecoveryResponse;
     if (!response.ok || typeof body.downloadUrl !== "string") {
       throw new Error(typeof body.error === "string" ? body.error : "Purchase could not be verified.");
     }
 
-    if (result) {
-      const link = document.createElement("a");
-      link.className = "button button-small";
-      link.href = body.downloadUrl;
-      link.textContent = "Download verified package";
-      result.replaceChildren(link);
+    if (result && download) {
+      download.href = body.downloadUrl;
       result.hidden = false;
     }
     showStatus("Purchase verified. This download link expires after 24 hours.");
@@ -53,3 +51,8 @@ form?.addEventListener("submit", async (event) => {
     if (submit) submit.disabled = false;
   }
 });
+
+if (submit) {
+  showStatus("");
+  submit.disabled = false;
+}

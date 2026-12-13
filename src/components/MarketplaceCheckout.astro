@@ -13,9 +13,8 @@ const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.envi
 const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.options])];
 ---
 
-<section
+<div
   class="checkout-panel"
-  aria-labelledby="checkout-title"
   data-marketplace-checkout={checkoutEligible ? "eligible" : "disabled"}
   data-sandbox-allowed={String(sandboxAllowed)}
   data-product-id={product.id}
@@ -24,119 +23,132 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
   data-suggested={product.pricing.suggested}
   data-api-origin={marketplace.checkout.apiOrigin}
 >
-  <div class="checkout-heading">
-    <div>
-      <p class="eyebrow">Pay what you wish</p>
-      <h2 id="checkout-title" data-checkout-heading>Preview your contribution.</h2>
+  <section data-checkout-offer aria-labelledby="checkout-title">
+    <div class="checkout-heading">
+      <div>
+        <p class="eyebrow">Pay what you wish</p>
+        <h2 id="checkout-title" data-checkout-heading>Preview your contribution.</h2>
+      </div>
+      <p>
+        Every contribution receives the same complete package. The recommended amount
+        supports testing, compatibility work and future fixes without a subscription.
+      </p>
     </div>
-    <p>
-      Every contribution receives the same complete package. The recommended amount
-      supports testing, compatibility work and future fixes without a subscription.
-    </p>
-  </div>
 
-  <form class="contribution-form">
-    <fieldset aria-describedby="contribution-feedback">
-      <legend>Contribution in US dollars</legend>
-      <div class="contribution-options">
-        {presetAmounts.map((amount) => (
+    <form class="contribution-form">
+      <fieldset aria-describedby="contribution-feedback">
+        <legend>Contribution in US dollars</legend>
+        <div class="contribution-options">
+          {presetAmounts.map((amount) => (
+            <label class="contribution-option">
+              <input
+                type="radio"
+                name="contribution"
+                value={amount}
+                checked={amount === product.pricing.suggested}
+              />
+              <span>
+                <strong>{formatUsd(amount)}</strong>
+                <small>{amount === product.pricing.minimum && amount !== product.pricing.suggested ? "Minimum" : contributionLabel(product, amount)}</small>
+              </span>
+            </label>
+          ))}
           <label class="contribution-option">
-            <input
-              type="radio"
-              name="contribution"
-              value={amount}
-              checked={amount === product.pricing.suggested}
-            />
+            <input type="radio" name="contribution" value="custom" />
             <span>
-              <strong>{formatUsd(amount)}</strong>
-              <small>{amount === product.pricing.minimum && amount !== product.pricing.suggested ? "Minimum" : contributionLabel(product, amount)}</small>
+              <strong>Custom</strong>
+              <small>Set your amount</small>
             </span>
           </label>
-        ))}
-        <label class="contribution-option">
-          <input type="radio" name="contribution" value="custom" />
-          <span>
-            <strong>Custom</strong>
-            <small>Set your amount</small>
-          </span>
-        </label>
-      </div>
-      <label class="custom-amount" data-custom-amount hidden>
-        <span>Custom amount in USD</span>
-        <input
-          type="text"
-          name="customAmount"
-          inputmode="decimal"
-          autocomplete="off"
-          aria-describedby="contribution-format contribution-feedback"
-          required
-          disabled
-        />
-        <small id="contribution-format">Maximum {formatUsd(maximumContribution)} USD.</small>
-      </label>
-    </fieldset>
-
-    <p id="contribution-feedback" class="contribution-feedback" data-contribution-message aria-live="polite">
-      {contributionMessage({
-        amount: product.pricing.suggested,
-        minimum: product.pricing.minimum,
-        suggested: product.pricing.suggested,
-      })}
-    </p>
-
-    <div class="checkout-summary">
-      <div class="checkout-total" aria-live="polite">
-        <div>
-          <p data-checkout-amount-label>Contribution preview</p>
-          <small data-checkout-amount-note>No payment can start yet</small>
         </div>
-        <strong data-final-amount>{formatUsd(product.pricing.suggested)} USD</strong>
-      </div>
-      {checkoutEligible && (
-        <button class="button" type="submit" data-checkout-submit hidden disabled>Continue securely with PayPal</button>
-      )}
-    </div>
-    <div id="release-status" class="checkout-paused" data-checkout-paused>
-      <div role="status">
-        <strong data-checkout-availability>{checkoutEligible ? "Checking PayPal availability…" : "Checkout is currently paused."}</strong>
-        <span>No payment can start yet. Try the amounts above to preview the exact total.</span>
-      </div>
-      <ol class="release-steps">
-        <li><span>1</span><strong>Choose</strong><small>Preview a contribution</small></li>
-        <li><span>2</span><strong>Review</strong><small>See the exact total</small></li>
-        <li><span>3</span><strong>Pay later</strong><small>Only after checkout opens</small></li>
-      </ol>
-      <a href="#package-title">Review the package and compatibility</a>
-    </div>
+        <label class="custom-amount" data-custom-amount hidden>
+          <span>Custom amount in USD</span>
+          <input
+            type="text"
+            name="customAmount"
+            inputmode="decimal"
+            autocomplete="off"
+            aria-describedby="contribution-format contribution-feedback"
+            required
+            disabled
+          />
+          <small id="contribution-format">Maximum {formatUsd(maximumContribution)} USD.</small>
+        </label>
+      </fieldset>
 
-    <p class="checkout-terms">
-      Download after PayPal confirms your payment. Purchase means accepting the{" "}
-      <a href="/marketplace/terms/">licence terms</a>{" "}and{" "}
-      <a href="/marketplace/refunds/">refund policy</a>.
-    </p>
-    <p class="checkout-recovery">No marketplace account needed. <a href="/marketplace/recover/">Recover a purchase</a></p>
-    <p class="checkout-status" data-checkout-status aria-live="assertive"></p>
-    <div class="checkout-result" data-checkout-result hidden>
-      <p>PayPal order ID <strong data-checkout-order-id></strong></p>
+      <p id="contribution-feedback" class="contribution-feedback" data-contribution-message aria-live="polite">
+        {contributionMessage({
+          amount: product.pricing.suggested,
+          minimum: product.pricing.minimum,
+          suggested: product.pricing.suggested,
+        })}
+      </p>
+
+      <div class="checkout-summary">
+        <div class="checkout-total" aria-live="polite">
+          <div>
+            <p data-checkout-amount-label>Contribution preview</p>
+            <small data-checkout-amount-note>No payment can start yet</small>
+          </div>
+          <strong data-final-amount>{formatUsd(product.pricing.suggested)} USD</strong>
+        </div>
+        {checkoutEligible && (
+          <button class="button" type="submit" data-checkout-submit hidden disabled>Continue securely with PayPal</button>
+        )}
+      </div>
+      <div id="release-status" class="checkout-paused" data-checkout-paused>
+        <div role="status">
+          <strong data-checkout-availability>{checkoutEligible ? "Checking PayPal availability…" : "Checkout is currently paused."}</strong>
+          <span>No payment can start yet. Try the amounts above to preview the exact total.</span>
+        </div>
+        <ol class="release-steps">
+          <li><span>1</span><strong>Choose</strong><small>Preview a contribution</small></li>
+          <li><span>2</span><strong>Review</strong><small>See the exact total</small></li>
+          <li><span>3</span><strong>Pay later</strong><small>Only after checkout opens</small></li>
+        </ol>
+        <a href="#package-title">Review the package and compatibility</a>
+      </div>
+
+      <p class="checkout-terms">
+        Download after PayPal confirms your payment. Purchase means accepting the{" "}
+        <a href="/marketplace/terms/">licence terms</a>{" "}and{" "}
+        <a href="/marketplace/refunds/">refund policy</a>.
+      </p>
+      <p class="checkout-recovery">No marketplace account needed. <a href="/marketplace/recover/">Recover a purchase</a></p>
+      <p class="checkout-status" data-checkout-status aria-live="assertive"></p>
+    </form>
+  </section>
+
+  <section class="checkout-receipt" data-checkout-result aria-labelledby="checkout-receipt-title" hidden>
+    <h2 id="checkout-receipt-title" data-checkout-receipt-title tabindex="-1">Your {product.name} purchase</h2>
+    <p data-checkout-receipt-status role="status">Checking your PayPal payment…</p>
+    <div class="checkout-delivery" data-checkout-delivery hidden>
+      <p>Download <strong>{product.package.filename}</strong>, then follow the installation steps on this page.</p>
       <div class="checkout-result-actions">
-        <a class="button button-small" data-checkout-download hidden>Download verified package</a>
-        <button class="button button-secondary button-small" type="button" data-checkout-retry hidden>Check this payment again</button>
+        <a class="button button-small" data-checkout-download>Download verified package</a>
+        <a href="#installation-title">Installation steps</a>
+      </div>
+    </div>
+    <div class="checkout-receipt-tools">
+      <div class="checkout-result-actions" data-checkout-order-tools hidden>
+        <span>PayPal order ID <strong data-checkout-order-id></strong></span>
         <button class="button button-secondary button-small" type="button" data-checkout-copy-order>Copy order ID</button>
+        <span data-checkout-copy-status role="status"></span>
+      </div>
+      <div class="checkout-result-actions">
+        <button class="button button-secondary button-small" type="button" data-checkout-retry hidden>Check this payment again</button>
         <a href="/marketplace/recover/">Recover a download</a>
       </div>
-      <span data-checkout-copy-status aria-live="polite"></span>
     </div>
-  </form>
-</section>
+  </section>
+</div>
 
 <script>
   import "../scripts/marketplace-checkout";
 </script>
 
 <style>
-  [data-checkout-submit][hidden],
-  [data-checkout-retry][hidden],
-  [data-checkout-paused][hidden] { display: none; }
+  .checkout-panel [hidden] { display: none; }
 
   .checkout-panel {
     padding: clamp(1.5rem, 5vw, 3.5rem);
@@ -282,8 +294,6 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
   .checkout-status { margin: 1rem 0 0; font-size: 0.88rem; }
   .checkout-recovery { margin: 0.45rem 0 0; font-size: 0.88rem; }
   .checkout-status:empty { display: none; }
-  [data-checkout-download][hidden] { display: none; }
-
   .checkout-result-actions {
     display: flex;
     flex-wrap: wrap;
@@ -291,12 +301,15 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
     gap: 0.75rem;
   }
 
-  .checkout-result {
-    margin-top: 1rem;
+  .checkout-receipt h2 { scroll-margin-top: 6rem; }
+  .checkout-delivery {
     padding: 1rem;
     border: 2px solid var(--ink);
     background: var(--lime);
   }
+  .checkout-delivery p,
+  .checkout-receipt strong { overflow-wrap: anywhere; }
+  .checkout-receipt-tools { display: grid; gap: 0.75rem; margin-top: 1.25rem; }
 
   @media (max-width: 800px) {
     .checkout-heading { grid-template-columns: 1fr; }
