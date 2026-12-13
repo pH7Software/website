@@ -18,6 +18,7 @@ class CheckoutRequestError extends Error {
 
 const panel = document.querySelector<HTMLElement>("[data-marketplace-checkout]");
 const form = panel?.querySelector<HTMLFormElement>(".contribution-form");
+const contributionFields = form?.querySelector<HTMLFieldSetElement>("fieldset");
 const customAmount = form?.querySelector<HTMLInputElement>("[name='customAmount']");
 const customAmountLabel = form?.querySelector<HTMLElement>("[data-custom-amount]");
 const statusMessage = panel?.querySelector<HTMLElement>("[data-checkout-status]");
@@ -46,6 +47,7 @@ const checkoutKeyPattern = /^[a-f0-9-]{36}$/u;
 const isPayPalReturn = new URLSearchParams(window.location.search).get("checkout") === "return";
 let environment: MarketplaceApiConfig["environment"] | undefined;
 let checkoutReady = false;
+let preparingCheckout = false;
 let returnedCheckout: PendingCheckout | null = null;
 let verifyingPayment = false;
 const minimum = Number(panel?.dataset.minimum ?? "0");
@@ -61,32 +63,41 @@ const selectedAmount = () => {
   return amount ? normalizeUsdAmount(amount) : null;
 };
 
+const isPayableAmount = (amount: string | null): amount is string => {
+  const cents = amount === null ? null : parseUsdCents(amount);
+  return cents !== null && minimumCents !== null && cents >= minimumCents;
+};
+
 const showStatus = (message: string) => {
   if (statusMessage) statusMessage.textContent = message;
 };
 
-const setCheckoutReady = (ready: boolean) => {
-  checkoutReady = ready;
-  if (submit) {
-    submit.hidden = !ready || isPayPalReturn;
-    submit.disabled = submit.hidden;
-  }
-  if (checkoutAvailability && !ready) checkoutAvailability.textContent = "Checkout is currently paused.";
-  if (checkoutPaused) checkoutPaused.hidden = ready || isPayPalReturn;
-  if (checkoutHeading) checkoutHeading.textContent = ready ? "Choose what the extension is worth to you." : "Preview your contribution.";
-  if (amountLabel) amountLabel.textContent = ready ? "Final amount" : "Contribution preview";
-  if (amountNote) amountNote.textContent = ready ? "Confirmed again by PayPal" : "No payment can start yet";
-};
-
 const updateAmount = () => {
   const isCustom = selectedContribution() === "custom";
-  if (customAmount) customAmount.disabled = !isCustom;
-  if (customAmountLabel) customAmountLabel.hidden = !isCustom;
   const amount = selectedAmount();
-  if (finalAmount) finalAmount.textContent = amount ? `$${amount} USD` : "Choose an amount";
+  const isPayable = isPayableAmount(amount);
+  if (customAmount) {
+    customAmount.disabled = !isCustom;
+    customAmount.setAttribute("aria-invalid", String(isCustom && !isPayable && Boolean(customAmount.value || customAmount.validity.badInput)));
+  }
+  if (customAmountLabel) customAmountLabel.hidden = !isCustom;
+  if (finalAmount) finalAmount.textContent = isPayable ? `$${amount} USD` : "—";
   if (contributionFeedback) {
     contributionFeedback.textContent = contributionMessage({ amount: amount ?? "", minimum, suggested });
   }
+  if (contributionFields) contributionFields.disabled = preparingCheckout;
+  if (submit) submit.disabled = submit.hidden || !isPayable || preparingCheckout;
+};
+
+const setCheckoutReady = (ready: boolean) => {
+  checkoutReady = ready;
+  if (submit) submit.hidden = !ready || isPayPalReturn;
+  if (checkoutAvailability && !ready) checkoutAvailability.textContent = "Checkout is currently paused.";
+  if (checkoutPaused) checkoutPaused.hidden = ready || isPayPalReturn;
+  if (checkoutHeading) checkoutHeading.textContent = ready ? "Choose your contribution." : "Preview your contribution.";
+  if (amountLabel) amountLabel.textContent = ready ? "Total" : "Contribution preview";
+  if (amountNote) amountNote.textContent = ready ? "One-time payment" : "No payment can start yet";
+  updateAmount();
 };
 
 const requestJson = async (url: string, options?: RequestInit) => {
@@ -208,22 +219,28 @@ if (checkoutEligible && apiOrigin) {
 
 form?.addEventListener("change", updateAmount);
 customAmount?.addEventListener("input", updateAmount);
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted || !preparingCheckout) return;
+  preparingCheckout = false;
+  showStatus("");
+  updateAmount();
+});
 
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (isPayPalReturn) return;
+  if (isPayPalReturn || preparingCheckout) return;
   if (!checkoutReady || !environment || !apiOrigin || !productId || !productVersion) {
     showStatus("Checkout is temporarily paused.");
     return;
   }
   const amount = selectedAmount();
-  const amountCents = amount === null ? null : parseUsdCents(amount);
-  if (amountCents === null || minimumCents === null || amountCents < minimumCents) {
+  if (!isPayableAmount(amount)) {
     showStatus(`Choose at least $${minimum.toFixed(2)} USD.`);
     return;
   }
 
-  if (submit) submit.disabled = true;
+  preparingCheckout = true;
+  updateAmount();
   showStatus("Preparing secure PayPal checkout…");
 
   try {
@@ -245,7 +262,8 @@ form?.addEventListener("submit", async (event) => {
     window.location.assign(order.approvalUrl);
   } catch {
     showStatus("PayPal checkout could not be opened. Please try again.");
-    if (submit) submit.disabled = !checkoutReady;
+    preparingCheckout = false;
+    updateAmount();
   }
 });
 
