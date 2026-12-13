@@ -1,0 +1,113 @@
+---
+type Props = {
+  id: string;
+  src: string;
+  title: string;
+  alt: string;
+  width: number;
+  height: number;
+  priority?: boolean;
+};
+
+const { id, src, title, alt, width, height, priority = false } = Astro.props;
+---
+
+<div class="screenshot-preview" data-screenshot-preview>
+  <img src={src} width={width} height={height} alt={alt} loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : undefined} decoding="async" />
+  <button class="screenshot-trigger" type="button" aria-label={`Enlarge screenshot: ${title}`} aria-haspopup="dialog" aria-controls={id} hidden>
+    <span>Enlarge <span aria-hidden="true">＋</span></span>
+  </button>
+  <dialog id={id} class="screenshot-dialog" aria-labelledby={`${id}-title`}>
+    <div class="screenshot-dialog-header">
+      <h3 id={`${id}-title`}>{title}</h3>
+      <form method="dialog">
+        <button type="submit" autofocus>Close <span aria-hidden="true">×</span></button>
+      </form>
+    </div>
+    <img src={src} width={width} height={height} alt={alt} loading="lazy" decoding="async" />
+  </dialog>
+</div>
+
+<script>
+  document.querySelectorAll("[data-screenshot-preview]").forEach((preview) => {
+    const trigger = preview.querySelector<HTMLButtonElement>(".screenshot-trigger");
+    const dialog = preview.querySelector<HTMLDialogElement>("dialog");
+    if (!trigger || !dialog?.showModal) return;
+
+    trigger.hidden = false;
+    trigger.addEventListener("click", () => dialog.showModal());
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  });
+</script>
+
+<style>
+  .screenshot-preview { position: relative; min-width: 0; background: white; }
+  .screenshot-preview img { display: block; width: 100%; height: auto; }
+  .screenshot-trigger {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 0.6rem;
+    border: 0;
+    background: transparent;
+    cursor: zoom-in;
+  }
+  .screenshot-trigger[hidden] { display: none; }
+  .screenshot-trigger:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+  .screenshot-trigger:focus-visible { outline-offset: -4px; }
+  .screenshot-trigger > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.35rem;
+    background: var(--ink);
+    color: white;
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+  .screenshot-dialog {
+    width: fit-content;
+    max-width: min(70rem, calc(100% - 1.5rem));
+    max-height: calc(100dvh - 1.5rem);
+    padding: 0;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--paper-strong);
+    color: var(--ink);
+  }
+  .screenshot-dialog::backdrop { background: rgb(20 16 36 / 78%); }
+  .screenshot-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.65rem 0.85rem;
+    border-bottom: 1px solid var(--ink);
+  }
+  .screenshot-dialog h3 { margin: 0; font: 750 1rem/1.25 var(--sans); }
+  .screenshot-dialog button {
+    min-height: 2.75rem;
+    padding: 0.4rem 0.7rem;
+    border: 1px solid var(--ink);
+    border-radius: 0.4rem;
+    background: var(--paper-strong);
+    color: var(--ink);
+    font-weight: 750;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .screenshot-dialog button:hover { background: var(--lime); }
+  .screenshot-dialog img {
+    width: auto;
+    max-width: 100%;
+    max-height: calc(100dvh - 6rem);
+    margin-inline: auto;
+    object-fit: contain;
+  }
+  :global(body:has(.screenshot-dialog[open])) { overflow: hidden; }
+</style>
