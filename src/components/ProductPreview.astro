@@ -12,7 +12,7 @@ import { productPreviews, productPreviewBuildUrl } from "../data/product-preview
       </div>
       <div class="preview-heading-copy">
         <p>pH7Builder is the foundation behind a product with your own audience, identity and rules. Switch between three examples to see how different that product can feel.</p>
-        <p class="concept-note">Interactive concept preview · fictional people and products</p>
+        <p class="concept-note">Fictional concepts with AI-generated portraits</p>
       </div>
     </div>
 
@@ -67,7 +67,12 @@ import { productPreviews, productPreviewBuildUrl } from "../data/product-preview
                 <span aria-hidden="true">⌕</span>
                 <input type="text" placeholder={preview.id === "community" ? "Search the community" : "Search"} disabled />
               </label>
-              <div class="topbar-actions" aria-hidden="true"><span>♡</span><span>✦</span><i>ME</i></div>
+              <div class="topbar-actions" aria-hidden="true">
+                <span>♡</span><span>✦</span>
+                {preview.id === "community"
+                  ? <img class="mini-avatar" src="/images/concepts/maya.webp" width="96" height="96" loading="lazy" decoding="async" alt="" />
+                  : <i>ME</i>}
+              </div>
             </header>
 
             <div class="concept-body">
@@ -89,15 +94,24 @@ import { productPreviews, productPreviewBuildUrl } from "../data/product-preview
                   </div>
                   <div class="profile-grid">
                     <article class="profile-card">
-                      <div class="portrait portrait-lina"><span>LA</span><em>92% match</em></div>
+                      <div class="portrait">
+                        <img src="/images/concepts/lina.webp" width="480" height="480" loading="lazy" decoding="async" alt="" />
+                        <em>92% match</em>
+                      </div>
                       <div><h4>Lina, 31</h4><p>Berlin → Lisbon</p><span class="tag">Slow travel</span><span class="tag">Photography</span></div>
                     </article>
                     <article class="profile-card">
-                      <div class="portrait portrait-noor"><span>NK</span><em>88% match</em></div>
+                      <div class="portrait portrait-noor">
+                        <img src="/images/concepts/noor.webp" width="480" height="480" loading="lazy" decoding="async" alt="" />
+                        <em>88% match</em>
+                      </div>
                       <div><h4>Noor, 34</h4><p>London → Lisbon</p><span class="tag">Food</span><span class="tag">Hiking</span></div>
                     </article>
                     <article class="profile-card profile-card-wide">
-                      <div class="portrait portrait-mateo"><span>MS</span><em>84% match</em></div>
+                      <div class="portrait portrait-mateo">
+                        <img src="/images/concepts/mateo.webp" width="480" height="480" loading="lazy" decoding="async" alt="" />
+                        <em>84% match</em>
+                      </div>
                       <div><h4>Mateo, 33</h4><p>Madrid · Open to a new city</p><span class="tag">Design</span><span class="tag">Live music</span></div>
                     </article>
                   </div>
@@ -112,7 +126,10 @@ import { productPreviews, productPreviewBuildUrl } from "../data/product-preview
                   </div>
                   <div class="community-grid">
                     <article class="feed-card">
-                      <div class="member-line"><span class="mini-avatar">JO</span><div><strong>Jonas O.</strong><small>Harbour Makers · 18 min</small></div></div>
+                      <div class="member-line">
+                        <img class="mini-avatar" src="/images/concepts/jonas.webp" width="96" height="96" loading="lazy" decoding="async" alt="" />
+                        <div><strong>Jonas O.</strong><small>Harbour Makers · 18 min</small></div>
+                      </div>
                       <p>We have two places left at Saturday’s sunrise photo walk. Beginners are welcome.</p>
                       <div class="feed-visual"><span>06:30</span><strong>COASTAL<br />PHOTO WALK</strong><small>Meet at the old ferry steps</small></div>
                       <div class="feed-meta"><span>♡ 24</span><span>12 comments</span><span>Save</span></div>
@@ -132,7 +149,10 @@ import { productPreviews, productPreviewBuildUrl } from "../data/product-preview
                 <div class="app-main matchmaking-main">
                   <div class="matchmaking-heading"><span class="app-kicker">A CONSIDERED INTRODUCTION</span><h3>Meet Elise.</h3><p>One introduction at a time. Review the context before you decide.</p></div>
                   <article class="introduction-card">
-                    <div class="introduction-portrait"><span>ER</span><small>Profile shared with permission</small></div>
+                    <div class="introduction-portrait">
+                      <img src="/images/concepts/elise.webp" width="640" height="640" loading="lazy" decoding="async" alt="" />
+                      <small>Private introduction</small>
+                    </div>
                     <div class="introduction-copy">
                       <div><span class="match-score">A thoughtful fit</span><h4>Elise, 36</h4><p>Architect · Wellington</p></div>
                       <div class="match-reasons">
@@ -239,13 +259,11 @@ import { productPreviews, productPreviewBuildUrl } from "../data/product-preview
   .profile-card > div:last-child { padding: 0.75rem; }
   .profile-card h4 { margin: 0; font-size: 0.85rem; }
   .profile-card p { margin: 0.1rem 0 0.55rem; color: #6a6b75; font-size: 0.6rem; }
-  .portrait { position: relative; display: grid; min-height: 8.5rem; place-items: center; overflow: hidden; background: linear-gradient(145deg, #dfc3ac, #947769); }
-  .portrait::before { width: 3.3rem; height: 3.3rem; border-radius: 50%; background: rgba(255,255,255,0.55); content: ""; }
-  .portrait::after { position: absolute; bottom: -1.8rem; width: 7.4rem; height: 5.4rem; border-radius: 50% 50% 0 0; background: rgba(255,255,255,0.4); content: ""; }
-  .portrait > span { position: absolute; z-index: 1; color: #42424a; font-family: var(--mono); font-size: 0.58rem; font-weight: 800; }
+  .portrait { position: relative; min-height: 8.5rem; overflow: hidden; background: #dfc3ac; }
+  .portrait img, .introduction-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; }
   .portrait em { position: absolute; right: 0.5rem; bottom: 0.5rem; z-index: 2; padding: 0.25rem 0.4rem; border-radius: 999px; background: #fff; color: #7d2440; font-size: 0.5rem; font-style: normal; font-weight: 800; }
-  .portrait-noor { background: linear-gradient(145deg, #c8c7de, #767b9d); }
-  .portrait-mateo { min-height: 7.2rem; background: linear-gradient(145deg, #b8d5d0, #58877d); }
+  .portrait-noor { background: #c8c7de; }
+  .portrait-mateo { min-height: 7.2rem; background: #b8d5d0; }
   .tag { display: inline-block; padding: 0.2rem 0.35rem; margin: 0 0.2rem 0.2rem 0; border-radius: 999px; background: #f5e9ec; color: #8c324a; font-size: 0.5rem; }
   .preview-experience-community .concept-brand b, .preview-experience-community .concept-sidebar span.active { background: #dae8b9; color: #344320; }
   .preview-experience-community .app-kicker { color: #566d27; }
@@ -255,7 +273,7 @@ import { productPreviews, productPreviewBuildUrl } from "../data/product-preview
   .member-line div { display: grid; }
   .member-line strong { font-size: 0.68rem; }
   .member-line small, .group-card small { color: #85858c; font-size: 0.5rem; }
-  .mini-avatar { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: 50%; background: #f1c384; font-family: var(--mono); font-size: 0.48rem; font-weight: 800; }
+  .mini-avatar { display: block; width: 2rem; height: 2rem; flex: 0 0 auto; border-radius: 50%; background: #e9dfcf; object-fit: cover; }
   .feed-card > p { margin: 0.8rem 0; font-size: 0.63rem; line-height: 1.5; }
   .feed-visual { display: flex; min-height: 10rem; flex-direction: column; justify-content: space-between; padding: 0.9rem; border-radius: 0.55rem; background: linear-gradient(135deg, #86a9bd, #f3be82 60%, #6a7b69); color: white; }
   .feed-visual span, .feed-visual small { font-size: 0.53rem; }
@@ -274,10 +292,7 @@ import { productPreviews, productPreviewBuildUrl } from "../data/product-preview
   .matchmaking-heading { max-width: 30rem; margin-bottom: 1rem; }
   .matchmaking-heading > p { margin: 0.35rem 0 0; color: #696a73; font-size: 0.62rem; }
   .introduction-card { display: grid; grid-template-columns: minmax(9rem, 0.7fr) minmax(0, 1fr); overflow: hidden; border: 1px solid #d8d5ce; border-radius: 0.8rem; background: white; }
-  .introduction-portrait { position: relative; display: grid; min-height: 21.5rem; place-items: center; overflow: hidden; background: linear-gradient(160deg, #c3d1dd, #688198); }
-  .introduction-portrait::before { width: 4.5rem; height: 4.5rem; border-radius: 50%; background: rgba(255,255,255,0.58); content: ""; }
-  .introduction-portrait::after { position: absolute; bottom: -2rem; width: 10rem; height: 8rem; border-radius: 50% 50% 0 0; background: rgba(255,255,255,0.4); content: ""; }
-  .introduction-portrait > span { position: absolute; z-index: 1; color: #354458; font-family: var(--mono); font-size: 0.62rem; font-weight: 800; }
+  .introduction-portrait { position: relative; min-height: 21.5rem; overflow: hidden; background: #c3d1dd; }
   .introduction-portrait small { position: absolute; right: 0.7rem; bottom: 0.7rem; left: 0.7rem; z-index: 2; padding: 0.4rem; border-radius: 0.3rem; background: rgba(25,36,55,0.75); color: white; font-size: 0.48rem; text-align: center; }
   .introduction-copy { display: flex; flex-direction: column; justify-content: space-between; gap: 0.8rem; padding: 1rem; }
   .match-score { color: #526b8a; font-family: var(--mono); font-size: 0.5rem; font-weight: 800; text-transform: uppercase; }
@@ -312,13 +327,10 @@ import { productPreviews, productPreviewBuildUrl } from "../data/product-preview
     .concept-topbar { min-height: 3.6rem; }
     .app-title-row { align-items: start; }
     .app-title-row .concept-button { display: none; }
-    .profile-grid { grid-template-columns: 1fr; }
-    .profile-card:nth-child(2),
-    .profile-card-wide { display: none; }
     .community-grid { grid-template-columns: 1fr; }
     .group-card { display: none; }
     .introduction-card { grid-template-columns: 1fr; }
-    .introduction-portrait { min-height: 10rem; }
+    .introduction-portrait { min-height: 13rem; }
     .introduction-copy { min-height: 16rem; }
   }
 
