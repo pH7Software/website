@@ -69,6 +69,8 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
           min={product.pricing.minimum}
           step="0.01"
           inputmode="decimal"
+          aria-describedby="contribution-feedback"
+          required
           disabled
         />
       </label>
@@ -82,23 +84,18 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
       })}
     </p>
 
-    <div class="checkout-summary" aria-live="polite">
-      <div>
-        <p data-checkout-amount-label>Contribution preview</p>
-        <small data-checkout-amount-note>No payment can start yet</small>
+    <div class="checkout-summary">
+      <div class="checkout-total" aria-live="polite">
+        <div>
+          <p data-checkout-amount-label>Contribution preview</p>
+          <small data-checkout-amount-note>No payment can start yet</small>
+        </div>
+        <strong data-final-amount>{formatUsd(product.pricing.suggested)} USD</strong>
       </div>
-      <strong data-final-amount>{formatUsd(product.pricing.suggested)} USD</strong>
+      {checkoutEligible && (
+        <button class="button" type="submit" data-checkout-submit hidden disabled>Continue securely with PayPal</button>
+      )}
     </div>
-
-    <ul class="checkout-assurances plain-list" aria-label="Purchase assurances">
-      <li><strong>No marketplace account</strong><span>Use PayPal, then receive the protected download.</span></li>
-      <li><strong>Server-verified payment</strong><span>A browser redirect alone can never release a package.</span></li>
-      <li><strong><a href="/marketplace/recover/">Recover a purchase</a></strong><span>Create a fresh expiring link with the PayPal order details.</span></li>
-    </ul>
-
-    {checkoutEligible && (
-      <button class="button" type="submit" data-checkout-submit hidden disabled>Continue securely with PayPal</button>
-    )}
     <div id="release-status" class="checkout-paused" data-checkout-paused>
       <div role="status">
         <strong data-checkout-availability>{checkoutEligible ? "Checking PayPal availability…" : "Checkout is currently paused."}</strong>
@@ -113,10 +110,11 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
     </div>
 
     <p class="checkout-terms">
-      One payment. No subscription. Purchase means accepting the{" "}
+      Download after PayPal confirms your payment. Purchase means accepting the{" "}
       <a href="/marketplace/terms/">licence terms</a>{" "}and{" "}
       <a href="/marketplace/refunds/">refund policy</a>.
     </p>
+    <p class="checkout-recovery">No marketplace account needed. <a href="/marketplace/recover/">Recover a purchase</a></p>
     <p class="checkout-status" data-checkout-status aria-live="assertive"></p>
     <div class="checkout-result" data-checkout-result hidden>
       <p>PayPal order ID <strong data-checkout-order-id></strong></p>
@@ -219,10 +217,8 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
   }
 
   .checkout-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+    display: grid;
+    gap: 0.9rem;
     margin-block: 1.5rem;
     padding: 1rem 1.15rem;
     border: 2px solid var(--ink);
@@ -231,24 +227,17 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
     box-shadow: 3px 3px 0 color-mix(in srgb, var(--ink) 18%, transparent);
   }
 
+  .checkout-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    flex-wrap: wrap;
+  }
+  .checkout-summary .button { justify-self: start; }
   .checkout-summary p { margin-bottom: 0; }
   .checkout-summary small { display: block; margin-top: 0.15rem; color: var(--ink-soft); }
-  .checkout-summary strong { font-family: var(--serif); font-size: clamp(1.65rem, 4vw, 2.5rem); }
-
-  .checkout-assurances {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
-    margin: 0 0 1.5rem;
-  }
-  .checkout-assurances li {
-    display: grid;
-    gap: 0.2rem;
-    padding: 0.85rem;
-    border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
-    background: color-mix(in srgb, var(--paper-strong) 72%, transparent);
-  }
-  .checkout-assurances span { color: var(--ink-soft); font-size: 0.84rem; }
+  .checkout-summary strong { font-family: var(--serif); font-size: clamp(1.65rem, 4vw, 2.5rem); overflow-wrap: anywhere; }
 
   .checkout-paused {
     display: grid;
@@ -290,6 +279,7 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
 
   .checkout-terms,
   .checkout-status { margin: 1rem 0 0; font-size: 0.88rem; }
+  .checkout-recovery { margin: 0.45rem 0 0; font-size: 0.88rem; }
   .checkout-status:empty { display: none; }
   [data-checkout-download][hidden] { display: none; }
 
@@ -309,12 +299,13 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
 
   @media (max-width: 800px) {
     .checkout-heading { grid-template-columns: 1fr; }
-    .checkout-assurances { grid-template-columns: 1fr; }
     .release-steps { grid-template-columns: 1fr; }
   }
 
   @media (max-width: 480px) {
-    .checkout-summary { align-items: flex-start; }
+    .contribution-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .contribution-option { min-height: 4.5rem; padding: 0.65rem; gap: 0.4rem; }
+    .checkout-summary .button { width: 100%; text-align: center; }
   }
 
   @media (prefers-reduced-motion: reduce) {
