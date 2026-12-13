@@ -50,8 +50,8 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
           <div class="example-ideas" aria-labelledby="example-ideas-title">
             <p id="example-ideas-title">Try an example</p>
             <div>
-              {exampleBuildIdeas.map((idea, index) => (
-                <button type="button" data-example={idea}>{index === 0 ? "Travel and expat dating" : index === 1 ? "Fitness dating" : index === 2 ? "Serious matchmaking" : "Digital nomads"}</button>
+              {exampleBuildIdeas.map(({ label, idea, concept }) => (
+                <button type="button" data-example={idea} data-concept={concept}>{label}</button>
               ))}
             </div>
           </div>
@@ -242,10 +242,20 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
 
   root?.addEventListener("input", renderFiles);
 
+  const applyExamplePreview = (example: (typeof productPreviews)[number]) => {
+    const previewContent = { productName: example.productName, ...example.memberPreview };
+    for (const [field, value] of Object.entries(previewContent)) {
+      const element = designPreview?.querySelector<HTMLElement>(`[data-concept-preview="${field}"]`);
+      if (element) element.textContent = value;
+    }
+  };
+
   root?.querySelectorAll<HTMLButtonElement>("[data-example]").forEach((button) => {
     button.addEventListener("click", () => {
       if (ideaField) {
         ideaField.value = button.dataset.example ?? "";
+        const example = productPreviews.find((concept) => concept.id === button.dataset.concept);
+        if (example) applyExamplePreview(example);
         ideaField.dispatchEvent(new Event("input", { bubbles: true }));
         ideaField.focus();
       }
@@ -291,6 +301,7 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
   const example = productPreviews.find((concept) => concept.id === conceptId);
   if (example && ideaField) {
     ideaField.value = example.prompt;
+    applyExamplePreview(example);
     if (characterCount) characterCount.textContent = String(ideaField.value.length);
     const designInput = root?.querySelector<HTMLInputElement>(`input[name="designId"][value="${example.designId}"]`);
     if (designInput) designInput.checked = true;

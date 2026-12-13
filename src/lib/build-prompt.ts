@@ -85,10 +85,10 @@ export const maximumDesignNotesLength = 800;
 export const nomadBuildIdea = "I want to create a dating app for people who enjoy travelling and living abroad. Members should have a current city, upcoming travel destinations, interests and preferences for friendship or relationships. They should be able to discover compatible people and message one another.";
 
 export const exampleBuildIdeas = [
-  nomadBuildIdea,
-  "A dating app for people who love fitness and healthy living.",
-  "A private matchmaking platform for people seeking serious relationships.",
-  "A focused dating community for digital nomads and remote workers.",
+  { label: "Travel and expat dating", idea: nomadBuildIdea, concept: "dating" },
+  { label: "Fitness dating", idea: "A dating app for people who love fitness and healthy living.", concept: "dating" },
+  { label: "Serious matchmaking", idea: "A private matchmaking platform for people seeking serious relationships.", concept: "matchmaking" },
+  { label: "Digital nomads", idea: "A focused dating community for digital nomads and remote workers.", concept: "dating" },
 ] as const;
 
 const fallbackIdea = "A focused dating experience for a clearly defined community.";

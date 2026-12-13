@@ -1,7 +1,9 @@
 ---
 import { buildDesigns, maximumDesignNotesLength } from "../lib/build-prompt";
+import { productPreviews } from "../data/product-previews";
 
 const { id, palette } = buildDesigns[0];
+const { productName, memberPreview } = productPreviews[0];
 ---
 
 <section id="visual-direction" class="design-workbench" aria-labelledby="design-title">
@@ -29,17 +31,20 @@ const { id, palette } = buildDesigns[0];
   >
     <div class="member-window">
       <div class="member-masthead">
-        <strong>Nomad Connections</strong>
-        <span>Discover</span>
+        <strong data-concept-preview="productName">{productName}</strong>
+        <span data-concept-preview="section">{memberPreview.section}</span>
       </div>
       <div class="member-card">
         <img class="member-photo" src="/images/build-member-lina.webp" width="840" height="560" alt="" decoding="async" />
         <div class="member-details">
-          <p class="member-city">Berlin <span aria-hidden="true">→</span><span class="sr-only"> to </span> Lisbon</p>
-          <p class="member-name">Lina, 31</p>
-          <p class="member-bio">New in town. Always up for a long walk and a good bakery.</p>
-          <div class="member-interests"><span>Slow travel</span><span>Photography</span></div>
-          <span class="member-action">View profile <span aria-hidden="true">↗</span></span>
+          <p class="member-city" data-concept-preview="context">{memberPreview.context}</p>
+          <p class="member-name" data-concept-preview="member">{memberPreview.member}</p>
+          <p class="member-bio" data-concept-preview="bio">{memberPreview.bio}</p>
+          <div class="member-interests">
+            <span data-concept-preview="firstTag">{memberPreview.firstTag}</span>
+            <span data-concept-preview="secondTag">{memberPreview.secondTag}</span>
+          </div>
+          <span class="member-action"><span data-concept-preview="action">{memberPreview.action}</span> <span aria-hidden="true">↗</span></span>
         </div>
       </div>
     </div>
