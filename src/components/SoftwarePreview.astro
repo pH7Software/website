@@ -1,0 +1,46 @@
+---
+const screen = "/images/showcase/ph7builder-admin.webp";
+---
+
+<figure class="software-preview">
+  <div class="software-frame">
+    <div class="software-label"><strong>pH7Builder</strong><span>Administration panel</span></div>
+    <img src={screen} width="900" height="550" alt="pH7Builder’s site statistics screen with a member activity chart and menus for settings and moderation." fetchpriority="high" />
+  </div>
+  <figcaption>
+    <span>Actual software shown with demo data.</span>
+    <a href={screen}>View full-size screenshot</a>
+  </figcaption>
+</figure>
+
+<style>
+  .software-preview { min-width: 0; margin: 0; }
+  .software-frame {
+    overflow: hidden;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--paper-strong);
+    box-shadow: 7px 7px 0 var(--coral);
+  }
+  .software-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    padding: 0.7rem 1rem;
+    background: var(--ink);
+    color: white;
+  }
+  .software-label span { color: var(--lime); font-family: var(--mono); font-size: 0.73rem; }
+  img { display: block; width: 100%; height: auto; }
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    padding-top: 1rem;
+    color: var(--ink-soft);
+    font-size: 0.82rem;
+  }
+</style>
