@@ -1,9 +1,9 @@
 ---
 import ArrowIcon from "./ArrowIcon.astro";
-import { productPreviews } from "../data/product-previews";
+import { productPreviews, productPreviewBuildUrl } from "../data/product-previews";
 ---
 
-<section class="product-preview-section section" aria-labelledby="product-preview-title" data-product-preview>
+<section id="product-examples" class="product-preview-section section" aria-labelledby="product-preview-title" data-product-preview>
   <div class="shell">
     <div class="preview-heading">
       <div>
@@ -48,7 +48,7 @@ import { productPreviews } from "../data/product-previews";
             {preview.features.map((feature) => <span>{feature}</span>)}
           </div>
           <div class="preview-links">
-            <a class="text-link" href="/build/#visual-direction">Try a look for your own site<ArrowIcon /></a>
+            <a class="text-link" href={productPreviewBuildUrl(preview.id)}>Start with this example<ArrowIcon /></a>
             {preview.id !== "matchmaking" && <a class="text-link" href={preview.href}>{preview.ctaLabel}<ArrowIcon /></a>}
           </div>
         </aside>
