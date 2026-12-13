@@ -1,4 +1,6 @@
 ---
+import ScreenshotPreview from "./ScreenshotPreview.astro";
+
 type Screen = {
   image: string;
   alt: string;
@@ -20,7 +22,7 @@ const { id, title, source, screens } = Astro.props;
 
 <section id={id} class="section surface product-showcase" aria-labelledby={`${id}-title`}>
   <div class="shell">
-    <div class="section-heading">
+    <div class="section-heading showcase-heading">
       <div>
         <p class="eyebrow">Actual product screens</p>
         <h2 id={`${id}-title`}>{title}</h2>
@@ -28,15 +30,15 @@ const { id, title, source, screens } = Astro.props;
       <p>{source}</p>
     </div>
     <div class="showcase-grid">
-      {screens.map((screen) => (
+      {screens.map((screen, index) => (
         <figure>
-          <a class="showcase-image" href={screen.image} aria-label={`Open full screenshot: ${screen.title}`}>
-            <img src={screen.image} width={screen.width} height={screen.height} alt={screen.alt} loading="lazy" decoding="async" />
-          </a>
           <figcaption>
             <strong>{screen.title}</strong>
             <p>{screen.explanation}</p>
           </figcaption>
+          <div class="showcase-screen">
+            <ScreenshotPreview id={`${id}-image-${index + 1}`} src={screen.image} title={screen.title} alt={screen.alt} width={screen.width} height={screen.height} />
+          </div>
         </figure>
       ))}
     </div>
@@ -46,13 +48,12 @@ const { id, title, source, screens } = Astro.props;
 
 <style>
   .product-showcase { scroll-margin-top: 5rem; }
+  .showcase-heading h2 { font-size: clamp(2rem, 5vw, 3.5rem); }
   .showcase-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 3vw, 2rem); }
-  figure { display: flex; flex-direction: column; margin: 0; overflow: hidden; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--paper-strong); }
-  .showcase-image { display: flex; align-items: center; aspect-ratio: 606 / 300; background: white; }
-  .showcase-image:hover { box-shadow: inset 0 0 0 3px var(--lime); }
-  .showcase-image:focus-visible { outline-offset: -4px; }
-  img { display: block; width: 100%; height: auto; }
-  figcaption { flex: 1; padding: 1rem 1.2rem; border-top: 1px solid var(--ink); }
+  figure { display: grid; grid-template-rows: auto 1fr; min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--paper-strong); }
+  .showcase-screen { padding: clamp(0.45rem, 1.5vw, 0.85rem); border-top: 1px solid var(--line); background: var(--blue-soft); }
+  .showcase-screen > :global(.screenshot-preview) { overflow: hidden; border-radius: 0.45rem; }
+  figcaption { padding: 1rem 1.2rem; }
   figcaption strong { font-size: 1.15rem; }
   figcaption p { margin: 0.35rem 0 0; color: var(--ink-soft); }
   @media (max-width: 700px) { .showcase-grid { grid-template-columns: 1fr; } }

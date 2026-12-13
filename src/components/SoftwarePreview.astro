@@ -1,15 +1,14 @@
 ---
-const screen = "/images/showcase/ph7builder-admin.webp";
+import ScreenshotPreview from "./ScreenshotPreview.astro";
 ---
 
 <figure class="software-preview">
   <div class="software-frame">
     <div class="software-label"><strong>pH7Builder</strong><span>Administration panel</span></div>
-    <img src={screen} width="900" height="550" alt="pH7Builder’s site statistics screen with a member activity chart and menus for settings and moderation." fetchpriority="high" />
+    <ScreenshotPreview id="administration-screenshot" src="/images/showcase/ph7builder-admin.webp" title="pH7Builder administration panel" alt="pH7Builder’s site statistics screen with a member activity chart and menus for settings and moderation." width={900} height={550} priority />
   </div>
   <figcaption>
     <span>Actual software shown with demo data.</span>
-    <a href={screen}>View full-size screenshot</a>
   </figcaption>
 </figure>
 
@@ -33,7 +32,6 @@ const screen = "/images/showcase/ph7builder-admin.webp";
     color: white;
   }
   .software-label span { color: var(--lime); font-family: var(--mono); font-size: 0.73rem; }
-  img { display: block; width: 100%; height: auto; }
   figcaption {
     display: flex;
     justify-content: space-between;
