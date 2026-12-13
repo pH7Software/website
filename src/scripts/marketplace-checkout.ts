@@ -22,8 +22,13 @@ const contributionFields = form?.querySelector<HTMLFieldSetElement>("fieldset");
 const customAmount = form?.querySelector<HTMLInputElement>("[name='customAmount']");
 const customAmountLabel = form?.querySelector<HTMLElement>("[data-custom-amount]");
 const statusMessage = panel?.querySelector<HTMLElement>("[data-checkout-status]");
+const offer = panel?.querySelector<HTMLElement>("[data-checkout-offer]");
 const result = panel?.querySelector<HTMLElement>("[data-checkout-result]");
+const receiptTitle = result?.querySelector<HTMLElement>("[data-checkout-receipt-title]");
+const receiptStatus = result?.querySelector<HTMLElement>("[data-checkout-receipt-status]");
+const orderTools = result?.querySelector<HTMLElement>("[data-checkout-order-tools]");
 const receiptOrder = result?.querySelector<HTMLElement>("[data-checkout-order-id]");
+const delivery = result?.querySelector<HTMLElement>("[data-checkout-delivery]");
 const download = result?.querySelector<HTMLAnchorElement>("[data-checkout-download]");
 const retry = result?.querySelector<HTMLButtonElement>("[data-checkout-retry]");
 const copyOrder = result?.querySelector<HTMLButtonElement>("[data-checkout-copy-order]");
@@ -72,7 +77,8 @@ const isPayableAmount = (amount: string | null): amount is string =>
   amount !== null && isContributionAllowed(contributionProduct, amount);
 
 const showStatus = (message: string) => {
-  if (statusMessage) statusMessage.textContent = message;
+  const target = isPayPalReturn ? receiptStatus : statusMessage;
+  if (target) target.textContent = message;
 };
 
 const updateAmount = () => {
@@ -94,9 +100,9 @@ const updateAmount = () => {
 
 const setCheckoutReady = (ready: boolean) => {
   checkoutReady = ready;
-  if (submit) submit.hidden = !ready || isPayPalReturn;
+  if (submit) submit.hidden = !ready;
   if (checkoutAvailability && !ready) checkoutAvailability.textContent = "Checkout is currently paused.";
-  if (checkoutPaused) checkoutPaused.hidden = ready || isPayPalReturn;
+  if (checkoutPaused) checkoutPaused.hidden = ready;
   if (checkoutHeading) checkoutHeading.textContent = ready ? "Choose your contribution." : "Preview your contribution.";
   if (amountLabel) amountLabel.textContent = ready ? "Total" : "Contribution preview";
   if (amountNote) amountNote.textContent = ready ? "One-time payment" : "No payment can start yet";
@@ -149,9 +155,9 @@ const checkReturnedPayment = async () => {
       throw new Error("Payment could not be verified.");
     }
 
-    if (download) {
+    if (download && delivery) {
       download.href = capture.downloadUrl;
-      download.hidden = false;
+      delivery.hidden = false;
     }
     if (retry) retry.hidden = true;
     sessionStorage.removeItem(checkoutStorageKey);
@@ -184,10 +190,9 @@ const handlePayPalReturn = async () => {
   }
 
   const orderId = url.searchParams.get("token");
-  if (checkoutPaused) checkoutPaused.hidden = true;
-  if (orderId && orderIdPattern.test(orderId) && receiptOrder && result) {
+  if (orderId && orderIdPattern.test(orderId) && receiptOrder && orderTools) {
     receiptOrder.textContent = orderId;
-    result.hidden = false;
+    orderTools.hidden = false;
   }
   const stored = sessionStorage.getItem(checkoutStorageKey);
   const pending: PendingCheckout | null = stored ? JSON.parse(stored) : null;
@@ -203,7 +208,18 @@ const handlePayPalReturn = async () => {
 
 retry?.addEventListener("click", checkReturnedPayment);
 
-if (checkoutEligible && apiOrigin) {
+if (isPayPalReturn) {
+  if (offer) offer.hidden = true;
+  if (result) result.hidden = false;
+  receiptTitle?.focus({ preventScroll: true });
+  receiptTitle?.scrollIntoView({ block: "start", behavior: "instant" });
+  const recoveryMessage = "Checkout could not be restored in this browser. Use purchase recovery for a completed payment.";
+  if (checkoutEligible && apiOrigin) {
+    void handlePayPalReturn().catch(() => showStatus(recoveryMessage));
+  } else {
+    showStatus(recoveryMessage);
+  }
+} else if (checkoutEligible && apiOrigin) {
   void (async () => {
     try {
       await handlePayPalReturn();
