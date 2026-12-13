@@ -1,7 +1,7 @@
 ---
 import type { MarketplaceProduct } from "../data/marketplace";
 import { marketplace } from "../data/marketplace";
-import { contributionLabel, contributionMessage, formatUsd } from "../lib/marketplace.mjs";
+import { contributionLabel, contributionMessage, formatUsd, maximumContribution } from "../lib/marketplace.mjs";
 
 type Props = {
   product: MarketplaceProduct;
@@ -64,15 +64,15 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
       <label class="custom-amount" data-custom-amount hidden>
         <span>Custom amount in USD</span>
         <input
-          type="number"
+          type="text"
           name="customAmount"
-          min={product.pricing.minimum}
-          step="0.01"
           inputmode="decimal"
-          aria-describedby="contribution-feedback"
+          autocomplete="off"
+          aria-describedby="contribution-format contribution-feedback"
           required
           disabled
         />
+        <small id="contribution-format">Maximum {formatUsd(maximumContribution)} USD.</small>
       </label>
     </fieldset>
 
@@ -215,6 +215,7 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
     border-radius: 0.3rem;
     background: white;
   }
+  .custom-amount small { color: var(--ink-soft); font-weight: 500; }
 
   .checkout-summary {
     display: grid;

@@ -69,6 +69,9 @@ test("catalogue rejects duplicate identifiers and weak pricing", () => {
   const weakPricing = structuredClone(product);
   weakPricing.pricing.minimum = 5;
   assert.throws(() => validateProductManifest(weakPricing), /at least US\$9/);
+  const overLimit = structuredClone(product);
+  overLimit.pricing.options[2] = 1_000_000;
+  assert.throws(() => validateProductManifest(overLimit), /price options are invalid/);
 });
 
 test("USD parsing is exact to cents", () => {
@@ -82,6 +85,10 @@ test("USD parsing is exact to cents", () => {
   assert.equal(formatUsd("19.95"), "$19.95");
   assert.equal(isContributionAllowed(verifiedProduct(), "9.00"), true);
   assert.equal(isContributionAllowed(verifiedProduct(), "8.99"), false);
+  assert.equal(isContributionAllowed(verifiedProduct(), "999998.99"), true);
+  assert.equal(isContributionAllowed(verifiedProduct(), "999999.00"), true);
+  assert.equal(isContributionAllowed(verifiedProduct(), "999999.01"), false);
+  assert.equal(isContributionAllowed(verifiedProduct(), "1000000"), false);
   assert.equal(isContributionAllowed(verifiedProduct(), "29.00", "EUR"), false);
 });
 
@@ -94,6 +101,7 @@ test("contribution labels frame value without changing the product", () => {
 test("contribution feedback explains value without inventing scarcity", () => {
   const pricing = { minimum: 9, suggested: 29 };
   assert.match(contributionMessage({ amount: "8.99", ...pricing }), /minimum contribution/);
+  assert.match(contributionMessage({ amount: "999999.01", ...pricing }), /maximum contribution is \$999,999 USD/);
   assert.match(contributionMessage({ amount: "19.00", ...pricing }), /complete extension/);
   assert.match(contributionMessage({ amount: "29.00", ...pricing }), /Recommended/);
   assert.match(contributionMessage({ amount: "49.00", ...pricing }), /same complete extension/);

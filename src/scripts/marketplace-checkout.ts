@@ -1,6 +1,6 @@
 export {};
 
-import { contributionMessage, isMarketplaceCheckoutReady, isPayPalApprovalUrl, normalizeUsdAmount, parseUsdCents } from "../lib/marketplace.mjs";
+import { contributionMessage, isContributionAllowed, isMarketplaceCheckoutReady, isPayPalApprovalUrl, maximumContribution, normalizeUsdAmount } from "../lib/marketplace.mjs";
 
 type MarketplaceApiConfig = {
   enabled: boolean;
@@ -52,21 +52,24 @@ let returnedCheckout: PendingCheckout | null = null;
 let verifyingPayment = false;
 const minimum = Number(panel?.dataset.minimum ?? "0");
 const suggested = Number(panel?.dataset.suggested ?? "0");
-const minimumCents = parseUsdCents(minimum);
+const contributionProduct = { pricing: { minimum, currency: "USD" } } as const;
+const customAmountPattern = new RegExp(String.raw`^\d{0,${String(maximumContribution).length}}(?:[.,]\d{0,2})?$`);
+const formatTotal = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+let lastCustomAmount = "";
 
 const selectedContribution = () =>
   form?.querySelector<HTMLInputElement>("input[name='contribution']:checked")?.value;
 
 const selectedAmount = () => {
   const contribution = selectedContribution();
-  const amount = contribution === "custom" ? customAmount?.value : contribution;
+  const amount = contribution === "custom"
+    ? customAmount?.value.replace(",", ".").replace(/\.$/u, "")
+    : contribution;
   return amount ? normalizeUsdAmount(amount) : null;
 };
 
-const isPayableAmount = (amount: string | null): amount is string => {
-  const cents = amount === null ? null : parseUsdCents(amount);
-  return cents !== null && minimumCents !== null && cents >= minimumCents;
-};
+const isPayableAmount = (amount: string | null): amount is string =>
+  amount !== null && isContributionAllowed(contributionProduct, amount);
 
 const showStatus = (message: string) => {
   if (statusMessage) statusMessage.textContent = message;
@@ -78,10 +81,10 @@ const updateAmount = () => {
   const isPayable = isPayableAmount(amount);
   if (customAmount) {
     customAmount.disabled = !isCustom;
-    customAmount.setAttribute("aria-invalid", String(isCustom && !isPayable && Boolean(customAmount.value || customAmount.validity.badInput)));
+    customAmount.setAttribute("aria-invalid", String(isCustom && !isPayable && customAmount.value !== ""));
   }
   if (customAmountLabel) customAmountLabel.hidden = !isCustom;
-  if (finalAmount) finalAmount.textContent = isPayable ? `$${amount} USD` : "—";
+  if (finalAmount) finalAmount.textContent = isPayable ? `${formatTotal.format(Number(amount))} USD` : "—";
   if (contributionFeedback) {
     contributionFeedback.textContent = contributionMessage({ amount: amount ?? "", minimum, suggested });
   }
@@ -218,7 +221,18 @@ if (checkoutEligible && apiOrigin) {
 }
 
 form?.addEventListener("change", updateAmount);
-customAmount?.addEventListener("input", updateAmount);
+customAmount?.addEventListener("beforeinput", (event) => {
+  const { selectionStart, selectionEnd, value } = customAmount;
+  if (!event.cancelable || event.data === null || selectionStart === null || selectionEnd === null) return;
+  const nextValue = value.slice(0, selectionStart) + event.data + value.slice(selectionEnd);
+  if (!customAmountPattern.test(nextValue)) event.preventDefault();
+});
+customAmount?.addEventListener("input", () => {
+  // Paste and some mobile keyboards can insert text without a cancellable beforeinput event.
+  if (customAmountPattern.test(customAmount.value)) lastCustomAmount = customAmount.value;
+  else customAmount.value = lastCustomAmount;
+  updateAmount();
+});
 window.addEventListener("pageshow", (event) => {
   if (!event.persisted || !preparingCheckout) return;
   preparingCheckout = false;
@@ -235,7 +249,7 @@ form?.addEventListener("submit", async (event) => {
   }
   const amount = selectedAmount();
   if (!isPayableAmount(amount)) {
-    showStatus(`Choose at least $${minimum.toFixed(2)} USD.`);
+    showStatus(contributionMessage({ amount: amount ?? "", minimum, suggested }));
     return;
   }
 
