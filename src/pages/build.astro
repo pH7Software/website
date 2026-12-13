@@ -43,7 +43,7 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
         </div>
 
         <form id="build-form">
-          <label for="application-idea">What dating app do you want to build?</label>
+          <label for="application-idea">What do you want to build?</label>
           <textarea id="application-idea" name="idea" rows="9" maxlength={maximumIdeaLength} required>{nomadBuildIdea}</textarea>
           <p class="field-help"><span data-character-count>{nomadBuildIdea.length}</span> / {maximumIdeaLength} characters</p>
 
@@ -146,6 +146,7 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
 </BaseLayout>
 
 <script>
+  import { productPreviews } from "../data/product-previews";
   import {
     buildAgents,
     generateBuildBlueprint,
@@ -285,6 +286,15 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
     download(blueprintOutput?.textContent ?? "", "ph7builder.blueprint.yaml", "text/yaml;charset=utf-8");
     setStatus("Execution prompt and blueprint downloaded.");
   });
+
+  const conceptId = new URLSearchParams(window.location.search).get("concept");
+  const example = productPreviews.find((concept) => concept.id === conceptId);
+  if (example && ideaField) {
+    ideaField.value = example.prompt;
+    if (characterCount) characterCount.textContent = String(ideaField.value.length);
+    const designInput = root?.querySelector<HTMLInputElement>(`input[name="designId"][value="${example.designId}"]`);
+    if (designInput) designInput.checked = true;
+  }
 
   renderFiles();
   if (submitButton) submitButton.disabled = false;
