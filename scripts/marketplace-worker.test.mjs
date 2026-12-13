@@ -282,9 +282,17 @@ test("order creation rejects browser price tampering and incorrect currency", as
   const env = environment();
   const low = await createOrder(worker, env, "idempotency-low-123", orderBody({ amount: "8.99" }));
   assert.equal(low.status, 400);
+  for (const [index, amount] of ["999999.01", "1000000.00"].entries()) {
+    const high = await createOrder(worker, env, `idempotency-high-123-${index}`, orderBody({ amount }));
+    assert.equal(high.status, 400);
+    assert.match((await high.json()).error, /\$999,999 USD/);
+  }
   const currency = await createOrder(worker, env, "idempotency-eur-123", orderBody({ currency: "EUR" }));
   assert.equal(currency.status, 400);
   assert.equal(client.state.createCalls, 0);
+  const max = await createOrder(worker, env, "idempotency-max-123", orderBody({ amount: "999999.00" }));
+  assert.equal(max.status, 201);
+  assert.equal(client.state.lastPayload.purchase_units[0].amount.value, "999999.00");
 });
 
 test("order creation uses verified manifest data and is idempotent", async () => {

@@ -59,6 +59,7 @@ export type MarketplaceProduct = {
   purchasable: boolean;
 };
 
+export const maximumContribution: number;
 export function parseUsdCents(value: string | number): number | null;
 export function normalizeUsdAmount(value: string | number): string | null;
 export function formatUsd(value: string | number): string;
@@ -66,7 +67,7 @@ export function validateMarketplaceConfig(config: unknown): Readonly<Marketplace
 export function validateProductManifest(product: unknown): Readonly<MarketplaceProduct>;
 export function validateProductCatalog(products: readonly unknown[]): ReadonlyArray<Readonly<MarketplaceProduct>>;
 export function isContributionAllowed(
-  product: MarketplaceProduct,
+  product: { pricing: Pick<MarketplaceProduct["pricing"], "minimum" | "currency"> },
   amount: string | number,
   currency?: string,
 ): boolean;
