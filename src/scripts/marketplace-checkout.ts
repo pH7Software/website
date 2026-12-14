@@ -1,3 +1,4 @@
+import { orderIdPattern, recoveryOrderStorageKey } from "./purchase-recovery-handoff";
 export {};
 
 import { contributionMessage, isContributionAllowed, isMarketplaceCheckoutReady, isPayPalApprovalUrl, maximumContribution, normalizeUsdAmount } from "../lib/marketplace.mjs";
@@ -47,7 +48,7 @@ const sandboxAllowed = panel?.dataset.sandboxAllowed === "true";
 const productId = panel?.dataset.productId;
 const productVersion = panel?.dataset.productVersion;
 const checkoutStorageKey = `marketplace:${productId}:${productVersion}`;
-const orderIdPattern = /^[A-Za-z0-9-]{10,64}$/u;
+
 const checkoutKeyPattern = /^[a-f0-9-]{36}$/u;
 const isPayPalReturn = new URLSearchParams(window.location.search).get("checkout") === "return";
 let environment: MarketplaceApiConfig["environment"] | undefined;
@@ -176,6 +177,17 @@ const checkReturnedPayment = async () => {
     if (retry) retry.disabled = false;
   }
 };
+
+result?.querySelector("[data-checkout-recovery]")?.addEventListener("click", () => {
+  const orderId = receiptOrder?.textContent ?? "";
+  if (!orderIdPattern.test(orderId)) return;
+  try {
+    // Keep the handoff out of URLs and referrers. The recovery API still verifies the payer.
+    sessionStorage.setItem(recoveryOrderStorageKey, orderId);
+  } catch {
+    // Recovery remains usable by entering the order ID manually.
+  }
+});
 
 const handlePayPalReturn = async () => {
   const url = new URL(window.location.href);
