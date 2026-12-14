@@ -1,7 +1,9 @@
 ---
+import ArrowIcon from "../../components/ArrowIcon.astro";
+import CommunityEventsPreview from "../../components/CommunityEventsPreview.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import MarketplaceProductCard from "../../components/MarketplaceProductCard.astro";
-import { marketplaceProducts } from "../../data/marketplace";
+import { communityEventsPreviewProduct, marketplaceProducts } from "../../data/marketplace";
 
 const description = "Official premium pH7Builder extensions with transparent pay-what-you-wish pricing, verified compatibility and no subscription.";
 const activeProducts = marketplaceProducts.filter((product) => product.verification.status !== "retired");
@@ -12,18 +14,21 @@ const activeProducts = marketplaceProducts.filter((product) => product.verificat
     <div class="shell marketplace-hero-grid">
       <div>
         <p class="eyebrow">Official pH7Builder Marketplace</p>
-        <h1>Give your members more to do.</h1>
+        <h1>Give members more to do.</h1>
         <p class="lede">
-          Explore extensions for the way you want to run your dating site or community.
-          See what each one does, check that it fits your installation and choose a one-time contribution when you’re ready.
+          {communityEventsPreviewProduct
+            ? "Picture the first meetup you host on your site. Try reserving a place as a member, then see what it takes to run an event of your own."
+            : "Find official extensions for the way you run your site. See what each one does and check that it fits your installation."}
         </p>
-        <a class="text-link" href="#catalogue-title">Explore extensions</a>
+        <div class="hero-actions">
+          {communityEventsPreviewProduct && (
+            <a class="button" href={`/marketplace/${communityEventsPreviewProduct.id}/`}>Explore Community Events Mini<ArrowIcon /></a>
+          )}
+          <a class="text-link" href={communityEventsPreviewProduct ? "#event-preview" : "#catalogue-title"}>{communityEventsPreviewProduct ? "Try a sample RSVP" : "Browse extensions"}<ArrowIcon /></a>
+        </div>
+        <p class="marketplace-promise">The pH7Builder core is free and MIT-licensed. Extensions are optional.</p>
       </div>
-      <aside class="marketplace-principle" aria-label="Marketplace promise">
-        <strong>The core stays complete.</strong>
-        <p>Existing features, security fixes and accessibility work remain in the free MIT-licensed project.</p>
-        <span>No account · one payment · protected download</span>
-      </aside>
+      {communityEventsPreviewProduct && <CommunityEventsPreview />}
     </div>
   </section>
 
@@ -88,44 +93,19 @@ const activeProducts = marketplaceProducts.filter((product) => product.verificat
 </BaseLayout>
 
 <style>
-  .marketplace-hero { overflow: hidden; padding-block: clamp(2.75rem, 5vw, 5rem); }
+  .marketplace-hero { overflow: hidden; padding-block: clamp(2rem, 5vw, 4rem); }
   #catalogue-title { scroll-margin-top: 6rem; }
   .marketplace-hero-grid,
   .standards-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.62fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.85fr);
     align-items: center;
     gap: clamp(2rem, 7vw, 6rem);
   }
 
-  .marketplace-principle {
-    position: relative;
-    padding: clamp(1.5rem, 4vw, 2.5rem);
-    border: 2px solid var(--ink);
-    border-radius: var(--radius);
-    background: var(--lime);
-    box-shadow: var(--shadow);
-    transform: rotate(1.2deg);
-  }
+  .standards-grid { grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.62fr); }
 
-  .marketplace-principle::before {
-    position: absolute;
-    top: -1rem;
-    right: 1.5rem;
-    padding: 0.35rem 0.65rem;
-    border: 1px solid var(--ink);
-    background: var(--coral);
-    color: white;
-    content: "OFFICIAL";
-    font-family: var(--mono);
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-  }
-
-  .marketplace-principle strong { font-family: var(--serif); font-size: 2rem; }
-  .marketplace-principle p { margin-block: 0.8rem 1.5rem; }
-  .marketplace-principle span { font-family: var(--mono); font-size: 0.76rem; font-weight: 800; }
+  .marketplace-promise { margin: 1rem 0 0; color: var(--ink-soft); font-size: 0.9rem; }
 
   .marketplace-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
   .marketplace-grid > :only-child { grid-column: span 2; max-width: 48rem; }

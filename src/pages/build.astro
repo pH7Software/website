@@ -4,13 +4,11 @@ import BuildDesignPreview from "../components/BuildDesignPreview.astro";
 import ShareCardBuilder from "../components/ShareCardBuilder.astro";
 import ServiceOffers from "../components/ServiceOffers.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { marketplaceProductById } from "../data/marketplace";
+import { communityEventsPreviewProduct as eventsAddOn } from "../data/marketplace";
 import { site } from "../data/site";
 import { buildAgents, exampleBuildIdeas, maximumIdeaLength, nomadBuildIdea } from "../lib/build-prompt";
 import { formatUsd } from "../lib/marketplace.mjs";
 
-const eventsProduct = marketplaceProductById.get("community-events-mini");
-const eventsAddOn = eventsProduct?.verification.status === "verified" && eventsProduct.purchasable ? eventsProduct : null;
 const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
 ---
 
@@ -25,8 +23,8 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
       <h1>Give your idea a look of its own.</h1>
     </div>
     <div>
-      <p class="lede">Picture the member experience. Give Codex, Claude Code or your preferred coding agent a design brief and a working, self-hosted foundation to build on.</p>
-      <a class="text-link" href="#build-input-title">Go to your build brief<ArrowIcon /></a>
+      <p class="lede">Try a look for your first member screen. Then take a free blueprint and a build prompt into Codex, Claude Code or your preferred coding agent.</p>
+      <a class="text-link" href="#build-input-title">Write my build brief<ArrowIcon /></a>
     </div>
   </header>
 
