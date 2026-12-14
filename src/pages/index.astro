@@ -1,19 +1,13 @@
 ---
 import ArrowIcon from "../components/ArrowIcon.astro";
-import ConnectionJourney from "../components/ConnectionJourney.astro";
+import CommunityEventsPreview from "../components/CommunityEventsPreview.astro";
 import CtaBand from "../components/CtaBand.astro";
 import PathCard from "../components/PathCard.astro";
 import ProductPreview from "../components/ProductPreview.astro";
 import SoftwarePreview from "../components/SoftwarePreview.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { productPreviewBuildUrl, type ProductPreviewId } from "../data/product-previews";
+import { communityEventsPreviewProduct } from "../data/marketplace";
 import { site } from "../data/site";
-
-const startingPoints = [
-  { id: "dating", title: "Dating site", idea: "Help singles who live between cities meet along the way." },
-  { id: "matchmaking", title: "Matchmaking service", idea: "Give each member a thoughtful, private introduction." },
-  { id: "community", title: "Social community", idea: "Give local creatives a place to share work and meet up." },
-] satisfies { id: ProductPreviewId; title: string; idea: string }[];
 ---
 
 <BaseLayout title="Open-Source Dating Software" description={site.description} path="/">
@@ -22,11 +16,12 @@ const startingPoints = [
       <div>
         <p class="eyebrow hero-eyebrow"><span>Open source</span> Dating · Matchmaking · Communities</p>
         <h1>Build the place where people <em>find each other.</em></h1>
-        <p class="lede">Bring people together around what matters to them. Start with profiles, discovery, messaging and moderation, then shape how your members meet.</p>
+        <p class="lede">Picture the first introduction or meetup you make possible. pH7Builder gives you profiles, discovery, messaging and moderation to build your dating site or community around.</p>
         <div class="hero-actions">
-          <a class="button" href="/build/">Start your blueprint<ArrowIcon /></a>
-          <a class="text-link" href="/get-started/">Get pH7Builder<ArrowIcon /></a>
+          <a class="button" href="/build/">Make my free blueprint<ArrowIcon /></a>
+          <a class="text-link" href="#product-examples">See what you could build<ArrowIcon /></a>
         </div>
+        <p class="blueprint-note">Pick a look and leave with a brief for your coding agent. No account needed.</p>
         <p class="release-note">
           <a href={site.licence.url} rel="license">MIT-licensed core</a>
           <span aria-hidden="true">·</span>
@@ -39,23 +34,21 @@ const startingPoints = [
     </div>
   </section>
 
-  <section class="starting-points" aria-labelledby="starting-points-title">
-    <div class="shell">
-      <h2 id="starting-points-title">Start from an example</h2>
-      <ul class="starting-point-grid" role="list">
-        {startingPoints.map(({ id, title, idea }) => (
-          <li><a href={productPreviewBuildUrl(id)}>
-            <strong>{title}</strong><ArrowIcon />
-            <span>{idea}</span>
-          </a></li>
-        ))}
-      </ul>
-    </div>
-  </section>
-
   <ProductPreview />
 
-  <ConnectionJourney />
+  {communityEventsPreviewProduct && (
+    <section class="section extension-section" aria-labelledby="extension-title">
+      <div class="shell extension-grid">
+        <div>
+          <p class="eyebrow">An optional Marketplace extension</p>
+          <h2 id="extension-title">Give your members a reason to meet.</h2>
+          <p class="lede">Host your first photo walk, singles meetup or coffee morning. With Community Events Mini, you publish the event and members reserve their own places on your site.</p>
+          <a class="text-link" href={`/marketplace/${communityEventsPreviewProduct.id}/`}>See the extension and check compatibility<ArrowIcon /></a>
+        </div>
+        <CommunityEventsPreview />
+      </div>
+    </section>
+  )}
 
   <section class="section identity-section" aria-labelledby="what-is-ph7builder">
     <div class="shell identity-grid">
@@ -91,26 +84,18 @@ const startingPoints = [
       </div>
       <div class="path-grid">
         <PathCard number="01" eyebrow="Build it yourself" title="Build with your favourite AI coding agent." description="Describe the idea, receive a complete execution prompt and keep a portable blueprint with your independently owned application." href="/build/" linkLabel="Generate the build prompt" tone="lime" />
-        <PathCard number="02" eyebrow="Work with the creator" title="Bring experienced engineering into the parts that carry real risk." description="Get focused help with a launch, custom product, migration or AI-built prototype without turning the free path into a dead end." href="/services/" linkLabel="Review services and pricing" tone="blue" />
+        <PathCard number="02" eyebrow="Work with the creator" title="Bring experienced engineering into the parts that carry real risk." description="Get focused engineering help for a launch, migration, custom product or AI-built prototype." href="/services/" linkLabel="Review services and pricing" tone="blue" />
       </div>
     </div>
   </section>
 
-  <section class="section principle-section">
-    <div class="shell principle-grid">
-      <div>
-        <p class="eyebrow">The operating principle</p>
-        <h2>Own the product logic that makes you different.</h2>
-      </div>
-      <div class="principle-copy">
-        <p>Keep the relationship model, matching rules and member experience under your control. Connect specialist services for payments, email or notifications when that reduces operational burden.</p>
-        <p>A clear API boundary can eventually serve the web product, mobile applications, third-party integrations and AI agents without rebuilding the same business rules each time.</p>
-        <a class="text-link" href="/ai-builders/">See the AI-ready direction<ArrowIcon /></a>
-      </div>
-    </div>
-  </section>
-
-  <CtaBand secondaryLabel="Review professional services" secondaryHref="/services/" />
+  <CtaBand
+    eyebrow="Your first step"
+    title="Give your idea a name and a look today."
+    description="Take a free blueprint with you, or install pH7Builder and try the member experience on your own machine."
+    primaryLabel="Make my free blueprint"
+    secondaryLabel="Install pH7Builder"
+  />
 </BaseLayout>
 
 <style>
@@ -218,64 +203,21 @@ const startingPoints = [
 
   :global(#product-examples) { scroll-margin-top: 5rem; }
 
-  .starting-points {
-    padding-block: 1.2rem 1.4rem;
-    border-block: 1px solid var(--ink);
-    background: var(--ink);
-    color: white;
-  }
-
-  .starting-points h2 {
-    margin: 0 0 0.8rem;
-    color: var(--lime);
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .starting-point-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.8rem;
-    padding: 0;
-    margin: 0;
-    list-style: none;
-  }
-
-  .starting-point-grid a {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-content: start;
-    align-items: center;
-    gap: 0.2rem 0.6rem;
-    height: 100%;
-    padding: 0.85rem 1rem;
-    border: 1px solid #6c647c;
-    border-radius: 0.45rem;
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .starting-point-grid a:hover,
-  .starting-point-grid a:focus-visible {
-    border-color: var(--lime);
-    background: #29233b;
-  }
-
-  .starting-point-grid a:focus-visible {
-    outline-color: var(--lime);
-  }
-
-  .starting-point-grid span {
-    grid-column: 1 / -1;
-    color: #d8d1e2;
+  .blueprint-note {
+    margin: 0.9rem 0 0;
+    color: var(--ink-soft);
     font-size: 0.9rem;
   }
 
-  .starting-point-grid :global(.arrow-icon) {
-    color: var(--lime);
+  .extension-section { background: var(--blue-soft); border-bottom: 1px solid var(--ink); }
+  .extension-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.82fr);
+    align-items: center;
+    gap: clamp(2rem, 6vw, 6rem);
   }
+  .extension-grid h2 { max-width: 14ch; }
+  .extension-grid .lede { font-size: clamp(1rem, 1.6vw, 1.18rem); }
 
   .identity-section {
     background: var(--paper-strong);
@@ -330,41 +272,12 @@ const startingPoints = [
     gap: 1.25rem 2rem;
   }
 
-  .principle-section {
-    background: var(--blue);
-    color: white;
-  }
-
-  .principle-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.65fr);
-    gap: clamp(3rem, 8vw, 8rem);
-  }
-
-  .principle-grid h2 {
-    max-width: 13ch;
-    margin-bottom: 0;
-  }
-
-  .principle-copy {
-    align-self: end;
-    color: #e4e8ff;
-    font-size: 1.1rem;
-  }
-
-  .principle-copy .text-link {
-    margin-top: 1rem;
-    color: white;
-    text-decoration-color: var(--lime);
-  }
-
   @media (max-width: 900px) {
     .home-hero-grid,
     .identity-grid,
-    .principle-grid {
+    .extension-grid {
       grid-template-columns: minmax(0, 1fr);
     }
-
   }
 
   @media (max-width: 680px) {
@@ -377,10 +290,6 @@ const startingPoints = [
 
     .release-note {
       align-items: flex-start;
-    }
-
-    .starting-point-grid {
-      grid-template-columns: 1fr;
     }
 
     .identity-answer dl {

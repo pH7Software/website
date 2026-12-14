@@ -12,4 +12,9 @@ export const marketplaceProductById = new Map(
   marketplaceProducts.map((product) => [product.id, product]),
 );
 
+const eventsProduct = marketplaceProductById.get("community-events-mini");
+export const communityEventsPreviewProduct = eventsProduct?.verification.status === "verified" && eventsProduct.purchasable
+  ? eventsProduct
+  : undefined;
+
 export type MarketplaceProduct = MarketplaceProductManifest;
