@@ -4,11 +4,12 @@ import ScreenshotPreview from "./ScreenshotPreview.astro";
 
 <figure class="software-preview">
   <div class="software-frame">
-    <div class="software-label"><strong>pH7Builder</strong><span>Administration panel</span></div>
-    <ScreenshotPreview id="administration-screenshot" src="/images/showcase/ph7builder-admin.webp" title="pH7Builder administration panel" alt="pH7Builder’s site statistics screen with a member activity chart and menus for settings and moderation." width={900} height={550} priority />
+    <div class="software-label"><strong>pH7Builder</strong><span>Member gallery</span></div>
+    <ScreenshotPreview id="member-gallery-screenshot" src="/images/showcase/ph7builder-member-gallery.webp" title="Photo Walk Club member gallery" alt="Three member photo albums show a rocky coast, sunlit town streets and a forest path in a customised pH7Builder gallery." width={911} height={593} priority />
   </div>
   <figcaption>
-    <span>Actual software shown with demo data.</span>
+    <span>Custom theme and AI-generated sample photos.</span>
+    <a href="#product-examples">Explore more ideas</a>
   </figcaption>
 </figure>
 
@@ -41,4 +42,5 @@ import ScreenshotPreview from "./ScreenshotPreview.astro";
     color: var(--ink-soft);
     font-size: 0.82rem;
   }
+  figcaption a { font-weight: 750; text-decoration-color: var(--coral); }
 </style>
