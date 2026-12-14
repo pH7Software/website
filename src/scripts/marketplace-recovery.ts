@@ -1,4 +1,4 @@
-export {};
+import { orderIdPattern, recoveryOrderStorageKey } from "./purchase-recovery-handoff";
 
 type RecoveryResponse = { downloadUrl?: string; error?: string };
 
@@ -51,6 +51,19 @@ form?.addEventListener("submit", async (event) => {
     if (submit) submit.disabled = false;
   }
 });
+
+const orderIdField = form?.querySelector<HTMLInputElement>("[name='orderId']");
+if (orderIdField) {
+  try {
+    const orderFromReceipt = sessionStorage.getItem(recoveryOrderStorageKey);
+    sessionStorage.removeItem(recoveryOrderStorageKey);
+    if (!orderIdField.value && orderFromReceipt && orderIdPattern.test(orderFromReceipt)) {
+      orderIdField.value = orderFromReceipt;
+    }
+  } catch {
+    // Manual recovery also works when browser storage is disabled.
+  }
+}
 
 if (submit) {
   showStatus("");
