@@ -11,13 +11,13 @@ const activeProducts = marketplaceProducts.filter((product) => product.verificat
   <section class="page-hero marketplace-hero">
     <div class="shell marketplace-hero-grid">
       <div>
-        <p class="eyebrow">Official products only</p>
-        <h1>Add only what your community needs.</h1>
+        <p class="eyebrow">Official pH7Builder Marketplace</p>
+        <h1>Give your members more to do.</h1>
         <p class="lede">
-          Focused pH7Builder extensions with clear compatibility, one-time contributions
-          and no marketplace account. Pay securely, download the verified package and
-          install it through the existing module system.
+          Explore extensions for the way you want to run your dating site or community.
+          See what each one does, check that it fits your installation and choose a one-time contribution when you’re ready.
         </p>
+        <a class="text-link" href="#catalogue-title">Explore extensions</a>
       </div>
       <aside class="marketplace-principle" aria-label="Marketplace promise">
         <strong>The core stays complete.</strong>
@@ -31,12 +31,10 @@ const activeProducts = marketplaceProducts.filter((product) => product.verificat
     <div class="shell">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Lean by design</p>
-          <h2 id="catalogue-title">A catalogue that earns its place.</h2>
+          <h2 id="catalogue-title">Extensions</h2>
         </div>
         <p>
-          The launch catalogue is intentionally small. A candidate can appear for review, but sales
-          open only after its package, tests, documentation and compatibility evidence are ready.
+          Check the supported pH7Builder version on each product page. Verified extensions include a tested package and installation instructions.
         </p>
       </div>
       <div class="marketplace-grid">
@@ -90,7 +88,8 @@ const activeProducts = marketplaceProducts.filter((product) => product.verificat
 </BaseLayout>
 
 <style>
-  .marketplace-hero { overflow: hidden; }
+  .marketplace-hero { overflow: hidden; padding-block: clamp(2.75rem, 5vw, 5rem); }
+  #catalogue-title { scroll-margin-top: 6rem; }
   .marketplace-hero-grid,
   .standards-grid {
     display: grid;

@@ -2,24 +2,24 @@
   "id": "community-events-mini",
   "name": "Community Events Mini",
   "category": "Community",
-  "summary": "Publish small community events and let signed-in members manage their own RSVPs.",
+  "summary": "Host small events on your pH7Builder site. Members manage their own RSVPs and you get an up-to-date headcount.",
   "description": [
-    "Community Events Mini adds a focused events directory to pH7Builder without introducing a calendar platform or external service.",
-    "Operators can publish an event with a title, description, venue and capacity. Members can RSVP or withdraw, while the module keeps attendance counts without exposing the attendee list publicly."
+    "Planning a meetup in a message thread? It’s easy to lose track of who said yes. Give your event a page with the time, venue and number of places.",
+    "Members can join or withdraw from that page. The headcount updates each time, and the attendee list stays private."
   ],
   "outcomes": [
-    "Give a dating or community product a practical reason for members to return.",
-    "Run online or in-person events without sending member data to another platform.",
-    "Keep event publishing and attendance inside the existing pH7Builder administration model."
+    "Give members a place to find your next event and sign up.",
+    "Set the number of places before you publish.",
+    "Keep RSVPs and member data on your own pH7Builder site."
   ],
   "decision": {
-    "buyer": "Dating and community operators who want to create recurring reasons for members to meet and return.",
+    "buyer": "For pH7Builder operators planning small gatherings for their members.",
     "bestFor": [
       "Small online or in-person gatherings managed by the site operator.",
       "Communities that want RSVPs without exposing a public attendee directory.",
       "Operators who prefer a focused native module over another external service."
     ],
-    "notFor": "A full ticketing, venue-management or public event marketplace.",
+    "notFor": "For free RSVPs. Paid ticketing and venue management require a separate tool.",
     "timeToValue": "Install the module, review its settings and publish the first event from the existing administration area."
   },
   "version": "1.0.0",
