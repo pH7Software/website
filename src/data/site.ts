@@ -26,6 +26,8 @@ export const site = {
   latestReleaseRequirements: "PHP 8.3 through 8.5, MySQL 8.0 or newer, HTTPS, URL rewriting, and Apache or nginx",
 } as const;
 
+export const releaseSourceUrl = `${site.githubUrl}/blob/v${site.latestRelease}`;
+
 export const primaryNavigation = [
   { label: "Build", href: "/build/" },
   { label: "AI builders", href: "/ai-builders/" },
@@ -54,7 +56,7 @@ export const footerNavigation = [
       { label: "Articles", href: "/articles/" },
       { label: "Changelog", href: "/changelog/" },
       { label: "Marketplace support", href: "/marketplace/support/" },
-      { label: "Documentation", href: site.docsUrl, external: true },
+      { label: "Documentation", href: "/doc/" },
     ],
   },
   {

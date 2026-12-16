@@ -1,24 +1,25 @@
 ---
 import LegacyRedirect from "../../components/LegacyRedirect.astro";
-import { site } from "../../data/site";
+import { releaseSourceUrl } from "../../data/site";
 
 type Props = { destination: string };
 
 export function getStaticPaths() {
-  const docsRoot = `${site.githubUrl}/tree/20.x/docs`;
-  const file = (name: string) => `${site.githubUrl}/blob/20.x/docs/${name}`;
+  const file = (name: string) => `${releaseSourceUrl}/docs/${name}`;
   return [
-    { params: { path: undefined }, props: { destination: docsRoot } },
+    { params: { path: "en" }, props: { destination: "/doc/" } },
+    { params: { path: "fr" }, props: { destination: "/doc/" } },
+    { params: { path: "en/code-convention" }, props: { destination: `${releaseSourceUrl}/AGENTS.md#coding-conventions` } },
     { params: { path: "en/hosting" }, props: { destination: file("QUICK_START.md") } },
     { params: { path: "en/install" }, props: { destination: file("QUICK_START.md") } },
     { params: { path: "en/requirements" }, props: { destination: file("QUICK_START.md") } },
     { params: { path: "en/nginx-configuration" }, props: { destination: file("QUICK_START.md") } },
     { params: { path: "en/upgrade" }, props: { destination: file("UPGRADING.md") } },
     { params: { path: "en/cron" }, props: { destination: file("QUICK_START.md") } },
-    { params: { path: "en/google-maps-not-loaded" }, props: { destination: docsRoot } },
-    { params: { path: "en/how-to-set-the-development-mode" }, props: { destination: docsRoot } },
-    { params: { path: "en/how-to-go-to-admin-panel" }, props: { destination: docsRoot } },
-    { params: { path: "en/rename-the-admin-folder" }, props: { destination: docsRoot } },
+    { params: { path: "en/google-maps-not-loaded" }, props: { destination: "/doc/" } },
+    { params: { path: "en/how-to-set-the-development-mode" }, props: { destination: "/doc/" } },
+    { params: { path: "en/how-to-go-to-admin-panel" }, props: { destination: "/doc/" } },
+    { params: { path: "en/rename-the-admin-folder" }, props: { destination: "/doc/" } },
   ];
 }
 
