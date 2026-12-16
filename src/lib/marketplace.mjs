@@ -52,6 +52,16 @@ export const validateMarketplaceConfig = (config) => {
   return Object.freeze(config);
 };
 
+const validatePackage = (productId, version, archive) => {
+  assert(archive?.filename === `${productId}-${version}.zip`, `${productId}: package filename is invalid.`);
+  assert(archive.artifactKey === `${productId}/${version}/${archive.filename}`, `${productId}: artifact key is invalid.`);
+};
+
+const validateVerifiedPackage = (productId, archive) => {
+  assert(sha256Pattern.test(archive.sha256), `${productId}: verified package checksum is invalid.`);
+  assert(isPositiveInteger(archive.sizeBytes), `${productId}: verified package size is invalid.`);
+};
+
 export const validateProductManifest = (product) => {
   assert(product && typeof product === "object", "Product manifest must be an object.");
   assert(productIdPattern.test(product.id), `Invalid product identifier: ${product.id ?? "missing"}`);
@@ -88,18 +98,32 @@ export const validateProductManifest = (product) => {
   assert(product.licence?.url === "/marketplace/terms/", `${product.id}: marketplace licence URL is invalid.`);
   assert(isPositiveInteger(product.support?.periodDays), `${product.id}: support period is invalid.`);
   assert(Array.isArray(product.changelog) && product.changelog[0]?.version === product.version, `${product.id}: current changelog entry is missing.`);
-  assert(product.package?.filename === `${product.id}-${product.version}.zip`, `${product.id}: package filename is invalid.`);
-  assert(product.package?.artifactKey === `${product.id}/${product.version}/${product.package.filename}`, `${product.id}: artifact key is invalid.`);
+  validatePackage(product.id, product.version, product.package);
   assert(allowedVerificationStatuses.has(product.verification?.status), `${product.id}: verification status is invalid.`);
   assert(typeof product.purchasable === "boolean", `${product.id}: purchasable flag must be boolean.`);
 
   if (product.verification.status === "verified") {
     assert(datePattern.test(product.verification.verifiedAt), `${product.id}: verification date is invalid.`);
     assert(Array.isArray(product.verification.checks) && product.verification.checks.length >= 3, `${product.id}: verification evidence is incomplete.`);
-    assert(sha256Pattern.test(product.package.sha256), `${product.id}: verified package checksum is invalid.`);
-    assert(isPositiveInteger(product.package.sizeBytes), `${product.id}: verified package size is invalid.`);
+    validateVerifiedPackage(product.id, product.package);
   } else {
     assert(product.purchasable === false, `${product.id}: unverified products cannot be purchasable.`);
+  }
+
+  if (product.releaseSource !== undefined) {
+    const source = product.releaseSource;
+    assert(product.verification.status === "verified" && /^[a-f0-9]{40}$/.test(source?.commit)
+      && isPositiveInteger(source.runId) && isPositiveInteger(source.runAttempt), `${product.id}: release source is invalid.`);
+  }
+
+  const previousPackages = product.previousPackages ?? [];
+  assert(Array.isArray(previousPackages), `${product.id}: previous packages must be a list.`);
+  const versions = new Set([product.version]);
+  for (const release of previousPackages) {
+    assert(semanticVersionPattern.test(release?.version) && !versions.has(release.version), `${product.id}: previous package version is invalid or duplicated.`);
+    validatePackage(product.id, release.version, release.package);
+    validateVerifiedPackage(product.id, release.package);
+    versions.add(release.version);
   }
 
   return Object.freeze(product);

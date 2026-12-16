@@ -115,11 +115,12 @@ order request instead. Logs omit the PayPal response body and credentials.
 ## GitHub Actions deployment
 
 `Deploy marketplace Worker` verifies source on relevant pushes. Deployments
-are dispatched from `main` with an explicit target.
+can be dispatched from `main` with an explicit target. The Pages workflow also
+invokes the production deployment automatically for approved module updates.
 
 | Target | GitHub environment | Settings |
 | --- | --- | --- |
-| `production` | `marketplace-production` | Secrets `MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Variables `MARKETPLACE_D1_DATABASE_ID` and `MARKETPLACE_KV_NAMESPACE_ID` must identify the existing production bindings. |
+| `production` | `marketplace-production` | Secrets `MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Variables `MARKETPLACE_D1_DATABASE_ID` and `MARKETPLACE_KV_NAMESPACE_ID` must identify the existing production bindings. For release automation, also configure the read-only `MARKETPLACE_RELEASE_ARTIFACT_TOKEN`. |
 | `sandbox` | `marketplace-sandbox` | Secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Variables `MARKETPLACE_D1_DATABASE_ID`, `MARKETPLACE_KV_NAMESPACE_ID` and `MARKETPLACE_PAYPAL_MERCHANT_ID` must match the sandbox resources. Set the repository variable `MARKETPLACE_WORKER_DEPLOY_ENABLED=true` before dispatch. |
 
 For production, restrict the GitHub environment to `main` and use a dedicated
@@ -128,6 +129,39 @@ Worker code and bindings with `--keep-vars`, preserving Cloudflare-managed
 payment credentials and gates. It checks that the public API reports the same
 production checkout state before and after deployment. Pause checkout from
 the Worker settings with `PURCHASES_ENABLED=false` if delivery fails.
+
+### Automatic module updates
+
+1. In the private product repository, merge improvements with the matching
+   module version and changelog. Wait for the full verification workflow and
+   download the release descriptor from its private package artefact.
+2. Complete the remaining release checks against that exact version. Update
+   the public manifest with the package descriptor, reviewed compatibility,
+   verification evidence and changelog. Set `releaseSource` to the descriptor's
+   `sourceCommit`, GitHub workflow run ID and run attempt, as `commit`, `runId`
+   and `runAttempt` respectively. Add the previous verified version and its
+   unchanged `package` object to `previousPackages`.
+3. Configure the existing `marketplace-production` deployment environment
+   once, restricting deployments to `main`. Its private artefact token must
+   have Actions read access only to `pH7Software/marketplace-products`. The
+   dedicated production Cloudflare token needs access to the existing Worker
+   and its private KV namespace, including reading and writing package values.
+   Keep tokens in environment secrets. Set the website repository variable
+   `MARKETPLACE_AUTO_RELEASE_ENABLED=true` when the environment is ready.
+4. Merge the reviewed catalogue update. The Pages workflow checks the deployed
+   Worker version, then invokes production deployment if an update is needed.
+   The deployment verifies existing package bytes, uploads missing versions
+   only from the successful private run, checks the uploaded checksum and
+   captures the existing checkout state before deploying. The Pages listing
+   publishes only after the Worker reports the reviewed version and checksum.
+
+A missing credential, stale source run, unavailable storage or checksum mismatch
+blocks publication. Retry the failed Pages workflow after fixing the cause.
+An already uploaded exact package can be reused. Previously published archives
+and order version references remain immutable, so buyers can recover their
+purchased package after an update. Paid ZIP files are never included in the
+public website build. The automation preserves the payment gates and price or
+licence changes remain separate owner decisions.
 
 For sandbox, connect `marketplace-sandbox-api.ph7builder.com` to the separate
 `ph7builder-marketplace-api-sandbox` Worker. The sandbox deployment keeps

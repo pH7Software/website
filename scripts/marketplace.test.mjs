@@ -64,6 +64,19 @@ test("verified products require release evidence", () => {
   assert.throws(() => validateProductManifest(missingChecksum), /checksum/);
 });
 
+test("catalogue validates previous purchased package metadata", () => {
+  const current = verifiedProduct();
+  const version = "0.9.0";
+  const filename = `${current.id}-${version}.zip`;
+  const previous = {
+    version,
+    package: { ...current.package, filename, artifactKey: `${current.id}/${version}/${filename}` },
+  };
+  assert.equal(validateProductManifest({ ...current, previousPackages: [previous] }).previousPackages.length, 1);
+  assert.throws(() => validateProductManifest({ ...current, previousPackages: [previous, previous] }), /duplicated/);
+  assert.throws(() => validateProductManifest({ ...current, previousPackages: [{ ...previous, package: { ...previous.package, sha256: "invalid" } }] }), /checksum/);
+});
+
 test("catalogue rejects duplicate identifiers and weak pricing", () => {
   assert.throws(() => validateProductCatalog([product, product]), /identifiers must be unique/);
   const weakPricing = structuredClone(product);

@@ -39,7 +39,8 @@ if (config.checkout.enabled && !validated.some((product) => product.purchasable)
   throw new Error("Checkout cannot be enabled without a verified purchasable product.");
 }
 for (const product of validated) {
-  if (product.package.sizeBytes > maximumKvPackageBytes) {
+  const packages = [product.package, ...(product.previousPackages ?? []).map((release) => release.package)];
+  if (packages.some((archive) => archive.sizeBytes > maximumKvPackageBytes)) {
     throw new Error(`${product.id}: package exceeds the 25 MiB KV storage limit.`);
   }
 }

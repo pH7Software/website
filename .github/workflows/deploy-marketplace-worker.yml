@@ -12,7 +12,16 @@ on:
       - "scripts/render-marketplace-worker-config.mjs"
       - "scripts/render-marketplace-worker-config.test.mjs"
       - "scripts/validate-marketplace.mjs"
+      - "scripts/sync-marketplace-packages.mjs"
+      - "scripts/marketplace-release-plan.mjs"
+      - "scripts/marketplace-release.test.mjs"
+      - "scripts/verify-marketplace-transition.mjs"
       - "src/lib/marketplace.mjs"
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       target:
@@ -108,6 +117,14 @@ jobs:
           enabled="$(jq -r 'if .environment == "production" and (.enabled | type == "boolean") then .enabled else error("Unexpected production checkout state") end' <<< "${response}")"
           echo "enabled=${enabled}" >> "${GITHUB_OUTPUT}"
 
+      - name: Synchronise verified release packages
+        env:
+          GH_TOKEN: ${{ secrets.MARKETPLACE_RELEASE_ARTIFACT_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MARKETPLACE_KV_NAMESPACE_ID: ${{ vars.MARKETPLACE_KV_NAMESPACE_ID }}
+        run: node scripts/sync-marketplace-packages.mjs
+
       - name: Prepare production configuration without runtime variables
         env:
           MARKETPLACE_D1_DATABASE_ID: ${{ vars.MARKETPLACE_D1_DATABASE_ID }}
@@ -137,4 +154,15 @@ jobs:
             if [ "${attempt}" != 5 ]; then sleep 2; fi
           done
           echo 'The public production checkout state changed after deploying.' >&2
+          exit 1
+
+      - name: Verify the deployed release before publishing the storefront
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if [[ "$(node scripts/marketplace-release-plan.mjs)" == 'required=false' ]]; then
+              exit 0
+            fi
+            if [ "${attempt}" != 5 ]; then sleep 3; fi
+          done
+          echo 'The deployed Worker does not serve the reviewed marketplace release.' >&2
           exit 1
