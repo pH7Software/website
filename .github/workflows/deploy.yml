@@ -12,6 +12,7 @@ on:
 permissions:
   contents: read
   pages: write
+  deployments: write
   id-token: write
 
 concurrency:
@@ -32,13 +33,50 @@ jobs:
           node-version: 24
           build-cmd: npm run build:ci
 
+      - name: Verify catalogue release transition
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          node scripts/verify-marketplace-transition.mjs "$BASE_SHA"
+
+  release-plan:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      required: ${{ steps.plan.outputs.required }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Check whether a marketplace update is ready for production
+        id: plan
+        run: node scripts/marketplace-release-plan.mjs >> "$GITHUB_OUTPUT"
+      - name: Require configured automatic marketplace publishing
+        if: steps.plan.outputs.required == 'true' && vars.MARKETPLACE_AUTO_RELEASE_ENABLED != 'true'
+        run: |
+          echo '::error::Configure the marketplace production environment and enable automatic releases before publishing this catalogue update.'
+          exit 1
+
+  release-marketplace:
+    needs: [build, release-plan]
+    if: needs.release-plan.outputs.required == 'true'
+    uses: ./.github/workflows/deploy-marketplace-worker.yml
+    with:
+      target: production
+    secrets: inherit
+
   deploy:
-    if: github.event_name != 'pull_request'
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.release-plan.result == 'success' && (needs.release-marketplace.result == 'success' || needs.release-marketplace.result == 'skipped')
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, release-plan, release-marketplace]
     steps:
       - name: Deploy
         id: deployment

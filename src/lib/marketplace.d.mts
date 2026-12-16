@@ -51,6 +51,8 @@ export type MarketplaceProduct = {
     sha256: string;
     sizeBytes: number;
   };
+  releaseSource?: { commit: string; runId: number; runAttempt: number };
+  previousPackages?: Array<{ version: string; package: MarketplaceProduct["package"] }>;
   verification: {
     status: VerificationStatus;
     verifiedAt: string | null;

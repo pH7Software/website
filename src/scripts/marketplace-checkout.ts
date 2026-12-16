@@ -55,6 +55,7 @@ let environment: MarketplaceApiConfig["environment"] | undefined;
 let checkoutReady = false;
 let preparingCheckout = false;
 let returnedCheckout: PendingCheckout | null = null;
+let returnedStorageKey = checkoutStorageKey;
 let verifyingPayment = false;
 const minimum = Number(panel?.dataset.minimum ?? "0");
 const suggested = Number(panel?.dataset.suggested ?? "0");
@@ -161,7 +162,7 @@ const checkReturnedPayment = async () => {
       delivery.hidden = false;
     }
     if (retry) retry.hidden = true;
-    sessionStorage.removeItem(checkoutStorageKey);
+    sessionStorage.removeItem(returnedStorageKey);
     clearCheckoutReturn(new URL(window.location.href));
     showStatus("Payment verified. Keep the order ID for purchase recovery.");
   } catch (error) {
@@ -206,15 +207,30 @@ const handlePayPalReturn = async () => {
     receiptOrder.textContent = orderId;
     orderTools.hidden = false;
   }
-  const stored = sessionStorage.getItem(checkoutStorageKey);
-  const pending: PendingCheckout | null = stored ? JSON.parse(stored) : null;
-  if (!orderId || !orderIdPattern.test(orderId) || pending?.orderId !== orderId
-    || !checkoutKeyPattern.test(pending.idempotencyKey)) {
+  // A new module version may have been published while the buyer was at PayPal.
+  // Find the original order in this tab's storage, even on the updated page.
+  const prefix = `marketplace:${productId}:`;
+  if (orderId && orderIdPattern.test(orderId)) {
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const key = sessionStorage.key(i);
+      if (!key?.startsWith(prefix)) continue;
+      try {
+        const pending: PendingCheckout | null = JSON.parse(sessionStorage.getItem(key) ?? "null");
+        if (pending?.orderId === orderId && checkoutKeyPattern.test(pending.idempotencyKey)) {
+          returnedCheckout = pending;
+          returnedStorageKey = key;
+          break;
+        }
+      } catch {
+        continue;
+      }
+    }
+  }
+  if (!returnedCheckout) {
     showStatus("This browser could not match the returning PayPal order. Use purchase recovery for a completed payment.");
     return;
   }
 
-  returnedCheckout = pending;
   await checkReturnedPayment();
 };
 

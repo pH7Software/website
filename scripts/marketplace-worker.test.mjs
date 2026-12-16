@@ -223,7 +223,7 @@ const orderBody = (overrides = {}) => JSON.stringify({
 });
 
 const newWorker = (client, options = {}) => createMarketplaceWorker({
-  catalog,
+  catalog: options.catalog ?? catalog,
   paypal: client,
   now: () => options.now ?? fixedNow,
   randomUUID: () => "reference-123456789",
@@ -579,6 +579,58 @@ test("completed capture grants an expiring link to the manifest package only", a
   const expiredWorker = newWorker(client, { now: fixedNow + 24 * 60 * 60 * 1000 + 1 });
   const expired = await expiredWorker.fetch(new Request(downloadUrl), env);
   assert.equal(expired.status, 404);
+});
+
+test("release status reports only public version and checksum metadata", async () => {
+  const response = await newWorker(paypal()).fetch(request("/v1/releases"), environment());
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { releases: [{ id: product.id, version: product.version, sha256: product.package.sha256 }] });
+});
+
+test("a release update preserves existing checkout, download and purchase recovery", async () => {
+  const client = paypal();
+  const env = environment();
+  await createOrder(newWorker(client), env);
+
+  const nextVersion = "1.0.1";
+  const nextFilename = `${product.id}-${nextVersion}.zip`;
+  const updated = {
+    ...product,
+    version: nextVersion,
+    package: {
+      ...product.package,
+      filename: nextFilename,
+      artifactKey: `${product.id}/${nextVersion}/${nextFilename}`,
+      sha256: "c".repeat(64),
+    },
+    previousPackages: [{ version: product.version, package: product.package }],
+  };
+  const worker = newWorker(client, { catalog: new Map([[updated.id, updated]]) });
+  const olderCheckout = await createOrder(worker, env, "idempotency-older-checkout");
+  assert.equal(olderCheckout.status, 404);
+  assert.equal(client.state.createCalls, 1);
+
+  const capture = await worker.fetch(request("/v1/orders/ORDER123456789/capture", {
+    method: "POST",
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
+  }), env);
+  assert.equal(capture.status, 200);
+  const captured = await capture.json();
+  const download = await worker.fetch(new Request(captured.downloadUrl), env);
+  assert.equal(download.status, 200);
+  assert.equal(download.headers.get("X-Package-SHA256"), product.package.sha256);
+  assert.match(download.headers.get("Content-Disposition"), /community-events-mini-1\.0\.0\.zip/);
+
+  const recovery = await worker.fetch(request("/v1/recover", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ orderId: "ORDER123456789", email: "buyer@example.com" }),
+  }), env);
+  assert.equal(recovery.status, 200);
+  const recovered = await worker.fetch(new Request((await recovery.json()).downloadUrl), env);
+  assert.equal(recovered.status, 200);
+  assert.equal(await recovered.text(), "package");
+  assert.equal(client.state.captureCalls, 1);
 });
 
 test("KV failures keep completed purchases closed without consuming a download", async () => {

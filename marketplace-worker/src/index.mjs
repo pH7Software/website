@@ -105,6 +105,16 @@ const readVerifiedProduct = (catalog, productId, productVersion) => {
   return product;
 };
 
+// Historical packages can be delivered only after the matching order has been
+// authenticated. New checkouts always use the current purchasable manifest.
+const readPurchasedRelease = (catalog, productId, productVersion) => {
+  const product = catalog.get(productId);
+  if (product?.version === productVersion && product.verification.status === "verified") return product;
+  const previous = product?.previousPackages?.find((release) => release.version === productVersion);
+  if (previous) return previous;
+  throw new HttpError(404, "Package is unavailable.");
+};
+
 const normalizedAmount = (amount) => {
   const cents = parseUsdCents(amount);
   if (cents === null) throw new HttpError(400, "Contribution amount is invalid.");
@@ -161,10 +171,6 @@ const recordCompletedOrder = (env, order, capture, now) => env.ORDERS.prepare(
 const issueDownload = async (env, catalog, storage, token, now) => {
   const claims = await readDownloadToken(token, env.DOWNLOAD_SIGNING_SECRET, now());
   if (!claims) throw new HttpError(404, "Download link is invalid or expired.");
-  const product = catalog.get(claims.productId);
-  if (!product || product.version !== claims.productVersion || product.verification.status !== "verified") {
-    throw new HttpError(404, "Package is unavailable.");
-  }
   const order = await findOrder(env, claims.orderId);
   if (!order
     || order.status !== "COMPLETED"
@@ -173,6 +179,7 @@ const issueDownload = async (env, catalog, storage, token, now) => {
     throw new HttpError(404, "Download is unavailable.");
   }
 
+  const product = readPurchasedRelease(catalog, claims.productId, claims.productVersion);
   const storedPackage = await storage.read(product);
   const headers = new Headers({
     "Content-Type": storedPackage.contentType,
@@ -287,7 +294,7 @@ const captureOrder = async (request, env, catalog, storage, paypal, orderId, now
   if (!await verifyValue(`capture-${order.idempotency_key}`, signature, signingSecret)) {
     throw new HttpError(404, "Order was not found.");
   }
-  const product = readVerifiedProduct(catalog, order.product_id, order.product_version);
+  const product = readPurchasedRelease(catalog, order.product_id, order.product_version);
   await storage.inspect(product);
   if (order.status === "COMPLETED") {
     const token = await newDownloadToken(order, env, now);
@@ -357,7 +364,7 @@ const recoverPurchase = async (request, env, catalog, storage, paypal, now) => {
   }
   const capture = await verifiedCapture(order, remote, env);
   if (capture?.status !== "COMPLETED") throw new HttpError(404, "Purchase could not be verified.");
-  const product = readVerifiedProduct(catalog, order.product_id, order.product_version);
+  const product = readPurchasedRelease(catalog, order.product_id, order.product_version);
   await storage.inspect(product);
   const completedOrder = order.status === "COMPLETED" && order.paypal_capture_id === capture.id
     ? order
@@ -471,6 +478,12 @@ export const createMarketplaceWorker = ({
           environment: env.PAYPAL_ENVIRONMENT === "production" ? "production" : "sandbox",
           ...(enabled ? { clientId: env.PAYPAL_CLIENT_ID } : {}),
         });
+      }
+      if (request.method === "GET" && url.pathname === "/v1/releases") {
+        const releases = [...catalog.values()]
+          .filter((product) => product.verification.status === "verified")
+          .map(({ id, version, package: archive }) => ({ id, version, sha256: archive.sha256 }));
+        return json(request, env, { releases });
       }
       if (request.method === "POST" && url.pathname === "/v1/orders") {
         return await createOrder(request, env, catalog, createPackageStorage(env), paypal, now, randomUUID);
