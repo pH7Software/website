@@ -101,6 +101,8 @@ intentionally ignored.
 - Every article ends with the shared pH7Builder start call to action.
 - Use `pH7Builder` for the current product. Use `pH7CMS` only in historical
   context where changing it would rewrite the record.
+- Keep product pages and documentation focused on pH7Builder. Name a competing
+  product only when users need to identify a supported migration source.
 - Keep titles, descriptions and alt text useful. Decorative images use an empty
   alt attribute.
 
