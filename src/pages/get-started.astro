@@ -2,7 +2,7 @@
 import ArrowIcon from "../components/ArrowIcon.astro";
 import CopyTextButton from "../components/CopyTextButton.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { site } from "../data/site";
+import { releaseSourceUrl, site } from "../data/site";
 
 const installCommand = `composer create-project ph7software/ph7builder:${site.latestRelease} my-dating-app --no-dev --prefer-dist`;
 ---
@@ -29,10 +29,10 @@ const installCommand = `composer create-project ph7software/ph7builder:${site.la
       </article>
       <article>
         <span class="status-pill">Source</span>
-        <h2>Review it on GitHub</h2>
-        <p>Read the production quick start, project conventions, current release notes and open-source licence before deployment.</p>
-        <p><a href={`${site.docsUrl}/QUICK_START.md`} target="_blank" rel="noopener noreferrer">Read the production quick start<span class="sr-only"> (opens in a new tab)</span></a> before setting up a public site.</p>
-        <a class="button button-secondary" href={site.githubUrl} target="_blank" rel="noopener noreferrer">Open the repository<ArrowIcon /><span class="sr-only"> (opens in a new tab)</span></a>
+        <h2>Read the documentation</h2>
+        <p>Find the guides for installing, upgrading and operating your site, as well as the project conventions for customising it.</p>
+        <p><a href={`${releaseSourceUrl}/docs/QUICK_START.md`} target="_blank" rel="noopener noreferrer">Read the production quick start<span class="sr-only"> (opens in a new tab)</span></a> before setting up a public site.</p>
+        <a class="button button-secondary" href="/doc/">Browse documentation<ArrowIcon /></a>
       </article>
     </div>
   </section>
@@ -40,7 +40,7 @@ const installCommand = `composer create-project ph7software/ph7builder:${site.la
     <h2 id="local-evaluation">Evaluate locally before deploying</h2>
     <p>Want to explore the software on your own machine? Follow the <a href={`${site.githubUrl}#local-evaluation-with-docker`} target="_blank" rel="noopener noreferrer">local Docker instructions</a> to run a disposable test installation. No account, demo booking or meeting is required. Keep test data separate from anything you need to preserve.</p>
     <h2>Production requirements</h2>
-    <p>pH7Builder {site.latestRelease} supports PHP 8.3 through 8.5 and requires MySQL 8.0 or newer, HTTPS, URL rewriting, and Apache or nginx. Composer 2 is required only for a source installation; the versioned release ZIP includes locked production dependencies. Read the <a href={`${site.docsUrl}/QUICK_START.md`} target="_blank" rel="noopener noreferrer">release quick start<span class="sr-only"> (opens in a new tab)</span></a> for the complete extension and server requirements.</p>
+    <p>pH7Builder {site.latestRelease} supports PHP 8.3 through 8.5 and requires MySQL 8.0 or newer, HTTPS, URL rewriting, and Apache or nginx. Composer 2 is required only for a source installation; the versioned release ZIP includes locked production dependencies. Read the <a href={`${releaseSourceUrl}/docs/QUICK_START.md`} target="_blank" rel="noopener noreferrer">release quick start<span class="sr-only"> (opens in a new tab)</span></a> for the complete extension and server requirements.</p>
     <p>The release page includes a SHA-256 checksum, SPDX SBOM and build metadata. Existing installations must follow the documented manual upgrade path and rehearse restoration before changing production; automatic in-place upgrades are not available.</p>
     <h2>Before real members arrive</h2>
     <p>Configure HTTPS, email delivery, backups, scheduled work and web-server rules for production. Review privacy and moderation decisions for the launch market. Then run the critical member journeys in the deployed environment.</p>

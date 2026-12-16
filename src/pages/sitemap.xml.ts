@@ -12,6 +12,7 @@ const staticRoutes = [
   { path: "/blueprints/nomad-connections/", updatedAt: new Date("2026-11-21T00:00:00Z") },
   { path: "/build/", updatedAt: new Date("2026-11-23T00:00:00Z") },
   { path: "/changelog/", updatedAt: new Date("2026-11-23T00:00:00Z") },
+  { path: "/doc/", updatedAt: new Date("2026-12-16T00:00:00Z") },
   { path: "/get-started/", updatedAt: new Date("2026-11-23T00:00:00Z") },
   { path: "/marketplace/", updatedAt: new Date("2026-11-23T00:00:00Z") },
   { path: "/marketplace/refunds/", updatedAt: new Date("2026-11-23T00:00:00Z") },

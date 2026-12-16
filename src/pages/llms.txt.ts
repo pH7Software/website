@@ -45,8 +45,8 @@ Important boundaries: the website blueprint tool runs locally in the browser. It
 ## Project sources
 - [Source repository](${site.githubUrl}): Canonical public codebase.
 - [Latest published release](${site.latestReleaseUrl}): Release package, checksums and notes for ${site.latestRelease}.
-- [Official documentation address](${site.documentationUrl}): Stable pH7Builder documentation entry point.
-- [Versioned release documentation](${site.docsUrl}): Installation, configuration and operating documentation maintained with the source.
+- [Official documentation address](${site.documentationUrl}): Find installation, upgrade, migration, extension and AI customisation guides.
+- [Core documentation on the development branch](${site.docsUrl}): Installation, configuration and operating documentation maintained with the source.
 - [About pH7Builder](${site.origin}/about/index.md): Mission, ownership and product direction.
 - [Website privacy](${site.origin}/privacy/index.md): Static-site, local-storage and external-link data boundaries.
 - [Marketplace support](${site.origin}/marketplace/support/index.md): Scope and security boundaries for official product support.

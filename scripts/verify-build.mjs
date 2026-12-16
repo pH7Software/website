@@ -34,6 +34,7 @@ const requiredFiles = [
   "changelog/index.html",
   "get-started/index.html",
   "get-started/index.md",
+  "doc/index.html",
   "doc/en/requirements/index.html",
   "doc/en/nginx-configuration/index.html",
   "privacy/index.html",
@@ -228,7 +229,7 @@ if (await exists(path.join(dist, "robots.txt"))) {
 
 if (await exists(path.join(dist, "sitemap.xml"))) {
   const sitemap = await readFile(path.join(dist, "sitemap.xml"), "utf8");
-  for (const route of ["/", "/build/", "/ai-builders/", "/marketplace/", "/marketplace/community-events-mini/", "/services/", "/services/ai-prototype-to-production/", "/services/migration/", "/changelog/", "/social-dating-features/", "/dating-startup-by-step/", "/tools/dating-site-launch-checklist/"]) {
+  for (const route of ["/", "/build/", "/ai-builders/", "/doc/", "/marketplace/", "/marketplace/community-events-mini/", "/services/", "/services/ai-prototype-to-production/", "/services/migration/", "/changelog/", "/social-dating-features/", "/dating-startup-by-step/", "/tools/dating-site-launch-checklist/"]) {
     if (!sitemap.includes(`<loc>${productionOrigin}${route}</loc>`)) failures.add(`Sitemap is missing: ${route}`);
   }
   const urls = (sitemap.match(/<url>/g) ?? []).length;
@@ -244,6 +245,19 @@ const siteSource = await readFile(new URL("../src/data/site.ts", import.meta.url
 const currentRelease = siteSource.match(/latestRelease:\s*"([^"]+)"/)?.[1];
 const currentReleaseDate = siteSource.match(/latestReleaseDate:\s*"([^"]+)"/)?.[1];
 if (!currentRelease || !currentReleaseDate) failures.add("Missing release metadata in site.ts");
+
+if (currentRelease && await exists(path.join(dist, "doc/index.html"))) {
+  const documentation = await readFile(path.join(dist, "doc/index.html"), "utf8");
+  const releaseDocs = `https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/v${currentRelease}/docs`;
+  if (!/<h1(?:\s[^>]*)?>pH7Builder documentation<\/h1>/.test(documentation) || documentation.includes('http-equiv="refresh"')) {
+    failures.add("The documentation hub must render as a public page");
+  }
+  for (const guide of ["QUICK_START.md", "UPGRADING.md", "DATA_MIGRATION.md", "LAUNCH_CHECKLIST.md", "PAYMENT_INTEGRATIONS.md"]) {
+    if (!documentation.includes(`href="${releaseDocs}/${guide}"`)) {
+      failures.add(`Documentation hub must link to the release version of ${guide}`);
+    }
+  }
+}
 
 if (currentRelease) {
   const installCommand = `ph7software/ph7builder:${currentRelease} my-dating-app --no-dev --prefer-dist`;
