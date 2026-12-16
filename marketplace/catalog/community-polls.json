@@ -1,0 +1,95 @@
+{
+  "id": "community-polls",
+  "name": "Community Polls",
+  "category": "Community",
+  "summary": "Find out what members want before you commit to a new activity. Share the decision on the same poll page.",
+  "description": [
+    "Choose the next meetup time, test interest in an activity or ask about a change to your community. Signed-in members can change their answer until voting closes. Each member has one counted vote.",
+    "See the totals in admin. Close voting and share a short decision where members voted. Individual votes and totals stay out of the member view."
+  ],
+  "outcomes": [
+    "Choose the date, theme or activity members prefer.",
+    "Keep one changeable vote per signed-in member until voting closes.",
+    "Show members the decision once you have closed the poll."
+  ],
+  "decision": {
+    "buyer": "For community and dating-site operators who want structured feedback from signed-in members.",
+    "bestFor": [
+      "Choosing a date or theme before publishing a meetup.",
+      "Testing interest in a new group, activity or community change."
+    ],
+    "notFor": "For simple single-choice questions. Use a dedicated survey tool for anonymous ballots, free-text feedback or multi-question surveys.",
+    "timeToValue": "Publish a question and share one link. After voting closes, use the same page to tell members what you decided."
+  },
+  "version": "1.0.0",
+  "releasedAt": "2026-12-14",
+  "updatedAt": "2026-12-15",
+  "compatibility": {
+    "pH7Builder": {
+      "min": "20.0.2",
+      "maxExclusive": "20.0.3"
+    },
+    "php": ">=8.3 <8.6"
+  },
+  "dependencies": [],
+  "contents": [
+    "pH7Builder module with member-only voting pages",
+    "Admin poll editor, aggregate results and a member-facing decision field",
+    "Module Manager installation and uninstall SQL",
+    "Installation guide, changelog and commercial licence"
+  ],
+  "installation": {
+    "target": "_repository/module/community-polls/",
+    "steps": [
+      "Back up pH7Builder 20.0.2 and its database before installing.",
+      "Extract the community-polls folder into _repository/module/.",
+      "Install Community Polls in Module Manager. Use the link in the installation notes to publish your first poll."
+    ],
+    "uninstall": "Uninstall in Module Manager. This removes the two module tables, including questions, votes and decisions. Back up the database first to keep a copy."
+  },
+  "pricing": {
+    "currency": "USD",
+    "minimum": 9,
+    "suggested": 19,
+    "options": [
+      9,
+      19,
+      29
+    ]
+  },
+  "licence": {
+    "name": "pH7Builder Marketplace Commercial Licence",
+    "url": "/marketplace/terms/"
+  },
+  "support": {
+    "periodDays": 30,
+    "policy": "Installation questions and reproducible defects are covered by email for 30 days. Customisation and operating advice are not included."
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-14",
+      "items": [
+        "Publish single-choice member polls with one changeable vote per member.",
+        "See totals by answer and close voting.",
+        "Share the decision with signed-in members on the original poll page."
+      ]
+    }
+  ],
+  "package": {
+    "filename": "community-polls-1.0.0.zip",
+    "artifactKey": "community-polls/1.0.0/community-polls-1.0.0.zip",
+    "sha256": "ba8c594f8b2445e28ebf02562b750911a3c0402e2851b7c35ad3ecbc76e94aaf",
+    "sizeBytes": 14169
+  },
+  "verification": {
+    "status": "candidate",
+    "verifiedAt": null,
+    "checks": [
+      "Exact candidate installed and removed through Module Manager on pH7Builder 20.0.2 with PHP 8.3, 8.4 and 8.5.",
+      "Member voting, vote changes, closing and decision publication tested with synthetic accounts.",
+      "Real PayPal Sandbox approval, capture, exact ZIP delivery, recovery and refund verified."
+    ]
+  },
+  "purchasable": false
+}

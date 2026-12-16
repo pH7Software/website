@@ -1,167 +1,144 @@
 ---
 import ArrowIcon from "../../components/ArrowIcon.astro";
-import CommunityEventsPreview from "../../components/CommunityEventsPreview.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import MarketplaceProductCard from "../../components/MarketplaceProductCard.astro";
-import { communityEventsPreviewProduct, marketplaceProducts } from "../../data/marketplace";
+import { marketplaceProducts } from "../../data/marketplace";
+import { site } from "../../data/site";
 
-const description = "Official premium pH7Builder extensions with transparent pay-what-you-wish pricing, verified compatibility and no subscription.";
-const activeProducts = marketplaceProducts.filter((product) => product.verification.status !== "retired");
+const description = "Official pH7Builder modules for dating websites, matchmaking and social communities. Expand your self-hosted site with event RSVPs, member polls and verified extensions.";
+const products = marketplaceProducts.filter((product) => product.verification.status !== "retired")
+  .sort((a, b) => Number(b.verification.status === "verified") - Number(a.verification.status === "verified"));
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "pH7Builder Marketplace",
+  description,
+  url: `${site.origin}/marketplace/`,
+  mainEntity: {
+    "@type": "ItemList",
+    numberOfItems: products.length,
+    itemListElement: products.map((product, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: product.name,
+      url: `${site.origin}/marketplace/${product.id}/`,
+    })),
+  },
+};
 ---
 
-<BaseLayout title="Official Marketplace" description={description} path="/marketplace/">
-  <section class="page-hero marketplace-hero">
-    <div class="shell marketplace-hero-grid">
+<BaseLayout title="Official Marketplace – Dating and Community Modules" description={description} path="/marketplace/" schema={schema}>
+  <header class="page-hero shell marketplace-hero">
+    <div class="marketplace-hero-grid">
       <div>
         <p class="eyebrow">Official pH7Builder Marketplace</p>
-        <h1>Give members more to do.</h1>
-        <p class="lede">
-          {communityEventsPreviewProduct
-            ? "Picture the first meetup you host on your site. Try reserving a place as a member, then see what it takes to run an event of your own."
-            : "Find official extensions for the way you run your site. See what each one does and check that it fits your installation."}
-        </p>
-        <div class="hero-actions">
-          {communityEventsPreviewProduct && (
-            <a class="button" href={`/marketplace/${communityEventsPreviewProduct.id}/`}>Explore Community Events Mini<ArrowIcon /></a>
-          )}
-          <a class="text-link" href={communityEventsPreviewProduct ? "#event-preview" : "#catalogue-title"}>{communityEventsPreviewProduct ? "Try a sample RSVP" : "Browse extensions"}<ArrowIcon /></a>
-        </div>
-        <p class="marketplace-promise">The pH7Builder core is free and MIT-licensed. Extensions are optional.</p>
+        <h1>Give members a reason to <span>come back.</span></h1>
       </div>
-      {communityEventsPreviewProduct && <CommunityEventsPreview />}
-    </div>
-  </section>
-
-  <section class="section surface" aria-labelledby="catalogue-title">
-    <div class="shell">
-      <div class="section-heading">
-        <div>
-          <h2 id="catalogue-title">Extensions</h2>
+      <div class="marketplace-hero-copy">
+        <p class="lede">Build experiences your members will want to be part of. Add focused extensions to your dating site or social community, on the pH7Builder installation you already own.</p>
+        <div class="hero-actions">
+          <a class="button" href="#catalogue-title">Discover extensions<ArrowIcon /></a>
+          <a class="text-link" href="/marketplace/recover/">Recover a purchase<ArrowIcon /></a>
         </div>
-        <p>
-          Check the supported pH7Builder version on each product page. Verified extensions include a tested package and installation instructions.
-        </p>
+      </div>
+    </div>
+    <div class="marketplace-benefits" aria-label="Marketplace benefits">
+      <span><strong>One-time purchase</strong> · Pay what you wish</span>
+      <span><strong>Native modules</strong> · Install through Module Manager</span>
+      <span><strong>Your site</strong> · Your member data</span>
+    </div>
+  </header>
+
+  <section class="section-tight surface catalogue" aria-labelledby="catalogue-title">
+    <div class="shell">
+      <div class="section-heading catalogue-heading">
+        <h2 id="catalogue-title">Find your next extension.</h2>
+        <p>See the difference each extension makes, try it here and check that it fits your installed pH7Builder version.</p>
       </div>
       <div class="marketplace-grid">
-        {activeProducts.map((product) => <MarketplaceProductCard product={product} />)}
+        {products.map((product) => <MarketplaceProductCard product={product} />)}
       </div>
     </div>
   </section>
 
-  <section class="section" aria-labelledby="purchase-path-title">
+  <section class="section-tight" aria-labelledby="purchase-path-title">
     <div class="shell purchase-path-grid">
-      <div class="purchase-path-heading">
-        <p class="eyebrow">From decision to working module</p>
-        <h2 id="purchase-path-title">A short path, with no sales call.</h2>
-        <p>
-          When a verified extension is available, the complete purchase and delivery flow
-          stays self-service. The product page shows the fit, limits and exact package first.
-        </p>
+      <div>
+        <h2 id="purchase-path-title">From purchase to your first member experience.</h2>
+        <p>Each verified module includes its own installation guide and documented removal steps.</p>
       </div>
       <ol class="purchase-path">
-        <li><span>01</span><div><strong>Evaluate the fit</strong><p>Check the outcome, limits, compatibility and installation impact.</p></div></li>
-        <li><span>02</span><div><strong>Choose a contribution</strong><p>Every amount receives the same product. The final USD amount is shown before PayPal.</p></div></li>
-        <li><span>03</span><div><strong>Pay securely</strong><p>PayPal processes the payment; the marketplace verifies it server-side.</p></div></li>
-        <li><span>04</span><div><strong>Download and install</strong><p>Receive an expiring package link, checksum and focused installation instructions.</p></div></li>
+        <li><strong>Choose the extension</strong><p>Check its supported pH7Builder and PHP versions and what the module lets members do.</p></li>
+        <li><strong>Choose your contribution</strong><p>Pay once through PayPal when checkout is available. Every contribution receives the same complete package.</p></li>
+        <li><strong>Install and put it to work</strong><p>Download the ZIP, follow its installation guide and use Module Manager on your site. Start with the module's first action.</p></li>
       </ol>
     </div>
   </section>
 
-  <section class="section" aria-labelledby="standards-title">
+  <section class="section-tight surface" aria-labelledby="standards-title">
     <div class="shell standards-grid">
       <div>
-        <p class="eyebrow">What every release must prove</p>
-        <h2 id="standards-title">Paid does not mean complicated.</h2>
+        <h2 id="standards-title">Built for your pH7Builder site.</h2>
+        <p>Every official extension must have a clear purpose, a compatible package and a simple way to get started. The core software remains free and MIT-licensed.</p>
       </div>
-      <ol class="standard-list">
-        <li><strong>Useful alone.</strong><span>One clear operator outcome, without forced bundles.</span></li>
-        <li><strong>Native fit.</strong><span>Uses pH7Builder modules and conventions instead of creating another plugin system.</span></li>
-        <li><strong>Reversible.</strong><span>Documented installation, uninstall behaviour and data impact.</span></li>
-        <li><strong>Verified.</strong><span>Deterministic package, checksum, tests and a declared compatibility range.</span></li>
-      </ol>
+      <div class="questions">
+        <details open><summary>Will an extension change my existing site?</summary><p>Extensions use pH7Builder's Module Manager. Read the individual product's installation and removal instructions and back up your site before installing.</p></details>
+        <details><summary>Do I need a subscription?</summary><p>Marketplace extensions use a one-time contribution model. Your purchased package runs on your existing pH7Builder installation.</p></details>
+        <details><summary>Can I use an extension with my current version?</summary><p>Each product lists its tested versions of pH7Builder and PHP. Use those requirements to choose the right package for your site.</p></details>
+      </div>
     </div>
   </section>
 
   <section class="section-tight marketplace-links">
     <div class="shell marketplace-link-grid">
       <a href="/marketplace/terms/"><strong>Licence terms</strong><span>What a purchase permits.</span></a>
-      <a href="/marketplace/refunds/"><strong>Refund policy</strong><span>Clear treatment of digital purchases.</span></a>
-      <a href="/marketplace/recover/"><strong>Recover a purchase</strong><span>Create a fresh, expiring download link.</span></a>
-      <a href="/marketplace/support/"><strong>Product support</strong><span>A bounded, practical support policy.</span></a>
+      <a href="/marketplace/refunds/"><strong>Refund policy</strong><span>Digital purchases.</span></a>
+      <a href="/marketplace/recover/"><strong>Recover a purchase</strong><span>Get a fresh download link.</span></a>
+      <a href="/marketplace/support/"><strong>Product support</strong><span>Installation and product questions.</span></a>
     </div>
   </section>
 </BaseLayout>
 
 <style>
-  .marketplace-hero { overflow: hidden; padding-block: clamp(2rem, 5vw, 4rem); }
+  .marketplace-hero { padding-block: clamp(1.7rem, 3.6vw, 3rem) 1.2rem; }
+  .marketplace-hero-grid, .standards-grid, .purchase-path-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+    align-items: end;
+    gap: clamp(1.5rem, 5vw, 4rem);
+  }
+  .marketplace-hero-grid { align-items: center; }
+  .marketplace-hero h1 { margin-bottom: 0; max-width: 19ch; font-size: clamp(2.5rem, 5vw, 4.1rem); }
+  .marketplace-hero h1 span { text-decoration: underline; text-decoration-color: var(--coral); text-underline-offset: .12em; text-decoration-thickness: .11em; }
+  .marketplace-hero-copy .lede { max-width: 34rem; margin-bottom: 1.1rem; font-size: clamp(1.03rem, 1.65vw, 1.25rem); }
+  .marketplace-benefits { display: flex; flex-wrap: wrap; gap: .7rem 1.2rem; padding-top: 1.1rem; margin-top: 1.8rem; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: .86rem; }
+  .marketplace-benefits strong { color: var(--ink); }
   #catalogue-title { scroll-margin-top: 6rem; }
-  .marketplace-hero-grid,
-  .standards-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.85fr);
-    align-items: center;
-    gap: clamp(2rem, 7vw, 6rem);
-  }
-
-  .standards-grid { grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.62fr); }
-
-  .marketplace-promise { margin: 1rem 0 0; color: var(--ink-soft); font-size: 0.9rem; }
-
-  .marketplace-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
-  .marketplace-grid > :only-child { grid-column: span 2; max-width: 48rem; }
-
-  .standards-grid { align-items: start; }
-  .purchase-path-grid {
-    display: grid;
-    grid-template-columns: minmax(16rem, 0.72fr) minmax(0, 1.28fr);
-    gap: clamp(2rem, 7vw, 6rem);
-    align-items: start;
-  }
-  .purchase-path-heading { position: sticky; top: 7rem; }
-  .purchase-path { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; counter-reset: none; }
-  .purchase-path li {
-    display: grid;
-    grid-template-columns: 3.5rem 1fr;
-    gap: 1rem;
-    padding: 1.3rem 0;
-    border-top: 1px solid var(--line);
-  }
+  .catalogue-heading { align-items: center; margin-bottom: 1.6rem; }
+  .catalogue-heading h2 { font-size: clamp(2rem, 4vw, 3rem); }
+  .marketplace-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.25rem, 3vw, 2rem); padding-bottom: .4rem; }
+  .marketplace-grid > :only-child { max-width: 42rem; }
+  .standards-grid, .purchase-path-grid { align-items: start; }
+  .standards-grid h2, .purchase-path-grid h2 { font-size: clamp(2rem, 4vw, 3rem); }
+  .standards-grid > div > p, .purchase-path-grid > div > p { color: var(--ink-soft); }
+  .purchase-path { display: grid; gap: 0; margin: 0; padding: 0 0 0 1.4rem; }
+  .purchase-path li { padding: 1rem 0; border-top: 1px solid var(--line); }
+  .purchase-path li::marker { font-weight: 800; color: var(--blue); }
   .purchase-path li:last-child { border-bottom: 1px solid var(--line); }
-  .purchase-path li > span { color: var(--coral); font-family: var(--mono); font-weight: 900; }
-  .purchase-path p { margin: 0.3rem 0 0; color: var(--ink-soft); }
-  .standard-list { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; counter-reset: standards; }
-  .standard-list li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0 1rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--line);
-    counter-increment: standards;
-  }
-  .standard-list li::before {
-    grid-row: span 2;
-    content: "0" counter(standards);
-    color: var(--blue);
-    font-family: var(--mono);
-    font-weight: 900;
-  }
-  .standard-list span { color: var(--ink-soft); }
-
+  .purchase-path p { margin: .25rem 0 0; color: var(--ink-soft); }
+  .questions details { padding: .9rem 0; border-top: 1px solid var(--line); }
+  .questions details:last-child { border-bottom: 1px solid var(--line); }
+  .questions summary { cursor: pointer; font-weight: 800; }
+  .questions p { color: var(--ink-soft); margin: .5rem 0 0; }
   .marketplace-links { border-block: 1px solid var(--line); background: var(--ink); color: white; }
   .marketplace-link-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
-  .marketplace-link-grid a { display: grid; gap: 0.3rem; padding: 1.5rem; border-right: 1px solid #4a5169; text-decoration: none; }
+  .marketplace-link-grid a { display: grid; gap: .3rem; padding: 1.5rem; border-right: 1px solid #4a5169; text-decoration: none; }
   .marketplace-link-grid a:first-child { border-left: 1px solid #4a5169; }
   .marketplace-link-grid span { color: #c4c8d6; }
-
   @media (max-width: 780px) {
-    .marketplace-hero-grid,
-    .standards-grid,
-    .marketplace-grid,
-    .marketplace-link-grid,
-    .purchase-path-grid { grid-template-columns: 1fr; }
-    .purchase-path-heading { position: static; }
-    .marketplace-grid > :only-child { grid-column: auto; }
-    .marketplace-link-grid a,
-    .marketplace-link-grid a:first-child { border: 0; border-bottom: 1px solid #4a5169; }
+    .marketplace-hero-grid, .standards-grid, .marketplace-grid, .marketplace-link-grid, .purchase-path-grid { grid-template-columns: 1fr; }
+    .marketplace-hero-grid { align-items: center; }
+  .marketplace-hero h1 { max-width: none; }
+    .marketplace-link-grid a, .marketplace-link-grid a:first-child { border: 0; border-bottom: 1px solid #4a5169; }
   }
 </style>

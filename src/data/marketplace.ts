@@ -18,3 +18,13 @@ export const communityEventsPreviewProduct = eventsProduct?.verification.status 
   : undefined;
 
 export type MarketplaceProduct = MarketplaceProductManifest;
+
+export const coreCompatibilityLabel = (product: MarketplaceProduct): string => {
+  const { min, maxExclusive } = product.compatibility.pH7Builder;
+  const [major, minor, patch] = min.split(".");
+  if (maxExclusive === `${major}.${minor}.${Number(patch) + 1}`) return min;
+  const [maxMajor, maxMinor, maxPatch] = maxExclusive.split(".");
+  return Number(maxPatch) > 0
+    ? `${min}–${maxMajor}.${maxMinor}.${Number(maxPatch) - 1}`
+    : `${min} or later, before ${maxExclusive}`;
+};

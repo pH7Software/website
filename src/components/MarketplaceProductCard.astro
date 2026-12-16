@@ -1,4 +1,8 @@
 ---
+import ArrowIcon from "./ArrowIcon.astro";
+import CommunityEventsPreview from "./CommunityEventsPreview.astro";
+import CommunityPollsPreview from "./CommunityPollsPreview.astro";
+import { coreCompatibilityLabel } from "../data/marketplace";
 import type { MarketplaceProduct } from "../data/marketplace";
 import { formatUsd, marketplaceAvailability } from "../lib/marketplace.mjs";
 
@@ -9,100 +13,75 @@ type Props = {
 const { product } = Astro.props;
 const isVerified = product.verification.status === "verified";
 const availability = marketplaceAvailability(product);
+const path = `/marketplace/${product.id}/`;
 ---
 
-<article class="marketplace-card">
+<article class:list={["marketplace-card", { candidate: !isVerified }]}>
   <div class="marketplace-card-topline">
     <span>{product.category}</span>
-    <span class:list={["release-state", { verified: isVerified }]}>
-      {availability.label}
-    </span>
+    <span class:list={["release-state", { verified: isVerified }]}>{availability.label}</span>
   </div>
-  <div>
-    <h2>{product.name}</h2>
+  <div class="marketplace-card-intro">
+    <h3><a href={path}>{product.name}</a></h3>
     <p>{product.summary}</p>
   </div>
+  <div class="marketplace-card-details">
+    <p><strong>{isVerified ? "Tested with" : "Candidate tested with"} pH7Builder {coreCompatibilityLabel(product)}</strong></p>
+    <p>PHP {product.compatibility.php === ">=8.3 <8.6" ? "8.3–8.5" : product.compatibility.php}</p>
+  </div>
+  <div class="marketplace-card-footer">
+    {isVerified ? (
+      <p><span>Pay what you wish</span><strong>{formatUsd(product.pricing.minimum)} USD minimum</strong></p>
+    ) : (
+      <p><strong>Release preview</strong><span>Purchases will open after release approval.</span></p>
+    )}
+    <a class:list={["button button-small", { "button-secondary": !isVerified }]} href={path}>
+      {isVerified ? `Explore ${product.name}` : `Preview ${product.name}`}<ArrowIcon />
+    </a>
+  </div>
+  {product.id === "community-events-mini" && <CommunityEventsPreview compact />}
+  {product.id === "community-polls" && <CommunityPollsPreview />}
   <ul class="plain-list compact-list">
     {product.outcomes.slice(0, 3).map((outcome) => <li>{outcome}</li>)}
   </ul>
-  <p class="availability-note">{availability.message}</p>
-  <div class="marketplace-card-footer">
-    <p>
-      <span>{isVerified ? "Pay what you wish" : "Planned contribution"}</span>
-      <strong>{formatUsd(product.pricing.minimum)} minimum</strong>
-    </p>
-    <a class="button button-small" href={`/marketplace/${product.id}/`}>View product</a>
-  </div>
 </article>
 
 <style>
   .marketplace-card {
-    display: grid;
-    min-height: 100%;
-    gap: 1.5rem;
-    padding: clamp(1.4rem, 3vw, 2rem);
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 1.05rem;
+    padding: clamp(1.15rem, 2.6vw, 1.9rem);
     border: 2px solid var(--ink);
     border-radius: var(--radius);
     background: var(--paper-strong);
-    box-shadow: var(--shadow);
+    box-shadow: 5px 5px 0 var(--ink);
   }
-
-  .marketplace-card-topline,
-  .marketplace-card-footer {
+  .marketplace-card.candidate { box-shadow: 5px 5px 0 var(--blue); }
+  .marketplace-card-topline, .marketplace-card-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: .75rem;
+    flex-wrap: wrap;
   }
-
-  .marketplace-card-topline {
-    font-family: var(--mono);
-    font-size: 0.76rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .release-state {
-    padding: 0.3rem 0.55rem;
-    border: 1px solid var(--ink);
-    border-radius: 999px;
-    background: var(--yellow);
-    letter-spacing: 0;
-    text-transform: none;
-  }
-
+  .marketplace-card-topline > span:first-child { font-family: var(--mono); font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+  .release-state { padding: .25rem .6rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--blue-soft); font-weight: 700; font-size: .78rem; }
   .release-state.verified { background: var(--lime); }
-
-  h2 {
-    margin-bottom: 0.8rem;
-    font-size: clamp(2rem, 4vw, 3.35rem);
-  }
-
-  .marketplace-card p { color: var(--ink-soft); }
-  .marketplace-card .availability-note {
-    margin: 0;
-    padding: 0.75rem 0.9rem;
-    border-left: 0.3rem solid var(--blue);
-    background: var(--blue-soft);
-    font-size: 0.88rem;
-  }
-
-  .marketplace-card-footer {
-    align-self: end;
-    padding-top: 1rem;
-    border-top: 1px solid var(--line);
-  }
-
-  .marketplace-card-footer p {
-    display: grid;
-    margin-bottom: 0;
-    color: var(--ink);
-    font-size: 0.82rem;
-  }
-
+  .marketplace-card-intro { min-height: 6.2rem; }
+  .marketplace-card h3 { margin-bottom: .5rem; font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.12; }
+  .marketplace-card h3 a { color: inherit; text-decoration-color: var(--coral); text-underline-offset: .15em; }
+  .marketplace-card-intro p, .marketplace-card-details p { margin: 0; color: var(--ink-soft); }
+  .marketplace-card ul { margin: .15rem 0 0; }
+  .marketplace-card-details { padding-top: .8rem; border-top: 1px solid var(--line); font-size: .88rem; }
+  .marketplace-card-details strong { color: var(--ink); }
+  .marketplace-card-footer { align-items: end; padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
+  .marketplace-card-footer p { display: grid; flex: 1 1 9rem; margin: 0; font-size: .83rem; }
+  .marketplace-card-footer p span { color: var(--ink-soft); }
+  .marketplace-card-footer .button { font-size: .82rem; }
   @media (max-width: 620px) {
-    .marketplace-card-footer { align-items: stretch; flex-direction: column; }
+    .marketplace-card-intro { min-height: 0; }
     .marketplace-card-footer .button { width: 100%; }
   }
 </style>

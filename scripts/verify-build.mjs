@@ -1,6 +1,7 @@
 import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { productManifests } from "../marketplace/catalog/index.mjs";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const productionOrigin = "https://ph7builder.com";
@@ -237,6 +238,27 @@ if (await exists(path.join(dist, "sitemap.xml"))) {
   for (const value of sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value[1]) || Number.isNaN(Date.parse(`${value[1]}T00:00:00Z`))) {
       failures.add(`Sitemap contains an invalid lastmod date: ${value[1]}`);
+    }
+  }
+}
+
+const marketplaceIndex = path.join(dist, "marketplace/index.html");
+const marketplaceMarkdown = path.join(dist, "marketplace/index.md");
+if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
+  const catalogue = await readFile(marketplaceIndex, "utf8");
+  const guide = await readFile(marketplaceMarkdown, "utf8");
+  for (const product of productManifests.filter((item) => item.verification.status !== "retired")) {
+    const route = `/marketplace/${product.id}/`;
+    const productPage = path.join(dist, route.slice(1), "index.html");
+    if (!catalogue.includes(route) || !guide.includes(product.name) || !guide.includes(route)) {
+      failures.add(`Marketplace catalogue or agent guide omits ${product.id}`);
+    }
+    if (await exists(productPage)) {
+      const html = await readFile(productPage, "utf8");
+      const eligible = product.verification.status === "verified" && product.purchasable;
+      if (html.includes('data-marketplace-checkout="eligible"') !== eligible) {
+        failures.add(`Marketplace product page checkout does not match release state: ${product.id}`);
+      }
     }
   }
 }
