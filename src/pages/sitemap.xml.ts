@@ -14,7 +14,7 @@ const staticRoutes = [
   { path: "/changelog/", updatedAt: new Date("2026-11-23T00:00:00Z") },
   { path: "/doc/", updatedAt: new Date("2026-12-16T00:00:00Z") },
   { path: "/get-started/", updatedAt: new Date("2026-11-23T00:00:00Z") },
-  { path: "/marketplace/", updatedAt: new Date("2026-11-23T00:00:00Z") },
+  { path: "/marketplace/", updatedAt: new Date(Math.max(...marketplaceProducts.map((product) => Date.parse(product.updatedAt)), Date.parse("2026-12-17"))) },
   { path: "/marketplace/refunds/", updatedAt: new Date("2026-11-23T00:00:00Z") },
   { path: "/marketplace/support/", updatedAt: new Date("2026-11-23T00:00:00Z") },
   { path: "/privacy/", updatedAt: new Date("2026-11-21T00:00:00Z") },

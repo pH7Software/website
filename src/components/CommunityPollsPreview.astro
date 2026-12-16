@@ -1,0 +1,60 @@
+<section id="poll-preview" class="poll-demo" data-poll-preview aria-labelledby="poll-preview-title" tabindex="-1">
+  <div class="sample-header">
+    <strong>Community poll</strong>
+    <span>Member view</span>
+  </div>
+  <form data-poll-form>
+    <fieldset disabled>
+      <legend id="poll-preview-title">What should we do next?</legend>
+      <label><input type="radio" name="sample-choice" value="A coffee meet-up" required /> <span>A coffee meet-up</span></label>
+      <label><input type="radio" name="sample-choice" value="A weekend walk" required /> <span>A weekend walk</span></label>
+      <label><input type="radio" name="sample-choice" value="An online chat" required /> <span>An online chat</span></label>
+      <button class="button button-small" type="submit" hidden>Save vote</button>
+    </fieldset>
+  </form>
+  <p class="sample-note" role="status" data-poll-status></p>
+  <p class="sample-note">Interactive sample. Votes stay on this page.</p>
+</section>
+
+<script>
+  const preview = document.querySelector("[data-poll-preview]");
+  const form = preview?.querySelector<HTMLFormElement>("[data-poll-form]");
+  const status = preview?.querySelector("[data-poll-status]");
+  const fieldset = form?.querySelector("fieldset");
+  const button = form?.querySelector("button");
+  if (form && status && fieldset && button) {
+    fieldset.disabled = false;
+    button.hidden = false;
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const choice = new FormData(form).get("sample-choice");
+      if (typeof choice === "string") {
+        status.textContent = `Your vote is saved for ${choice.toLowerCase()}. You can change it until voting closes.`;
+      }
+    });
+  }
+</script>
+
+<style>
+  .poll-demo {
+    min-width: 0;
+    display: grid;
+    gap: .7rem;
+    padding: clamp(1rem, 2vw, 1.6rem);
+    border: 1px solid var(--line-dark);
+    border-radius: .85rem;
+    background: var(--blue-soft);
+    scroll-margin-top: 6rem;
+  }
+  .sample-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem; font-size: .82rem; }
+  .sample-header span, .sample-note { color: var(--ink-soft); }
+  fieldset { display: grid; gap: .55rem; margin: 0; padding: 0; border: 0; }
+  legend { margin-bottom: .65rem; padding: 0; font-weight: 800; font-size: clamp(1.05rem, 2.1vw, 1.3rem); }
+  label { display: flex; align-items: center; gap: .65rem; padding: .65rem .75rem; background: var(--paper-strong); border: 1px solid var(--line-dark); border-radius: .4rem; cursor: pointer; }
+  label:has(input:checked) { background: var(--lime); border-color: var(--ink); }
+  input { flex-shrink: 0; accent-color: var(--blue); }
+  button { width: fit-content; margin-top: .25rem; }
+  [hidden] { display: none; }
+  .sample-note { margin: 0; font-size: .81rem; }
+  .sample-note:empty { display: none; }
+</style>

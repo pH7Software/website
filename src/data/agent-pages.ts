@@ -1,4 +1,6 @@
 import { site } from "./site";
+import { coreCompatibilityLabel, marketplaceProducts } from "./marketplace";
+import { formatUsd } from "../lib/marketplace.mjs";
 
 export type AgentPage = {
   path: string;
@@ -118,14 +120,21 @@ The v20 release ZIP includes locked production dependencies, a SHA-256 checksum,
   {
     path: "/marketplace/",
     title: "Official pH7Builder marketplace",
-    description: "Official premium pH7Builder extensions with transparent pay-what-you-wish pricing and verified compatibility.",
-    body: `The marketplace contains first-party pH7Builder products only. It does not accept public submissions, third-party sellers, reviews or recurring subscriptions.
+    description: "Official pH7Builder modules for dating sites and social communities, current compatibility and release status.",
+    body: `Official Marketplace extensions add focused operator and member workflows to an existing pH7Builder installation. The core remains free and MIT-licensed. The extensions use the existing Module Manager.
 
-Products use version-controlled manifests for identity, compatibility, pricing, licence, package checksum and verification state. A product is not purchasable until its release package and fulfilment path are verified.
+${marketplaceProducts.filter((product) => product.verification.status !== "retired").map((product) => `## ${product.name}
 
-The free MIT-licensed pH7Builder core remains complete. Existing functionality, essential security fixes and required accessibility fixes are not moved into paid products.
+- Status: ${product.verification.status === "verified" ? "Verified package. Check the product page for live checkout availability." : "Release preview. Purchases are closed."}
+- What it does: ${product.summary}
+- Tested core version: pH7Builder ${coreCompatibilityLabel(product)}
+- PHP requirements: ${product.compatibility.php}
+${product.verification.status === "verified" ? `- Minimum contribution: ${formatUsd(product.pricing.minimum)} USD, pay what you wish. One-time payment.\n` : ""}- [Product details, compatibility and installation](${site.origin}/marketplace/${product.id}/)
 
-Checkout is currently disabled while PayPal sandbox fulfilment and the commercial activation terms receive final owner approval. No live payment can be started from the public site.`,
+${product.outcomes.map((outcome) => `- ${outcome}`).join("\n")}
+`).join("\n")}
+
+For verified products with checkout available, choose a USD contribution, pay through PayPal, then download the verified package and follow the installation guide. Each extension has its own compatibility requirements and removal instructions. Existing core functionality and essential security fixes remain free.`,
   },
   {
     path: "/marketplace/support/",

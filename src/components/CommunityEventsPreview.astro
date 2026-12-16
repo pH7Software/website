@@ -1,6 +1,12 @@
-<section id="event-preview" class="event-card" data-event-preview aria-labelledby="sample-event-title" tabindex="-1">
+---
+type Props = { compact?: boolean };
+const { compact = false } = Astro.props;
+const Heading = compact ? "h4" : "h2";
+---
+
+<section id="event-preview" class:list={["event-card", { compact }]} data-event-preview aria-labelledby="sample-event-title" tabindex="-1">
   <p class="eyebrow">Try the member experience</p>
-  <h2 id="sample-event-title">Saturday coffee meetup</h2>
+  <Heading id="sample-event-title">Saturday coffee meetup</Heading>
   <p>Meet a few members over coffee at a neighbourhood café.</p>
   <div class="event-capacity">
     <span data-event-count>2 of 3 attending</span>
@@ -46,7 +52,11 @@
     box-shadow: 6px 6px 0 var(--coral);
     scroll-margin-top: 6rem;
   }
-  .event-card h2 { margin-bottom: 0.6rem; font-size: clamp(1.8rem, 3vw, 2.75rem); }
+  .event-card h2, .event-card h4 { margin-bottom: 0.6rem; font-size: clamp(1.8rem, 3vw, 2.75rem); }
+  .event-card.compact { padding: clamp(1rem, 2vw, 1.6rem); border: 1px solid var(--line-dark); border-radius: .85rem; box-shadow: none; background: var(--paper); }
+  .event-card.compact h4 { font-family: inherit; font-size: clamp(1.1rem, 2.1vw, 1.3rem); line-height: 1.25; }
+  .event-card.compact p { font-size: .88rem; }
+  .event-card.compact .eyebrow { margin-bottom: .65rem; }
   .event-capacity { display: grid; gap: 0.35rem; margin-bottom: 1.15rem; font-weight: 800; }
   .event-capacity progress { width: 100%; accent-color: var(--blue); }
   .event-card [hidden] { display: none; }
