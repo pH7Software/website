@@ -55,6 +55,8 @@ jobs:
           node-version: 24
       - name: Check whether a marketplace update is ready for production
         id: plan
+        env:
+          MARKETPLACE_AUTO_RELEASE_ENABLED: ${{ vars.MARKETPLACE_AUTO_RELEASE_ENABLED }}
         run: node scripts/marketplace-release-plan.mjs >> "$GITHUB_OUTPUT"
       - name: Require configured automatic marketplace publishing
         if: steps.plan.outputs.required == 'true' && vars.MARKETPLACE_AUTO_RELEASE_ENABLED != 'true'
