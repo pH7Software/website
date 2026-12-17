@@ -32,6 +32,29 @@ jobs:
             exit 1
           fi
 
+  release-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Check every verified package version and checksum against production
+        env:
+          AUTO_RELEASE_ENABLED: ${{ vars.MARKETPLACE_AUTO_RELEASE_ENABLED }}
+        run: |
+          if node scripts/marketplace-release-plan.mjs --verify-deployed; then
+            exit 0
+          fi
+          if [[ "$AUTO_RELEASE_ENABLED" == 'true' ]]; then
+            echo '::error::Production release catalogue is out of sync.'
+            exit 1
+          fi
+          echo '::warning::Production release catalogue could not be verified. Configure and verify the marketplace-production environment before enabling automatic releases.'
+
   verify:
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 4 * * 1'
     runs-on: ubuntu-latest
