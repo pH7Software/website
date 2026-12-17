@@ -159,7 +159,7 @@ jobs:
       - name: Verify the deployed release before publishing the storefront
         run: |
           for attempt in 1 2 3 4 5; do
-            if [[ "$(node scripts/marketplace-release-plan.mjs)" == 'required=false' ]]; then
+            if node scripts/marketplace-release-plan.mjs --verify-deployed; then
               exit 0
             fi
             if [ "${attempt}" != 5 ]; then sleep 3; fi
