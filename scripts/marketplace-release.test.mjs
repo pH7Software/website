@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { releaseNeeded } from "./marketplace-release-plan.mjs";
+import { releaseNeeded, verifyDeployedReleases } from "./marketplace-release-plan.mjs";
 import { syncPackage } from "./sync-marketplace-packages.mjs";
 import { verifyReleaseTransition } from "./verify-marketplace-transition.mjs";
+import { validateProductManifest } from "../src/lib/marketplace.mjs";
 
 const product = JSON.parse(await readFile(new URL("../marketplace/catalog/community-events-mini.json", import.meta.url), "utf8"));
 const bytes = Buffer.from("a verified release");
@@ -12,6 +13,7 @@ const archive = { ...product.package, sha256: createHash("sha256").update(bytes)
 const next = {
   ...product,
   version: "1.0.1",
+  changelog: [{ version: "1.0.1", date: product.updatedAt, items: ["Test release."] }, ...product.changelog],
   package: { ...archive, filename: `${product.id}-1.0.1.zip`, artifactKey: `${product.id}/1.0.1/${product.id}-1.0.1.zip` },
   releaseSource: { commit: "a".repeat(40), runId: 1, runAttempt: 1 },
   previousPackages: [{ version: product.version, package: product.package }],
@@ -48,9 +50,34 @@ test("missing purchased packages and corrupt new archives fail before publicatio
 });
 
 test("the storefront waits for the exact release on the payment Worker", () => {
-  const deployed = [{ id: next.id, version: next.version, sha256: next.package.sha256 }];
+  const deployed = [{ id: next.id, version: next.version, sha256: next.package.sha256, purchasable: next.purchasable, minimum: next.pricing.minimum, currency: next.pricing.currency }];
   assert.equal(releaseNeeded([next], deployed), false);
   assert.equal(releaseNeeded([next], []), true);
   assert.equal(releaseNeeded([next], [{ ...deployed[0], sha256: product.package.sha256 }]), true);
   assert.throws(() => releaseNeeded([next], {}), /Invalid Worker release status/);
+});
+
+
+test("production verification includes legacy verified packages and excludes candidates", () => {
+  const deployed = { id: product.id, version: product.version, sha256: product.package.sha256, purchasable: product.purchasable, minimum: product.pricing.minimum, currency: product.pricing.currency };
+  const candidate = { ...next, id: "candidate", verification: { status: "candidate" } };
+  verifyDeployedReleases([product, candidate], [deployed]);
+  assert.throws(() => verifyDeployedReleases([product, candidate], []), /does not match/);
+  assert.throws(() => verifyDeployedReleases([product], [{ ...deployed, sha256: next.package.sha256 }]), /does not match/);
+  assert.throws(() => verifyDeployedReleases([product, candidate], [deployed, { ...deployed, id: candidate.id }]), /does not match/);
+  assert.throws(() => verifyDeployedReleases([product], [deployed, deployed]), /does not match/);
+  assert.throws(() => verifyDeployedReleases([product], [{ ...deployed, purchasable: false }]), /does not match/);
+  assert.throws(() => verifyDeployedReleases([product], [{ ...deployed, minimum: 19 }]), /does not match/);
+  assert.throws(() => verifyDeployedReleases([product], null), /Invalid Worker release status/);
+});
+
+
+test("retirement retains the exact package and release evidence for existing buyers", () => {
+  const retired = { ...next, verification: { ...next.verification, status: "retired" }, purchasable: false };
+  validateProductManifest(retired);
+  verifyReleaseTransition([next], [retired]);
+  assert.throws(() => validateProductManifest({ ...retired, purchasable: true }), /cannot be purchasable/);
+  assert.throws(() => verifyReleaseTransition([retired], []), /keep purchased release metadata/);
+  assert.throws(() => verifyReleaseTransition([retired], [{ ...retired, package: { ...retired.package, sha256: "b".repeat(64) } }]), /immutable/);
+  assert.throws(() => verifyReleaseTransition([retired], [{ ...retired, verification: { status: "candidate" } }]), /cannot return to candidate/);
 });

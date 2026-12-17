@@ -109,7 +109,7 @@ const readVerifiedProduct = (catalog, productId, productVersion) => {
 // authenticated. New checkouts always use the current purchasable manifest.
 const readPurchasedRelease = (catalog, productId, productVersion) => {
   const product = catalog.get(productId);
-  if (product?.version === productVersion && product.verification.status === "verified") return product;
+  if (product?.version === productVersion && ["verified", "retired"].includes(product.verification.status)) return product;
   const previous = product?.previousPackages?.find((release) => release.version === productVersion);
   if (previous) return previous;
   throw new HttpError(404, "Package is unavailable.");
@@ -482,7 +482,9 @@ export const createMarketplaceWorker = ({
       if (request.method === "GET" && url.pathname === "/v1/releases") {
         const releases = [...catalog.values()]
           .filter((product) => product.verification.status === "verified")
-          .map(({ id, version, package: archive }) => ({ id, version, sha256: archive.sha256 }));
+          .map(({ id, version, package: archive, purchasable, pricing }) => ({
+            id, version, sha256: archive.sha256, purchasable, minimum: pricing.minimum, currency: pricing.currency,
+          }));
         return json(request, env, { releases });
       }
       if (request.method === "POST" && url.pathname === "/v1/orders") {

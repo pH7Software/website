@@ -90,8 +90,8 @@ const createKvClient = () => {
 };
 
 const main = async () => {
-  const products = validateProductCatalog(productManifests).filter((product) => product.verification.status === "verified");
-  if (!products.some((product) => product.releaseSource)) return;
+  const products = validateProductCatalog(productManifests).filter((product) => product.verification.status !== "candidate");
+  if (!products.length) return;
   const kv = createKvClient();
   for (const product of products) {
     for (const release of product.previousPackages ?? []) {

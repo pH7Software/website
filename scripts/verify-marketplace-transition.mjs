@@ -21,7 +21,7 @@ export const verifyReleaseTransition = (before, after) => {
     }
   }
   for (const old of before) {
-    if (old.verification.status !== "verified" && !(old.previousPackages?.length)) continue;
+    if (old.verification.status === "candidate" && !(old.previousPackages?.length)) continue;
     const current = newProducts.get(old.id);
     assert(current, `${old.id}: keep purchased release metadata in the catalogue.`);
     const history = current.previousPackages ?? [];
@@ -29,7 +29,8 @@ export const verifyReleaseTransition = (before, after) => {
       && item.package?.artifactKey === release.package.artifactKey
       && item.package?.sha256 === release.package.sha256 && item.package?.sizeBytes === release.package.sizeBytes);
     assert((old.previousPackages ?? []).every(retained), `${old.id}: previously purchased packages must be preserved.`);
-    if (old.verification.status !== "verified") continue;
+    if (old.verification.status === "candidate") continue;
+    assert(current.verification.status !== "candidate", `${old.id}: published packages cannot return to candidate status.`);
     if (current.version === old.version) {
       assert.deepEqual(current.package, old.package, `${old.id}: a published version is immutable.`);
       if (old.releaseSource) assert.deepEqual(current.releaseSource, old.releaseSource, `${old.id}: published release provenance is immutable.`);

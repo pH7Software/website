@@ -581,10 +581,10 @@ test("completed capture grants an expiring link to the manifest package only", a
   assert.equal(expired.status, 404);
 });
 
-test("release status reports only public version and checksum metadata", async () => {
+test("release status reports only public version, checksum and purchase metadata", async () => {
   const response = await newWorker(paypal()).fetch(request("/v1/releases"), environment());
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { releases: [{ id: product.id, version: product.version, sha256: product.package.sha256 }] });
+  assert.deepEqual(await response.json(), { releases: [{ id: product.id, version: product.version, sha256: product.package.sha256, purchasable: true, minimum: product.pricing.minimum, currency: "USD" }] });
 });
 
 test("a release update preserves existing checkout, download and purchase recovery", async () => {
@@ -630,6 +630,33 @@ test("a release update preserves existing checkout, download and purchase recove
   const recovered = await worker.fetch(new Request((await recovery.json()).downloadUrl), env);
   assert.equal(recovered.status, 200);
   assert.equal(await recovered.text(), "package");
+  assert.equal(client.state.captureCalls, 1);
+});
+
+test("retired products reject new orders but preserve paid download and recovery", async () => {
+  const client = paypal();
+  const env = environment();
+  const original = newWorker(client);
+  await createOrder(original, env);
+  const capture = await original.fetch(request("/v1/orders/ORDER123456789/capture", {
+    method: "POST",
+    headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
+  }), env);
+  assert.equal(capture.status, 200);
+  const { downloadUrl } = await capture.json();
+  const retired = { ...product, verification: { ...product.verification, status: "retired" }, purchasable: false };
+  const worker = newWorker(client, { catalog: new Map([[retired.id, retired]]) });
+  assert.equal((await createOrder(worker, env, "idempotency-retired-1234")).status, 404);
+  assert.equal((await worker.fetch(new Request(downloadUrl), env)).status, 200);
+  const recovery = await worker.fetch(request("/v1/recover", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ orderId: "ORDER123456789", email: "buyer@example.com" }),
+  }), env);
+  assert.equal(recovery.status, 200);
+  const recovered = await worker.fetch(new Request((await recovery.json()).downloadUrl), env);
+  assert.equal(recovered.status, 200);
+  assert.equal(recovered.headers.get("X-Package-SHA256"), product.package.sha256);
   assert.equal(client.state.captureCalls, 1);
 });
 

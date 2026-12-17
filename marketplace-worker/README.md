@@ -141,7 +141,7 @@ the Worker settings with `PURCHASES_ENABLED=false` if delivery fails.
    `sourceCommit`, GitHub workflow run ID and run attempt, as `commit`, `runId`
    and `runAttempt` respectively. Add the previous verified version and its
    unchanged `package` object to `previousPackages`.
-3. Configure the existing `marketplace-production` deployment environment
+3. Configure the `marketplace-production` deployment environment
    once, restricting deployments to `main`. Its private artefact token must
    have Actions read access only to `pH7Software/marketplace-products`. The
    dedicated production Cloudflare token needs access to the existing Worker
@@ -153,7 +153,8 @@ the Worker settings with `PURCHASES_ENABLED=false` if delivery fails.
    The deployment verifies existing package bytes, uploads missing versions
    only from the successful private run, checks the uploaded checksum and
    captures the existing checkout state before deploying. The Pages listing
-   publishes only after the Worker reports the reviewed version and checksum.
+   publishes only after the Worker reports the reviewed version, checksum,
+   purchase status and minimum price for every verified extension.
 
 A missing credential, stale source run, unavailable storage or checksum mismatch
 blocks publication. Retry the failed Pages workflow after fixing the cause.
