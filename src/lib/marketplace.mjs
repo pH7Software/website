@@ -102,17 +102,18 @@ export const validateProductManifest = (product) => {
   assert(allowedVerificationStatuses.has(product.verification?.status), `${product.id}: verification status is invalid.`);
   assert(typeof product.purchasable === "boolean", `${product.id}: purchasable flag must be boolean.`);
 
-  if (product.verification.status === "verified") {
+  if (product.verification.status !== "candidate") {
     assert(datePattern.test(product.verification.verifiedAt), `${product.id}: verification date is invalid.`);
     assert(Array.isArray(product.verification.checks) && product.verification.checks.length >= 3, `${product.id}: verification evidence is incomplete.`);
     validateVerifiedPackage(product.id, product.package);
-  } else {
+  }
+  if (product.verification.status !== "verified") {
     assert(product.purchasable === false, `${product.id}: unverified products cannot be purchasable.`);
   }
 
   if (product.releaseSource !== undefined) {
     const source = product.releaseSource;
-    assert(product.verification.status === "verified" && /^[a-f0-9]{40}$/.test(source?.commit)
+    assert(product.verification.status !== "candidate" && /^[a-f0-9]{40}$/.test(source?.commit)
       && isPositiveInteger(source.runId) && isPositiveInteger(source.runAttempt), `${product.id}: release source is invalid.`);
   }
 

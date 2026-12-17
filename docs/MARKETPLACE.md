@@ -55,11 +55,9 @@ an exact semantic version, non-placeholder SHA-256 checksum, package size and
 at least three recorded checks. `retired` is excluded from catalogue routes.
 The validator rejects a purchasable product unless it is verified.
 
-Community Events Mini is the first candidate because events are additive and do
-not duplicate the free profile fields, moderation, SEO, email or analytics
-features already present in pH7Builder. It remains unavailable until browser
-installation, member/admin flows, concurrent capacity and full PayPal sandbox
-fulfilment have release evidence.
+Community Events Mini is the first verified product. Community Polls is a
+release preview until its exact package passes the production release gate.
+The catalogue manifests provide the reviewed compatibility and release evidence.
 
 ## Adding an official product
 
@@ -160,8 +158,17 @@ and delivery independently for each request.
 
 The daily storefront job checks the public catalogue and recovery page and
 expects the Worker to report enabled production checkout. It makes read-only
-requests. A passing run confirms storefront availability. Run the sandbox
-purchase lifecycle separately to verify payment and delivery.
+requests. A passing run confirms storefront availability. A separate daily release-sync
+job compares every verified product version, checksum, purchase status and
+minimum price with the deployed Worker, including packages published before
+automated releases. Until the
+production release environment is configured, unavailable release status or
+drift generates a workflow warning. Once automatic releases are enabled it
+fails the maintenance run. A production deployment must always pass the exact
+catalogue comparison. A retired extension remains in the reviewed catalogue with
+its immutable package and release evidence so existing buyers can still recover
+their purchases. Run the sandbox purchase lifecycle separately to verify
+payment and delivery.
 
 Normal pull requests run deterministic catalogue, Worker, safety and site
 checks. The scheduled workflow repeats those checks weekly to catch dependency,
