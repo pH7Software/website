@@ -29,20 +29,26 @@ const topics = [
     links: [
       { label: "Production launch checklist", href: guide("LAUNCH_CHECKLIST") },
       { label: "Payment integration guidance", href: guide("PAYMENT_INTEGRATIONS") },
+      { label: "Configure email delivery", href: `${guide("QUICK_START")}#8-configure-mail-delivery` },
+      { label: "Configure scheduled tasks (cron)", href: `${guide("QUICK_START")}#7-configure-cron` },
     ],
   },
   {
-    title: "Install an extension",
-    description: "Check pH7Builder and PHP compatibility, then follow the extension’s Module Manager and uninstall instructions.",
+    title: "Install extensions and languages",
+    description: "Check compatibility before installing optional modules or adding a language pack.",
     links: [
       { label: "Browse extension guides", href: "/marketplace/" },
       { label: "Marketplace support", href: "/marketplace/support/" },
+      { label: "Language packs and translation guide", href: "https://github.com/pH7Software/pH7-Internationalization" },
     ],
   },
   {
-    title: "Customise with an AI coding agent",
-    description: "Turn your idea into a project brief and give your agent the conventions for the release you’re using.",
+    title: "Develop and customise",
+    description: "Follow the project’s coding conventions, build modules and prepare a brief for your AI coding agent.",
     links: [
+      { label: "Coding conventions", href: `${releaseSourceUrl}/AGENTS.md#coding-conventions` },
+      { label: "Developer setup and contribution guide", href: `${releaseSourceUrl}/CONTRIBUTING.md` },
+      { label: "Build a custom module", href: `${releaseSourceUrl}/.agents/skills/ph7builder-module-development/SKILL.md` },
       { label: "Create a project blueprint", href: "/build/" },
       { label: "Read the core agent instructions", href: `${releaseSourceUrl}/AGENTS.md` },
     ],
@@ -52,7 +58,7 @@ const topics = [
 
 <BaseLayout
   title="Documentation"
-  description="Find the official pH7Builder guides for installing, upgrading, moving member data, adding extensions and customising your site."
+  description="Find the official pH7Builder guides for installing, upgrading, moving member data, adding extensions and languages, and developing and customising your site."
   path="/doc/"
 >
   <header class="page-hero shell documentation-hero">

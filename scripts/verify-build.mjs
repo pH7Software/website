@@ -36,6 +36,10 @@ const requiredFiles = [
   "get-started/index.html",
   "get-started/index.md",
   "doc/index.html",
+  "doc/en/code-convention/index.html",
+  "doc/en/create-your-module/index.html",
+  "doc/en/cron-list/index.html",
+  "doc/en/how-to-translate-to-another-language/index.html",
   "doc/en/requirements/index.html",
   "doc/en/nginx-configuration/index.html",
   "privacy/index.html",
@@ -277,6 +281,12 @@ if (currentRelease && await exists(path.join(dist, "doc/index.html"))) {
   for (const guide of ["QUICK_START.md", "UPGRADING.md", "DATA_MIGRATION.md", "LAUNCH_CHECKLIST.md", "PAYMENT_INTEGRATIONS.md"]) {
     if (!documentation.includes(`href="${releaseDocs}/${guide}"`)) {
       failures.add(`Documentation hub must link to the release version of ${guide}`);
+    }
+  }
+  const releaseSource = releaseDocs.slice(0, -"/docs".length);
+  for (const guide of ["AGENTS.md#coding-conventions", "CONTRIBUTING.md", ".agents/skills/ph7builder-module-development/SKILL.md"]) {
+    if (!documentation.includes(`href="${releaseSource}/${guide}"`)) {
+      failures.add(`Documentation hub must expose ${guide}`);
     }
   }
 }
