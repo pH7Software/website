@@ -88,6 +88,7 @@
     "checks": [
       "Exact candidate installed and removed through Module Manager on pH7Builder 20.0.2 with PHP 8.3, 8.4 and 8.5.",
       "Member voting, vote changes, closing and decision publication tested with synthetic accounts.",
+      "The exact candidate ZIP also passed installation, independent member voting, shared decisions and clean removal on pH7Builder 20.1.0, with PHP 8.3 and 8.5.1 and MySQL 8.4. The packaged installation guide lists 20.0.2.",
       "Real PayPal Sandbox approval, capture, exact ZIP delivery, recovery and refund verified."
     ]
   },

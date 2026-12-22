@@ -5,7 +5,7 @@ import CommunityPollsPreview from "../../components/CommunityPollsPreview.astro"
 import CommunityEventsPreview from "../../components/CommunityEventsPreview.astro";
 import MarketplaceCheckout from "../../components/MarketplaceCheckout.astro";
 import ProductShowcase from "../../components/ProductShowcase.astro";
-import { coreCompatibilityLabel, marketplaceProducts } from "../../data/marketplace";
+import { coreCompatibilityLabel, marketplaceProducts, phpCompatibilityLabel } from "../../data/marketplace";
 import { formatUsd, marketplaceAvailability } from "../../lib/marketplace.mjs";
 import { site } from "../../data/site";
 
@@ -24,6 +24,7 @@ const description = isVerified
   ? `${product.summary} Official pH7Builder extension from ${formatUsd(product.pricing.minimum)} USD.`
   : `${product.summary} Official pH7Builder extension candidate under release review.`;
 const coreVersionLabel = coreCompatibilityLabel(product);
+const phpVersionLabel = phpCompatibilityLabel(product);
 const interestUrl = `mailto:${site.contactEmail}?subject=${encodeURIComponent(`Marketplace interest: ${product.name}`)}&body=${encodeURIComponent("My community:\nWhat I want to do with this extension:\nWhen I would need it:\n")}`;
 const buyerJourney = product.id === "community-events-mini" ? {
   title: "Plan a meetup your members can actually join.",
@@ -85,7 +86,7 @@ const schema = {
           {!isVerified && <a class="button button-small" href={interestUrl}>Tell us how you’d use it<ArrowIcon /></a>}
           {hasEventPreview && <a class="text-link" href="#event-preview">Try an RSVP<ArrowIcon /></a>}
           {hasPollPreview && <a class="text-link" href="#poll-preview">Try a sample vote<ArrowIcon /></a>}
-          {!hasEventPreview && !hasPollPreview && <a href="#installation-title">Review installation steps</a>}
+          <a href="#installation-title" class="installation-link">Installation steps</a>
         </div>
         {canCheckOut && (hasEventPreview || hasPollPreview) && (
           <p class="hero-offer">
@@ -95,8 +96,8 @@ const schema = {
         )}
         <div class="product-meta">
           <span>{isVerified ? "Version" : "Candidate"} {product.version}</span>
-          <span>{isVerified ? "Tested with" : "Candidate tested with"} pH7Builder {coreVersionLabel}</span>
-          <span>PHP {product.compatibility.php}</span>
+          <span>{isVerified ? "Tested with" : "Documented for"} pH7Builder {coreVersionLabel}</span>
+          <span>PHP {phpVersionLabel}</span>
           <span class:list={["release-pill", { verified: isVerified }]}>{availability.label}</span>
         </div>
       </div>
@@ -201,7 +202,7 @@ const schema = {
 
   <section id="checkout" class="section-tight" tabindex="-1">
     <div class="shell">
-      {canCheckOut && <p>Before paying, check that your site runs pH7Builder {coreVersionLabel} and PHP {product.compatibility.php}. <a href="#installation-title">Review installation steps</a>.</p>}
+      {canCheckOut && <p>Before paying, check that your site runs pH7Builder {coreVersionLabel} and PHP {phpVersionLabel}. <a href="#installation-title">Review installation steps</a>.</p>}
       {canCheckOut ? <MarketplaceCheckout product={product} /> : (
         <div class="release-notice">
           <h2>{isVerified ? "Checkout paused" : "In release review"}</h2>
@@ -223,7 +224,7 @@ const schema = {
       </div>
       <dl class="package-facts">
         <div><dt>pH7Builder</dt><dd>{coreVersionLabel}</dd></div>
-        <div><dt>PHP</dt><dd>{product.compatibility.php}</dd></div>
+        <div><dt>PHP</dt><dd>{phpVersionLabel}</dd></div>
         <div><dt>Dependencies</dt><dd>{product.dependencies.length ? product.dependencies.join(", ") : "None"}</dd></div>
         <div><dt>Updated</dt><dd>{product.updatedAt}</dd></div>
         <div><dt>Licence</dt><dd><a href={product.licence.url}>{product.licence.name}</a></dd></div>
@@ -236,9 +237,23 @@ const schema = {
     <div class="narrow-shell prose-block">
       <p class="eyebrow">{isVerified ? "Installation" : "Planned installation"}</p>
       <h2 id="installation-title">Use the existing module manager.</h2>
+      <p>Before you start, check pH7Builder {coreVersionLabel} and PHP {phpVersionLabel}. You’ll need administrator access and access to your site’s files.</p>
       <ol>
         {product.installation.steps.map((step) => <li>{step}</li>)}
       </ol>
+      <div class="installation-path">
+        <strong>Check the folder after extraction</strong>
+        <p>The module configuration file should have this path in your pH7Builder installation:</p>
+        <code>{product.installation.target}config/config.ini</code>
+        <p>If the module is missing from the administrator module list, check this path and reopen Modules.</p>
+      </div>
+      <details class="installation-evidence">
+        <summary>What has been tested with this exact package?</summary>
+        <ul>
+          {product.verification.checks.map((check) => <li>{check}</li>)}
+        </ul>
+        {!isVerified && <p>This candidate remains in release review. Its listed installation requirements apply when purchases open.</p>}
+      </details>
       <p><strong>Uninstall:</strong> {product.installation.uninstall}</p>
       <p><strong>Support:</strong> {product.support.policy} <a href="/marketplace/support/">Read the support policy.</a></p>
     </div>
@@ -323,6 +338,14 @@ const schema = {
 
   #checkout,
   #installation-title { scroll-margin-top: 6rem; }
+  .installation-link { font-weight: 700; text-underline-offset: .18em; }
+  .installation-path { padding: 1.2rem; background: var(--blue-soft); border: 1px solid var(--line-dark); border-radius: var(--radius); margin-block: 1.5rem; }
+  .installation-path p { margin-block: .5rem; }
+  .installation-path p:last-child { margin-bottom: 0; }
+  .installation-path code { display: block; padding: .65rem; background: var(--paper-strong); border: 1px solid var(--line); overflow-wrap: anywhere; }
+  .installation-evidence { margin-block: 1.5rem; border-block: 1px solid var(--line); padding-block: 1rem; }
+  .installation-evidence summary { cursor: pointer; font-weight: 800; }
+  .installation-evidence ul { margin-bottom: .5rem; }
 
   .product-ticket {
     padding: clamp(1.5rem, 4vw, 2.5rem);

@@ -28,3 +28,6 @@ export const coreCompatibilityLabel = (product: MarketplaceProduct): string => {
     ? `${min}–${maxMajor}.${maxMinor}.${Number(maxPatch) - 1}`
     : `${min} or later, before ${maxExclusive}`;
 };
+
+export const phpCompatibilityLabel = (product: MarketplaceProduct): string =>
+  product.compatibility.php === ">=8.3 <8.6" ? "8.3–8.5" : product.compatibility.php;
