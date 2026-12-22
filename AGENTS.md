@@ -74,6 +74,11 @@ intentionally ignored.
 
 - The catalogue is official-only and manifest-driven. Do not add submissions,
   sellers, reviews or a database-backed catalogue.
+- Give each Marketplace product a specific buyer outcome, a plausible example
+  of the member or operator journey, and a direct next action. Use actual
+  product screenshots or a clearly labelled interactive sample where available.
+  Connect urgency to the buyer's own launch or event date, and use availability
+  limits or offer deadlines only when supported by real terms.
 - Keep candidates non-purchasable. A product becomes verified only after its
   exact private artefact, checksum, compatibility and release evidence pass the
   marketplace release gate.
