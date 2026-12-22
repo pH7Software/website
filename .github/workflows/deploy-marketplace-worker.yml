@@ -42,6 +42,11 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
+      - name: Require enabled sandbox deployment
+        if: inputs.target == 'sandbox' && vars.MARKETPLACE_WORKER_DEPLOY_ENABLED != 'true'
+        run: |
+          echo '::error::Sandbox deployment requested. Set MARKETPLACE_WORKER_DEPLOY_ENABLED=true after configuring the marketplace-sandbox environment.'
+          exit 1
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -109,6 +114,32 @@ jobs:
         with:
           node-version: 24
 
+      - name: Check production deployment credentials
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN: ${{ secrets.MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN }}
+          MARKETPLACE_RELEASE_ARTIFACT_TOKEN: ${{ secrets.MARKETPLACE_RELEASE_ARTIFACT_TOKEN }}
+          MARKETPLACE_AUTO_RELEASE_ENABLED: ${{ vars.MARKETPLACE_AUTO_RELEASE_ENABLED }}
+        run: |
+          missing=0
+          for name in CLOUDFLARE_ACCOUNT_ID MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Configure $name in marketplace-production."
+              missing=1
+            fi
+          done
+          if [[ "$MARKETPLACE_AUTO_RELEASE_ENABLED" == 'true' && -z "$MARKETPLACE_RELEASE_ARTIFACT_TOKEN" ]]; then
+            echo '::error::Configure MARKETPLACE_RELEASE_ARTIFACT_TOKEN in marketplace-production.'
+            missing=1
+          fi
+          exit "$missing"
+
+      - name: Prepare production configuration without runtime variables
+        env:
+          MARKETPLACE_D1_DATABASE_ID: ${{ vars.MARKETPLACE_D1_DATABASE_ID }}
+          MARKETPLACE_KV_NAMESPACE_ID: ${{ vars.MARKETPLACE_KV_NAMESPACE_ID }}
+        run: node scripts/render-marketplace-worker-config.mjs production
+
       - name: Read current production checkout state
         id: production-state
         run: |
@@ -124,12 +155,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           MARKETPLACE_KV_NAMESPACE_ID: ${{ vars.MARKETPLACE_KV_NAMESPACE_ID }}
         run: node scripts/sync-marketplace-packages.mjs
-
-      - name: Prepare production configuration without runtime variables
-        env:
-          MARKETPLACE_D1_DATABASE_ID: ${{ vars.MARKETPLACE_D1_DATABASE_ID }}
-          MARKETPLACE_KV_NAMESPACE_ID: ${{ vars.MARKETPLACE_KV_NAMESPACE_ID }}
-        run: node scripts/render-marketplace-worker-config.mjs production
 
       - name: Deploy source and preserve Cloudflare-managed payment configuration
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
