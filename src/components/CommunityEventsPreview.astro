@@ -6,8 +6,16 @@ const Heading = compact ? "h4" : "h2";
 
 <section id="event-preview" class:list={["event-card", { compact }]} data-event-preview aria-labelledby="sample-event-title" tabindex="-1">
   <p class="eyebrow">Try the member experience</p>
-  <Heading id="sample-event-title">Saturday coffee meetup</Heading>
-  <p>Meet a few members over coffee at a neighbourhood café.</p>
+  <div class="event-intro">
+    <div class="event-time" aria-label="Sample event: Saturday at 10 am">
+      <span>Saturday</span>
+      <strong>10 am</strong>
+    </div>
+    <div>
+      <Heading id="sample-event-title">Coffee meetup</Heading>
+      <p>Meet a few local members at a neighbourhood café.</p>
+    </div>
+  </div>
   <div class="event-capacity">
     <span data-event-count>2 of 3 attending</span>
     <progress data-event-capacity value="2" max="3" aria-label="Sample event attendance"></progress>
@@ -52,6 +60,11 @@ const Heading = compact ? "h4" : "h2";
     box-shadow: 6px 6px 0 var(--coral);
     scroll-margin-top: 6rem;
   }
+  .event-intro { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .85rem; margin-bottom: .9rem; }
+  .event-intro p { margin: 0; }
+  .event-time { display: grid; gap: .2rem; min-width: 5.3rem; padding: .65rem; border: 1px solid var(--ink); border-radius: .5rem; background: var(--lime); text-align: center; }
+  .event-time span { font-size: .72rem; }
+  .event-time strong { font-size: 1.1rem; }
   .event-card h2, .event-card h4 { margin-bottom: 0.6rem; font-size: clamp(1.8rem, 3vw, 2.75rem); }
   .event-card.compact { padding: clamp(1rem, 2vw, 1.6rem); border: 1px solid var(--line-dark); border-radius: .85rem; box-shadow: none; background: var(--paper); }
   .event-card.compact h4 { font-family: inherit; font-size: clamp(1.1rem, 2.1vw, 1.3rem); line-height: 1.25; }
