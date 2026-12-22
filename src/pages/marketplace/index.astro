@@ -8,6 +8,8 @@ import { site } from "../../data/site";
 const description = "Official pH7Builder modules for dating websites, matchmaking and social communities. Expand your self-hosted site with event RSVPs, member polls and verified extensions.";
 const products = marketplaceProducts.filter((product) => product.verification.status !== "retired")
   .sort((a, b) => Number(b.verification.status === "verified") - Number(a.verification.status === "verified"));
+const events = products.find((product) => product.id === "community-events-mini");
+const polls = products.find((product) => product.id === "community-polls");
 const schema = {
   "@context": "https://schema.org",
   "@type": "CollectionPage",
@@ -52,14 +54,30 @@ const schema = {
   <section class="section-tight surface catalogue" aria-labelledby="catalogue-title">
     <div class="shell">
       <div class="section-heading catalogue-heading">
-        <h2 id="catalogue-title">Find your next extension.</h2>
-        <p>See the difference each extension makes, try it here and check that it fits your installed pH7Builder version.</p>
+        <h2 id="catalogue-title">All Marketplace extensions.</h2>
+        <p>Explore all {products.length} official extensions, including release previews. Try the member experience and check compatibility before buying.</p>
       </div>
       <div class="marketplace-grid">
         {products.map((product) => <MarketplaceProductCard product={product} />)}
       </div>
     </div>
   </section>
+
+  {events && polls && (
+    <section class="section-tight" aria-labelledby="community-workflow-title">
+      <div class="shell community-workflow">
+        <div>
+          <h2 id="community-workflow-title">From a member idea to a real meetup.</h2>
+          <p>Imagine finding out which activity your local members want, then giving them a place to sign up. These two independent extensions cover the journey.</p>
+        </div>
+        <ol class="purchase-path">
+          <li><strong>Ask your members</strong><p>Choose between a coffee meetup, a walk or an online chat with <a href="/marketplace/community-polls/">Community Polls</a>{polls.verification.status === "candidate" && " (release preview)"}.</p></li>
+          <li><strong>Turn the decision into an event</strong><p>Publish the chosen activity with <a href="/marketplace/community-events-mini/">Community Events Mini</a>. Set the venue capacity and let members RSVP.</p></li>
+        </ol>
+        <p class="workflow-note">Start with the extension you need today. Check each module's compatible core versions before adding the other.</p>
+      </div>
+    </section>
+  )}
 
   <section class="section-tight" aria-labelledby="purchase-path-title">
     <div class="shell purchase-path-grid">
@@ -119,6 +137,9 @@ const schema = {
   .marketplace-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.25rem, 3vw, 2rem); padding-bottom: .4rem; }
   .marketplace-grid > :only-child { max-width: 42rem; }
   .standards-grid, .purchase-path-grid { align-items: start; }
+  .community-workflow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 1rem clamp(1.5rem, 5vw, 4rem); padding: clamp(1.25rem, 4vw, 2.5rem); border: 1px solid var(--line-dark); border-radius: var(--radius); background: var(--blue-soft); }
+  .community-workflow h2 { font-size: clamp(2rem, 4vw, 3rem); }
+  .workflow-note { grid-column: 1 / -1; margin: 0; font-size: .9rem; color: var(--ink-soft); }
   .standards-grid h2, .purchase-path-grid h2 { font-size: clamp(2rem, 4vw, 3rem); }
   .standards-grid > div > p, .purchase-path-grid > div > p { color: var(--ink-soft); }
   .purchase-path { display: grid; gap: 0; margin: 0; padding: 0 0 0 1.4rem; }
@@ -136,7 +157,7 @@ const schema = {
   .marketplace-link-grid a:first-child { border-left: 1px solid #4a5169; }
   .marketplace-link-grid span { color: #c4c8d6; }
   @media (max-width: 780px) {
-    .marketplace-hero-grid, .standards-grid, .marketplace-grid, .marketplace-link-grid, .purchase-path-grid { grid-template-columns: 1fr; }
+    .marketplace-hero-grid, .standards-grid, .marketplace-grid, .marketplace-link-grid, .purchase-path-grid, .community-workflow { grid-template-columns: 1fr; }
     .marketplace-hero-grid { align-items: center; }
   .marketplace-hero h1 { max-width: none; }
     .marketplace-link-grid a, .marketplace-link-grid a:first-child { border: 0; border-bottom: 1px solid #4a5169; }

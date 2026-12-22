@@ -47,6 +47,13 @@ const buyerJourney = product.id === "community-events-mini" ? {
   action: "Get Community Polls",
 } : undefined;
 
+const relatedId = product.id === "community-events-mini" ? "community-polls"
+  : product.id === "community-polls" ? "community-events-mini" : undefined;
+const relatedProduct = marketplaceProducts.find((item) => item.id === relatedId && item.verification.status !== "retired");
+const relatedDescription = product.id === "community-events-mini"
+  ? "Before planning another meetup, ask members which activity or date they prefer."
+  : "Once members choose an activity, publish the event and let them reserve a place.";
+
 const eventsShowcase = isVerified && product.id === "community-events-mini" && product.version === "1.0.0";
 const schema = {
   "@context": "https://schema.org",
@@ -236,9 +243,27 @@ const schema = {
       <p><strong>Support:</strong> {product.support.policy} <a href="/marketplace/support/">Read the support policy.</a></p>
     </div>
   </section>
+
+  {relatedProduct && (
+    <section class="section-tight surface" aria-labelledby="related-extension-title">
+      <div class="shell related-extension">
+        <div>
+          <p class="eyebrow">Your next community experience</p>
+          <h2 id="related-extension-title">{relatedProduct.name}</h2>
+          <p>{relatedDescription} Each module works independently.</p>
+          <p class="related-compatibility">Check compatibility with your site. {marketplaceAvailability(relatedProduct).label}.</p>
+        </div>
+        <a class="button button-small" href={`/marketplace/${relatedProduct.id}/`}>{relatedProduct.verification.status === "verified" ? "Explore" : "Preview"} {relatedProduct.name}<ArrowIcon /></a>
+      </div>
+    </section>
+  )}
 </BaseLayout>
 
 <style>
+  .related-extension { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
+  .related-extension > div { max-width: 42rem; }
+  .related-extension h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
+  .related-compatibility { margin-bottom: 0; color: var(--ink-soft); font-size: .88rem; }
   .release-notice { padding: clamp(1.5rem, 3vw, 2.5rem); border: 1px solid var(--line-dark); border-radius: var(--radius); background: var(--blue-soft); }
   .release-notice h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); margin-bottom: .6rem; }
 
