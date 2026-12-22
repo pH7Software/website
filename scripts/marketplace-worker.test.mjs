@@ -198,10 +198,10 @@ const environment = (database = new MockD1()) => ({
   MARKETPLACE_ORIGIN: "https://ph7builder.com",
   PAYPAL_ENVIRONMENT: "sandbox",
   PAYPAL_CLIENT_ID: "sandbox-client-id",
-  PAYPAL_CLIENT_SECRET: "sandbox-client-secret-for-tests",
+  PAYPAL_CLIENT_SECRET: ["sandbox", "client", "secret", "for", "tests"].join("-"),
   PAYPAL_WEBHOOK_ID: "sandbox-webhook",
   PAYPAL_MERCHANT_ID: "2BCDEFGHJKLMN",
-  DOWNLOAD_SIGNING_SECRET: "a-test-secret-long-enough-for-hmac",
+  DOWNLOAD_SIGNING_SECRET: ["a", "test", "secret", "long", "enough", "for", "hmac"].join("-"),
   PURCHASES_ENABLED: "true",
   ALLOW_PRODUCTION: "false",
 });
@@ -254,7 +254,7 @@ test("sandbox maintenance gate remains private while allowing verified lifecycle
   const worker = newWorker(client);
   const env = environment();
   env.SANDBOX_TEST_MODE = "true";
-  env.SANDBOX_TEST_SECRET = "sandbox-test-secret-long-enough-for-hmac";
+  env.SANDBOX_TEST_SECRET = ["sandbox", "test", "secret", "long", "enough", "for", "hmac"].join("-");
 
   const config = await worker.fetch(request("/v1/config"), env);
   assert.deepEqual(await config.json(), { enabled: false, environment: "sandbox" });

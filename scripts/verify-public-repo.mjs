@@ -34,7 +34,7 @@ const highConfidencePatterns = [
 ];
 
 const textOnlyPatterns = [
-  ["literal secret assignment", /\b(?:password|passwd|secret|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|private[_-]?key)\b\s*[:=]\s*["'`](?!\$\{|<|your|example|placeholder|process\.env|import\.meta\.env)[^"'`\s]{8,}["'`]/i],
+  ["literal secret assignment", /\b[A-Za-z0-9_-]*(?:password|passwd|secret|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|private[_-]?key)\b\s*[:=]\s*["'`](?!\$\{|<|your|example|placeholder|process\.env|import\.meta\.env)[^"'`\s]{8,}["'`]/i],
   ["removed personal-name fragment", /\b(?:Sanz|González|Gonzalez|Béghin|Beghin|Rollier)\b/i],
 ];
 
