@@ -7,6 +7,7 @@ const guide = (file: string) => `${releaseSourceUrl}/docs/${file}.md`;
 const topics = [
   {
     title: "Install pH7Builder",
+    tone: "start",
     description: "Check your server, install the release and set up HTTPS, email and scheduled tasks.",
     links: [
       { label: "Production quick start", href: guide("QUICK_START") },
@@ -44,6 +45,7 @@ const topics = [
   },
   {
     title: "Develop and customise",
+    tone: "develop",
     description: "Follow the project’s coding conventions, build modules and prepare a brief for your AI coding agent.",
     links: [
       { label: "Coding conventions", href: `${releaseSourceUrl}/AGENTS.md#coding-conventions` },
@@ -62,19 +64,27 @@ const topics = [
   path="/doc/"
 >
   <header class="page-hero shell documentation-hero">
-    <h1>pH7Builder documentation</h1>
-    <p class="lede">Set up your first site, upgrade an existing community or make pH7Builder your own. These core guides match <a href={site.latestReleaseUrl}>pH7Builder {site.latestRelease}</a>.</p>
+    <div>
+      <h1>pH7Builder documentation</h1>
+      <p class="lede">Set up your first site, upgrade an existing community or make pH7Builder your own.</p>
+    </div>
+    <a class="release-reference" href={site.latestReleaseUrl}>
+      <span>Guides for the latest release</span>
+      <strong>pH7Builder {site.latestRelease}<ArrowIcon /></strong>
+    </a>
   </header>
 
   <div class="shell documentation-content">
     <div class="card-grid">
-      {topics.map(({ title, description, links }) => (
-        <section class="plain-card guide-card">
-          <h2>{title}</h2>
-          <p>{description}</p>
+      {topics.map(({ title, description, links, tone }) => (
+        <section class:list={["guide-card", tone && `guide-card--${tone}`]}>
+          <div class="guide-card-intro">
+            <h2>{title}</h2>
+            <p>{description}</p>
+          </div>
           <ul>
             {links.map(({ label, href }) => (
-              <li><a class="text-link" href={href}>{label}<ArrowIcon /></a></li>
+              <li><a class="guide-link" href={href}><span>{label}</span><ArrowIcon /></a></li>
             ))}
           </ul>
         </section>
@@ -85,18 +95,77 @@ const topics = [
 </BaseLayout>
 
 <style>
-  .documentation-hero { padding-block: clamp(3rem, 6vw, 5rem) clamp(2rem, 4vw, 3rem); }
-  .documentation-hero h1 { max-width: none; font-size: clamp(2.4rem, 5vw, 4.1rem); }
-  .documentation-hero .lede { margin-bottom: 0; }
-  .documentation-content { padding-bottom: clamp(3rem, 7vw, 6rem); }
-  .guide-card { display: flex; flex-direction: column; min-width: 0; }
-  .guide-card h2 { font-size: clamp(1.45rem, 2.35vw, 2rem); margin-bottom: .6rem; }
-  .guide-card p, .documentation-history { color: var(--ink-soft); }
-  .guide-card ul { margin: auto 0 0; padding: 0; list-style: none; }
-  .guide-card li + li { margin-top: .45rem; }
-  .guide-card .text-link { justify-content: flex-start; }
-  .documentation-history { margin: 1.5rem 0 0; }
+  .documentation-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 1.5rem;
+    padding-block: clamp(2.75rem, 5vw, 4rem) clamp(1.5rem, 3vw, 2.5rem);
+  }
+  .documentation-hero h1 { max-width: none; font-size: clamp(2.3rem, 4.4vw, 3.8rem); }
+  .documentation-hero .lede { margin-bottom: 0; font-size: clamp(1.1rem, 1.7vw, 1.35rem); }
+  .release-reference {
+    display: grid;
+    align-content: center;
+    gap: .3rem;
+    min-width: 0;
+    min-height: 4.5rem;
+    padding: .8rem 1rem;
+    border: 1px solid var(--ink);
+    border-radius: .5rem;
+    background: var(--paper-strong);
+    text-decoration: none;
+    box-shadow: 3px 3px 0 var(--lime);
+  }
+  .release-reference span { color: var(--ink-soft); font-size: .8rem; }
+  .release-reference strong { display: flex; align-items: center; justify-content: space-between; gap: .7rem; }
+  .release-reference:hover strong { text-decoration: underline; text-decoration-color: var(--coral); }
+  .documentation-content { padding-bottom: clamp(3rem, 6vw, 5rem); }
+  .documentation-content .card-grid { gap: clamp(.9rem, 1.6vw, 1.25rem); }
+  .guide-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--ink);
+    border-radius: .75rem;
+    background: var(--paper-strong);
+  }
+  .guide-card-intro {
+    padding: 1.25rem 1.25rem 1rem;
+    border-bottom: 1px solid var(--line);
+    border-radius: .7rem .7rem 0 0;
+  }
+  .guide-card--start .guide-card-intro { background: color-mix(in srgb, var(--lime) 32%, var(--paper-strong)); }
+  .guide-card--develop .guide-card-intro { background: var(--blue-soft); }
+  .guide-card h2 { font-size: clamp(1.4rem, 2vw, 1.85rem); margin: 0 0 .45rem; }
+  .guide-card p { margin: 0; color: var(--ink-soft); line-height: 1.55; }
+  .guide-card ul { margin: 0; padding: .3rem .65rem .65rem; list-style: none; }
+  .guide-card li + li { border-top: 1px solid var(--line); }
+  .guide-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    min-height: 2.8rem;
+    padding: .6rem;
+    border-radius: .3rem;
+    font-size: .95rem;
+    font-weight: 700;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+  .guide-link span { min-width: 0; }
+  .guide-link:hover, .guide-link:focus-visible { background: var(--blue-soft); text-decoration: underline; text-decoration-color: var(--coral); }
+  .documentation-history { margin: 1.5rem 0 0; color: var(--ink-soft); }
+  @media (max-width: 1000px) {
+    .documentation-hero { grid-template-columns: 1fr; }
+    .release-reference { justify-self: start; }
+  }
   @media (min-width: 721px) and (max-width: 1000px) {
     .documentation-content .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .documentation-hero { gap: 1rem; }
+    .release-reference { width: 100%; }
   }
 </style>
