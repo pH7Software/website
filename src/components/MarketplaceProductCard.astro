@@ -2,7 +2,7 @@
 import ArrowIcon from "./ArrowIcon.astro";
 import CommunityEventsPreview from "./CommunityEventsPreview.astro";
 import CommunityPollsPreview from "./CommunityPollsPreview.astro";
-import { coreCompatibilityLabel } from "../data/marketplace";
+import { coreCompatibilityLabel, phpCompatibilityLabel } from "../data/marketplace";
 import type { MarketplaceProduct } from "../data/marketplace";
 import { formatUsd, marketplaceAvailability } from "../lib/marketplace.mjs";
 
@@ -26,8 +26,8 @@ const path = `/marketplace/${product.id}/`;
     <p>{product.summary}</p>
   </div>
   <div class="marketplace-card-details">
-    <p><strong>{isVerified ? "Tested with" : "Candidate tested with"} pH7Builder {coreCompatibilityLabel(product)}</strong></p>
-    <p>PHP {product.compatibility.php === ">=8.3 <8.6" ? "8.3–8.5" : product.compatibility.php}</p>
+    <p><strong>{isVerified ? "Tested with" : "Documented for"} pH7Builder {coreCompatibilityLabel(product)}</strong></p>
+    <p>PHP {phpCompatibilityLabel(product)}</p>
   </div>
   <div class="marketplace-card-footer">
     {isVerified ? (
