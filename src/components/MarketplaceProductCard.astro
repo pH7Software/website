@@ -25,25 +25,27 @@ const path = `/marketplace/${product.id}/`;
     <h3><a href={path}>{product.name}</a></h3>
     <p>{product.summary}</p>
   </div>
-  <div class="marketplace-card-details">
-    <p><strong>{isVerified ? "Tested with" : "Documented for"} pH7Builder {coreCompatibilityLabel(product)}</strong></p>
-    <p>PHP {phpCompatibilityLabel(product)}</p>
-  </div>
-  <div class="marketplace-card-footer">
+  <div class="marketplace-card-price">
     {isVerified ? (
-      <p><span>Pay what you wish</span><strong>{formatUsd(product.pricing.minimum)} USD minimum</strong></p>
+      <p><strong>{formatUsd(product.pricing.minimum)} USD minimum</strong><span>Pay what you wish · One-time purchase</span></p>
     ) : (
       <p><strong>Release preview</strong><span>Purchases will open after release approval.</span></p>
     )}
-    <a class:list={["button button-small", { "button-secondary": !isVerified }]} href={path}>
-      {isVerified ? `Explore ${product.name}` : `Preview ${product.name}`}<ArrowIcon />
-    </a>
   </div>
   {product.id === "community-events-mini" && <CommunityEventsPreview compact />}
   {product.id === "community-polls" && <CommunityPollsPreview />}
   <ul class="plain-list compact-list">
     {product.outcomes.slice(0, 3).map((outcome) => <li>{outcome}</li>)}
   </ul>
+  <div class="marketplace-card-footer">
+    <div class="marketplace-card-details">
+      <p><strong>{isVerified ? "Tested with" : "Documented for"} pH7Builder {coreCompatibilityLabel(product)}</strong></p>
+      <p>PHP {phpCompatibilityLabel(product)}</p>
+    </div>
+    <a class:list={["button button-small", { "button-secondary": !isVerified }]} href={path}>
+      {isVerified ? `Explore ${product.name}` : `Preview ${product.name}`}<ArrowIcon />
+    </a>
+  </div>
 </article>
 
 <style>
@@ -74,11 +76,13 @@ const path = `/marketplace/${product.id}/`;
   .marketplace-card h3 a { color: inherit; text-decoration-color: var(--coral); text-underline-offset: .15em; }
   .marketplace-card-intro p, .marketplace-card-details p { margin: 0; color: var(--ink-soft); }
   .marketplace-card ul { margin: .15rem 0 0; }
-  .marketplace-card-details { padding-top: .8rem; border-top: 1px solid var(--line); font-size: .88rem; }
+  .marketplace-card-details { min-width: 0; flex: 1 1 10rem; font-size: .88rem; }
   .marketplace-card-details strong { color: var(--ink); }
-  .marketplace-card-footer { align-items: end; padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
-  .marketplace-card-footer p { display: grid; flex: 1 1 9rem; margin: 0; font-size: .83rem; }
-  .marketplace-card-footer p span { color: var(--ink-soft); }
+  .marketplace-card-price { border-top: 1px solid var(--line); padding-top: .8rem; }
+  .marketplace-card-price p { display: grid; gap: .2rem; margin: 0; }
+  .marketplace-card-price strong { font-size: 1.12rem; }
+  .marketplace-card-price span { color: var(--ink-soft); font-size: .83rem; }
+  .marketplace-card-footer { align-items: center; margin-top: auto; padding-top: .9rem; border-top: 1px solid var(--line); }
   .marketplace-card-footer .button { font-size: .82rem; }
   @media (max-width: 620px) {
     .marketplace-card-intro { min-height: 0; }
