@@ -24,6 +24,29 @@ const description = isVerified
   ? `${product.summary} Official pH7Builder extension from ${formatUsd(product.pricing.minimum)} USD.`
   : `${product.summary} Official pH7Builder extension candidate under release review.`;
 const coreVersionLabel = coreCompatibilityLabel(product);
+const interestUrl = `mailto:${site.contactEmail}?subject=${encodeURIComponent(`Marketplace interest: ${product.name}`)}&body=${encodeURIComponent("My community:\nWhat I want to do with this extension:\nWhen I would need it:\n")}`;
+const buyerJourney = product.id === "community-events-mini" ? {
+  title: "Plan a meetup your members can actually join.",
+  introduction: "Imagine hosting a coffee morning for local singles next Saturday. Give members a single event page and reserve just the number of places your venue can accommodate.",
+  steps: [
+    { title: "Before you announce it", detail: "Choose the date, venue and capacity in your admin panel. Publish when the details are ready." },
+    { title: "As members make plans", detail: "Share the event link. Members join or withdraw themselves, and the available places update." },
+    { title: "On the day", detail: "Check the current headcount before you head out. Your community has a real reason to come together." },
+  ],
+  prompt: "Have a gathering in mind? Set up the extension before you share the invitation.",
+  action: "Get Community Events Mini",
+} : product.id === "community-polls" ? {
+  title: "Choose your next community activity with confidence.",
+  introduction: "Imagine deciding between a Sunday photo walk, a coffee meetup and an online chat. Ask members which they'd prefer before you spend time organising the activity.",
+  steps: [
+    { title: "Ask one clear question", detail: "Publish the options and share the poll with signed-in members." },
+    { title: "Give members time to answer", detail: "They can revise their choice while voting is open. Review aggregate responses in admin." },
+    { title: "Make a decision", detail: "Close voting and publish your decision on the original poll page so members know what comes next." },
+  ],
+  prompt: "Planning an activity or community change? Start with the question you need members to answer.",
+  action: "Get Community Polls",
+} : undefined;
+
 const eventsShowcase = isVerified && product.id === "community-events-mini" && product.version === "1.0.0";
 const schema = {
   "@context": "https://schema.org",
@@ -46,17 +69,18 @@ const schema = {
     <div class="shell product-hero-grid">
       <div>
         <p class="eyebrow"><a href="/marketplace/">Marketplace</a> / {product.name}</p>
-        <h1>{hasEventPreview ? "Give your members a reason to meet." : product.name}</h1>
+        <h1>{hasEventPreview ? "Give your members a reason to meet." : hasPollPreview ? "Let your members help shape what’s next." : product.name}</h1>
         <p class="lede">{hasEventPreview
           ? "A Sunday photo walk. A singles meetup. With Community Events Mini, publish your next event on your own site and let members reserve their own places."
           : product.summary}</p>
         <div class="product-actions">
-          {canCheckOut && <a class="button button-small" href="#checkout">Choose your contribution<ArrowIcon /></a>}
+          {canCheckOut && <a class="button button-small" href="#checkout">{buyerJourney?.action ?? `Get ${product.name}`}<ArrowIcon /></a>}
+          {!isVerified && <a class="button button-small" href={interestUrl}>Tell us how you’d use it<ArrowIcon /></a>}
           {hasEventPreview && <a class="text-link" href="#event-preview">Try an RSVP<ArrowIcon /></a>}
           {hasPollPreview && <a class="text-link" href="#poll-preview">Try a sample vote<ArrowIcon /></a>}
           {!hasEventPreview && !hasPollPreview && <a href="#installation-title">Review installation steps</a>}
         </div>
-        {hasEventPreview && (
+        {canCheckOut && (hasEventPreview || hasPollPreview) && (
           <p class="hero-offer">
             <strong>From {formatUsd(product.pricing.minimum)} USD</strong>
             <span>One payment · Complete extension</span>
@@ -124,6 +148,29 @@ const schema = {
     </div>
   </section>
 
+  {buyerJourney && (
+    <section class="section-tight" aria-labelledby="buyer-journey-title">
+      <div class="shell buyer-journey">
+        <div class="buyer-journey-intro">
+          <p class="eyebrow">Imagine it on your site</p>
+          <h2 id="buyer-journey-title">{buyerJourney.title}</h2>
+          <p>{buyerJourney.introduction}</p>
+        </div>
+        <ol class="buyer-journey-steps">
+          {buyerJourney.steps.map((step) => (
+            <li><strong>{step.title}</strong><p>{step.detail}</p></li>
+          ))}
+        </ol>
+        <div class="buyer-journey-action">
+          <p>{buyerJourney.prompt}</p>
+          {canCheckOut
+            ? <a class="button button-small" href="#checkout">{buyerJourney.action} · From {formatUsd(product.pricing.minimum)} USD<ArrowIcon /></a>
+            : <a class="button button-small" href={interestUrl}>Tell us about your plans<ArrowIcon /></a>}
+        </div>
+      </div>
+    </section>
+  )}
+
   <section class="section-tight" aria-labelledby="fit-title">
     <div class="shell decision-grid">
       <div>
@@ -152,6 +199,7 @@ const schema = {
         <div class="release-notice">
           <h2>{isVerified ? "Checkout paused" : "In release review"}</h2>
           <p>{isVerified ? availability.message : "This is a preview of the tested extension. Purchases will open after the production release is approved."}</p>
+          {!isVerified && <a class="button button-small" href={interestUrl}>Express interest<ArrowIcon /></a>}
           <a class="text-link" href="/marketplace/">Browse the Marketplace<ArrowIcon /></a>
         </div>
       )}
@@ -271,6 +319,24 @@ const schema = {
   .outcome-list { display: grid; gap: 1rem; }
   .outcome-list li { padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
 
+  .buyer-journey {
+    padding: clamp(1.3rem, 4vw, 3rem);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--paper-strong);
+    box-shadow: var(--shadow);
+  }
+  .buyer-journey-intro { max-width: 46rem; }
+  .buyer-journey-intro h2 { font-size: clamp(2rem, 4vw, 3.2rem); }
+  .buyer-journey-intro p:last-child { color: var(--ink-soft); }
+  .buyer-journey-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; padding: 0; list-style: none; margin-block: 1.5rem; }
+  .buyer-journey-steps li { border-top: 3px solid var(--blue); padding-block: .9rem; }
+  .buyer-journey-steps strong { font-size: 1.05rem; }
+  .buyer-journey-steps p { margin: .45rem 0 0; color: var(--ink-soft); }
+  .buyer-journey-action { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; border-top: 1px solid var(--line); padding-top: 1.2rem; }
+  .buyer-journey-action p { flex: 1 1 16rem; margin: 0; }
+  .release-notice .button { margin-right: 1rem; margin-bottom: .75rem; }
+
   .package-facts { margin: 0; border-top: 1px solid var(--line); }
   .decision-grid {
     display: grid;
@@ -296,7 +362,7 @@ const schema = {
   .prose-block li { margin-bottom: 0.8rem; }
 
   @media (max-width: 960px) {
-    .decision-grid { grid-template-columns: 1fr; }
+    .decision-grid, .buyer-journey-steps { grid-template-columns: 1fr; }
   }
 
   @media (max-width: 760px) {
