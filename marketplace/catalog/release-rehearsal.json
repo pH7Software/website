@@ -1,0 +1,102 @@
+{
+  "id": "release-rehearsal",
+  "name": "Release Rehearsal",
+  "category": "Operations",
+  "summary": "Compare a staging baseline with the restored or upgraded site before deciding whether production is ready.",
+  "description": [
+    "Record the pH7Builder, schema, runtime, active-module and bounded aggregate state of an isolated staging copy before a reviewed change.",
+    "After the change, run the comparison to surface a wrong target version, schema mismatch, missing module or aggregate difference. Export the exact observed result for the release record."
+  ],
+  "outcomes": [
+    "Catch a missing active module or unexpected schema before promoting staging.",
+    "Review aggregate member, membership, message and report differences without storing identities or content.",
+    "Keep a portable record of what the staging comparison actually observed."
+  ],
+  "decision": {
+    "buyer": "For pH7Builder operators maintaining a customised site who want repeatable staging evidence before a production change.",
+    "bestFor": [
+      "Manual pH7Builder upgrades tested on an isolated restored staging copy.",
+      "Sites with optional modules that must remain active after a change.",
+      "Operators who need a small release record instead of relying on memory."
+    ],
+    "notFor": "It does not create backups, restore data, apply migrations, change production or prove that every member journey and external service works.",
+    "timeToValue": "Record the baseline before the staging change, compare after it and review the blocking differences first."
+  },
+  "version": "1.0.0",
+  "releasedAt": "2026-12-23",
+  "updatedAt": "2026-12-23",
+  "compatibility": {
+    "pH7Builder": {
+      "min": "20.0.2",
+      "maxExclusive": "20.1.1"
+    },
+    "php": ">=8.3 <8.6"
+  },
+  "dependencies": [],
+  "contents": [
+    "Administrator-only baseline and comparison workflow",
+    "Target pH7Builder and SQL schema verification",
+    "Active-module and bounded aggregate comparison",
+    "Portable JSON rehearsal record",
+    "Module Manager installation and uninstall SQL",
+    "Installation guide, changelog and commercial licence"
+  ],
+  "installation": {
+    "target": "_repository/module/release-rehearsal/",
+    "steps": [
+      "Restore the site files, database, uploads and configuration into isolated staging.",
+      "Extract the release-rehearsal folder into _repository/module/.",
+      "Install Release Rehearsal through Module Manager and use the installation confirmation's baseline link.",
+      "Enter the intended target and schema from the reviewed pH7Builder upgrade guide.",
+      "After applying the change to staging, compare the current state and export the result."
+    ],
+    "uninstall": "Uninstall through Module Manager. This removes only the module's baselines and comparison records. Export any record you need first."
+  },
+  "pricing": {
+    "currency": "USD",
+    "minimum": 9,
+    "suggested": 49,
+    "options": [
+      29,
+      49,
+      79
+    ]
+  },
+  "licence": {
+    "name": "pH7Builder Marketplace Commercial Licence",
+    "url": "/marketplace/terms/"
+  },
+  "support": {
+    "periodDays": 30,
+    "policy": "Installation questions and reproducible defects are covered by email for 30 days. Upgrade execution, restoration and deployment advice are not included."
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "items": [
+        "Records a staging baseline with versions, active modules and bounded aggregate counts.",
+        "Compares the current staging installation with the intended target and expected schema.",
+        "Keeps exportable comparison records without storing member identities or content."
+      ]
+    }
+  ],
+  "package": {
+    "filename": "release-rehearsal-1.0.0.zip",
+    "artifactKey": "release-rehearsal/1.0.0/release-rehearsal-1.0.0.zip",
+    "sha256": "17566b2159caee3d1723b4dad4755d4deb736b27d7b5ff4ca4fcb1be894404cf",
+    "sizeBytes": 12364
+  },
+  "verification": {
+    "status": "candidate",
+    "verifiedAt": null,
+    "checks": [
+      "PHP syntax, baseline policy and comparison behaviour passed on PHP 8.5.",
+      "PHPStan level 0 passed against the current pH7Builder 20.x source.",
+      "MySQL 8.4 installation, baseline/run storage, cascade cleanup and uninstall passed.",
+      "Two clean builds produced the same 12,364-byte ZIP and SHA-256.",
+      "Exact package installed through Module Manager and completed first-use checks on pH7Builder 20.0.2 and 20.1.0 with PHP 8.3 and MySQL 8.4 in private release CI run 51219692641."
+    ]
+  },
+  "purchasable": false
+}

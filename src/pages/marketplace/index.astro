@@ -6,7 +6,7 @@ import MarketplaceProductCard from "../../components/MarketplaceProductCard.astr
 import { marketplaceProducts } from "../../data/marketplace";
 import { site } from "../../data/site";
 
-const description = "Official pH7Builder modules for dating websites, matchmaking and social communities. Expand your self-hosted site with event RSVPs, member polls and verified extensions.";
+const description = "Official pH7Builder modules for dating websites, matchmaking and social communities. Improve engagement, review membership payments and prepare reliable upgrades on your self-hosted site.";
 const products = marketplaceProducts.filter((product) => product.verification.status !== "retired")
   .sort((a, b) => Number(b.verification.status === "verified") - Number(a.verification.status === "verified"));
 const events = products.find((product) => product.id === "community-events-mini");
@@ -35,10 +35,10 @@ const schema = {
     <div class="marketplace-hero-grid">
       <div>
         <p class="eyebrow">Official pH7Builder Marketplace</p>
-        <h1>Give members a reason to <span>come back.</span></h1>
+        <h1>Make your community <span>work better.</span></h1>
       </div>
       <div class="marketplace-hero-copy">
-        <p class="lede">Bring your members together with optional extensions for the dating site or community you already own. Try the member experience right here, before choosing an extension.</p>
+        <p class="lede">Build a more engaging community, protect membership revenue and take greater control of site operations with official extensions for your pH7Builder installation.</p>
         <div class="hero-actions">
           <a class="button" href="#catalogue-title">Discover extensions<ArrowIcon /></a>
           <a class="text-link" href="/marketplace/recover/">Recover a purchase<ArrowIcon /></a>
@@ -56,7 +56,7 @@ const schema = {
     <div class="shell">
       <div class="section-heading catalogue-heading">
         <h2 id="catalogue-title">Explore the extensions.</h2>
-        <p>Try a sample RSVP or vote. Each extension explains its availability, price and compatibility before you decide.</p>
+        <p>Choose by the problem you want to solve. Compare compatibility, try available interactive previews and see which extensions are ready to purchase.</p>
       </div>
       <MarketplaceCompatibility products={products} />
       <div class="marketplace-grid">

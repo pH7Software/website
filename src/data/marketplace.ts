@@ -36,4 +36,6 @@ export const phpCompatibilityLabel = (product: MarketplaceProduct): string =>
 export const marketplaceTradeoffs: Readonly<Record<string, string>> = Object.freeze({
   "community-events-mini": "When RSVPs live in message threads, you can lose track of places, spend time chasing replies, and leave members unsure whether they can attend.",
   "community-polls": "Planning by guesswork can mean spending time on activities members have little interest in, making it harder to build participation.",
+  "membership-reconciliation": "Payment and membership records can diverge. An unresolved difference can leave a paying member without access or overlook a reversal, costing time and potentially revenue.",
+  "release-rehearsal": "An upgrade can look successful while a required module or schema is missing. Finding those differences on staging gives you time to investigate before affecting members.",
 });

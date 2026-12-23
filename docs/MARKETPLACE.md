@@ -55,9 +55,10 @@ an exact semantic version, non-placeholder SHA-256 checksum, package size and
 at least three recorded checks. `retired` is excluded from catalogue routes.
 The validator rejects a purchasable product unless it is verified.
 
-Community Events Mini is the first verified product. Community Polls is a
-release preview until its exact package passes the production release gate.
 The catalogue manifests provide the reviewed compatibility and release evidence.
+Verified, purchasable extensions use the same checkout and private package
+delivery mechanism. Membership Reconciliation and Release Rehearsal remain
+release previews while their final payment evidence is gathered.
 
 ## Adding an official product
 
