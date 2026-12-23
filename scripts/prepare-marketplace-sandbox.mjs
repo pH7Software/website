@@ -58,6 +58,20 @@ const wrangler = (args, input) => execFileSync("npm", ["exec", "--yes", "--packa
   cwd: new URL("../marketplace-worker/", import.meta.url), input, stdio: input === undefined ? "inherit" : ["pipe", "inherit", "inherit"],
 });
 const deploy = () => wrangler(["deploy", "--keep-vars"]);
+const verifyGate = async (enabled) => {
+  const expected = enabled ? 403 : 503;
+  let lastStatus;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const check = await fetch(`${sandboxOrigin}/v1/config`, { headers: { Origin: "https://ph7builder.com" }, signal: AbortSignal.timeout(30_000) });
+    const publicConfig = await check.json();
+    if (publicConfig.enabled === true || publicConfig.environment !== "sandbox") throw new Error("Unexpected public Sandbox configuration.");
+    const denied = await fetch(`${sandboxOrigin}/v1/orders`, { method: "POST", headers: { Origin: "https://ph7builder.com", "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(30_000) });
+    lastStatus = denied.status;
+    if (check.ok && publicConfig.enabled === false && lastStatus === expected) return;
+    if (attempt < 5) await new Promise((resolve) => setTimeout(resolve, 3000));
+  }
+  throw new Error(`Sandbox checkout gate did not settle to ${expected} (received ${lastStatus}).`);
+};
 
 await writeConfig(false);
 if (mode === "open") {
@@ -90,10 +104,7 @@ if (mode === "open") {
   try {
     await writeConfig(true);
     deploy();
-    const check = await fetch(`${sandboxOrigin}/v1/config`, { signal: AbortSignal.timeout(30_000) });
-    const publicConfig = await check.json();
-    const denied = await fetch(`${sandboxOrigin}/v1/orders`, { method: "POST", headers: { Origin: "https://ph7builder.com", "Content-Type": "application/json" }, body: "{}" });
-    if (!check.ok || publicConfig.enabled !== false || publicConfig.environment !== "sandbox" || denied.status !== 403) throw new Error("Sandbox is not privately gated.");
+    await verifyGate(true);
     console.log("Sandbox candidate checkout is privately enabled; public checkout is disabled.");
   } catch (error) {
     await writeConfig(false);
@@ -102,9 +113,6 @@ if (mode === "open") {
   }
 } else {
   deploy();
-  const check = await fetch(`${sandboxOrigin}/v1/config`, { signal: AbortSignal.timeout(30_000) });
-  const publicConfig = await check.json();
-  const denied = await fetch(`${sandboxOrigin}/v1/orders`, { method: "POST", headers: { Origin: "https://ph7builder.com", "Content-Type": "application/json" }, body: "{}" });
-  if (!check.ok || publicConfig.enabled !== false || publicConfig.environment !== "sandbox" || denied.status !== 503) throw new Error("Sandbox checkout did not close.");
+  await verifyGate(false);
   console.log("Sandbox checkout is disabled.");
 }
