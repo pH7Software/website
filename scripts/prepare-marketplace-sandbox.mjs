@@ -28,13 +28,17 @@ const bindings = new Map(settings.result.bindings.map((binding) => [binding.name
 const value = (name) => bindings.get(name)?.text;
 const d1 = bindings.get("ORDERS");
 const kv = bindings.get("PACKAGES");
-if (value("PAYPAL_ENVIRONMENT") !== "sandbox" || value("ALLOW_PRODUCTION") !== "false"
-  || value("API_ORIGIN") !== sandboxOrigin || value("MARKETPLACE_ORIGIN") !== "https://ph7builder.com"
-  || value("PACKAGE_STORAGE_DRIVER") !== "kv" || d1?.type !== "d1" || kv?.type !== "kv_namespace"
-  || !d1.id || !kv.namespace_id || d1.id.replaceAll("-", "") === PRODUCTION_D1_ID.replaceAll("-", "")
-  || kv.namespace_id === PRODUCTION_KV_ID) {
-  throw new Error("Sandbox bindings are not isolated from production.");
-}
+const isolationChecks = {
+  sandboxPayPal: value("PAYPAL_ENVIRONMENT") === "sandbox",
+  productionDisabled: value("ALLOW_PRODUCTION") === "false",
+  sandboxOrigin: value("API_ORIGIN") === sandboxOrigin,
+  marketplaceOrigin: value("MARKETPLACE_ORIGIN") === "https://ph7builder.com",
+  kvStorage: value("PACKAGE_STORAGE_DRIVER") === "kv",
+  sandboxDatabase: d1?.type === "d1" && Boolean(d1.id) && d1.id.replaceAll("-", "") !== PRODUCTION_D1_ID.replaceAll("-", ""),
+  sandboxNamespace: kv?.type === "kv_namespace" && Boolean(kv.namespace_id) && kv.namespace_id !== PRODUCTION_KV_ID,
+};
+const failedChecks = Object.entries(isolationChecks).filter(([, passed]) => !passed).map(([name]) => name);
+if (failedChecks.length) throw new Error(`Sandbox Worker isolation check failed: ${failedChecks.join(", ")}.`);
 if (mode === "open" && value("PURCHASES_ENABLED") !== "false") throw new Error("A Sandbox rehearsal is already enabled. Close it before opening another.");
 
 const configPath = await writeMarketplaceWorkerConfig({ values: {
