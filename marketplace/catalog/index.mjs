@@ -1,6 +1,7 @@
 import communityEventsMini from "./community-events-mini.json" with { type: "json" };
 import communityPolls from "./community-polls.json" with { type: "json" };
 import membershipReconciliation from "./membership-reconciliation.json" with { type: "json" };
+import moderationCasework from "./moderation-casework.json" with { type: "json" };
 import releaseRehearsal from "./release-rehearsal.json" with { type: "json" };
 
 // Keep this registry as the single reviewed entry point for both the public
@@ -10,5 +11,6 @@ export const productManifests = Object.freeze([
   communityEventsMini,
   communityPolls,
   membershipReconciliation,
+  moderationCasework,
   releaseRehearsal,
 ]);
