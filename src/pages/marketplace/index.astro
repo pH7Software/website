@@ -1,6 +1,7 @@
 ---
 import ArrowIcon from "../../components/ArrowIcon.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import MarketplaceCompatibility from "../../components/MarketplaceCompatibility.astro";
 import MarketplaceProductCard from "../../components/MarketplaceProductCard.astro";
 import { marketplaceProducts } from "../../data/marketplace";
 import { site } from "../../data/site";
@@ -57,6 +58,7 @@ const schema = {
         <h2 id="catalogue-title">Explore the extensions.</h2>
         <p>Try a sample RSVP or vote. Each extension explains its availability, price and compatibility before you decide.</p>
       </div>
+      <MarketplaceCompatibility products={products} />
       <div class="marketplace-grid">
         {products.map((product) => <MarketplaceProductCard product={product} />)}
       </div>

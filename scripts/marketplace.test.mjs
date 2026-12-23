@@ -9,6 +9,7 @@ import {
   isContributionAllowed,
   isMarketplaceCheckoutReady,
   marketplaceAvailability,
+  marketplaceCompatibility,
   normalizeUsdAmount,
   parseUsdCents,
   validateMarketplaceConfig,
@@ -150,4 +151,20 @@ test("public config cannot enable production checkout", () => {
     catalogUpdatedAt: "2026-11-23",
     checkout: { enabled: true, environment: "production", apiOrigin: "https://example.com" },
   }), /Production checkout cannot be enabled/);
+});
+
+
+test("version checks match declared ranges and reject unknown or newer core versions", () => {
+  const compatibility = product.compatibility;
+  assert.deepEqual(marketplaceCompatibility(compatibility, "20.0.2", "8.3"), { core: "within", php: "within" });
+  assert.deepEqual(marketplaceCompatibility(compatibility, "v20.1.0", "8.5.14"), { core: "within", php: "within" });
+  assert.equal(marketplaceCompatibility(compatibility, "20.0.1").core, "below");
+  assert.equal(marketplaceCompatibility(compatibility, "20.1.1").core, "above");
+  assert.equal(marketplaceCompatibility(compatibility, "20.1.0-rc1").core, "invalid");
+  assert.equal(marketplaceCompatibility(compatibility, "20.1").core, "invalid");
+  assert.equal(marketplaceCompatibility(compatibility, "20.1.0", "8.6").php, "outside");
+  assert.equal(marketplaceCompatibility(compatibility, "20.1.0", "8.2.29").php, "outside");
+  assert.equal(marketplaceCompatibility(compatibility, "20.1.0").php, "unchecked");
+  assert.equal(marketplaceCompatibility(compatibility, "20.1.0", "8.5-dev").php, "invalid");
+  assert.equal(marketplaceCompatibility({ ...compatibility, php: "^8.3" }, "20.1.0", "9.0").php, "outside");
 });

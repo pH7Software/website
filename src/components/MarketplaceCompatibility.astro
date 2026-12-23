@@ -1,0 +1,92 @@
+---
+import type { MarketplaceProduct } from "../data/marketplace";
+import { coreCompatibilityLabel, phpCompatibilityLabel } from "../data/marketplace";
+
+type Props = { products: readonly MarketplaceProduct[] };
+const { products } = Astro.props;
+---
+<section id="check-compatibility" class="compatibility-check" aria-labelledby="compatibility-heading" data-compatibility>
+  <div>
+    <h2 id="compatibility-heading">Will it work on my site?</h2>
+    <p>In your pH7Builder admin dashboard, open <strong>Tool → Info → Software</strong> and find <strong>Software Version → Version</strong>. For PHP, open <strong>Tool → Info → PHP Configuration</strong> and read the PHP version at the top.</p>
+  </div>
+  <form data-compatibility-form hidden>
+    <label>pH7Builder version <input name="core" type="text" placeholder="e.g. 20.1.0" maxlength="24" required autocomplete="off" /></label>
+    <label>PHP version (optional) <input name="php" type="text" placeholder="e.g. 8.5.1" maxlength="24" autocomplete="off" /></label>
+    <button type="submit" class="button button-small">Check compatibility</button>
+  </form>
+  <p class="compatibility-note">This checks the published version ranges in your browser. If your version is too old, <a href="/doc/en/upgrade/">review the upgrade guide</a>.</p>
+  <ul class="compatibility-results" data-compatibility-results hidden aria-live="polite" aria-atomic="true">
+    {products.map((product) => (
+      <li data-product-compatibility={JSON.stringify(product.compatibility)}>
+        <strong>{product.name}</strong>
+        <span>pH7Builder {coreCompatibilityLabel(product)} · PHP {phpCompatibilityLabel(product)}</span>
+        <span data-compatibility-outcome></span>
+        {product.verification.status === "candidate" && <small>Release preview · Purchase unavailable</small>}
+      </li>
+    ))}
+  </ul>
+</section>
+
+<script>
+  import { marketplaceCompatibility } from "../lib/marketplace.mjs";
+  import type { MarketplaceProduct } from "../lib/marketplace.mjs";
+
+  const key = "ph7builder-marketplace-versions";
+  document.querySelectorAll<HTMLElement>("[data-compatibility]").forEach((panel) => {
+    const form = panel.querySelector<HTMLFormElement>("[data-compatibility-form]");
+    const results = panel.querySelector<HTMLElement>("[data-compatibility-results]");
+    const core = form?.querySelector<HTMLInputElement>('[name="core"]');
+    const php = form?.querySelector<HTMLInputElement>('[name="php"]');
+    if (!form || !results || !core || !php) return;
+
+    function showResults() {
+      results!.querySelectorAll<HTMLElement>("[data-product-compatibility]").forEach((item) => {
+        const compatibility = JSON.parse(item.dataset.productCompatibility!) as MarketplaceProduct["compatibility"];
+        const status = marketplaceCompatibility(compatibility, core!.value, php!.value);
+        const output = item.querySelector<HTMLElement>("[data-compatibility-outcome]")!;
+        if (status.core === "invalid") output.textContent = "Enter the complete pH7Builder version, such as 20.1.0.";
+        else if (status.core === "below") output.textContent = `Your version is below the minimum (${compatibility.pH7Builder.min}). Check the upgrade guide first.`;
+        else if (status.core === "above") output.textContent = "Your version is newer than the currently documented range. Wait for confirmed compatibility.";
+        else if (status.php === "invalid") output.textContent = "pH7Builder version fits. Enter a stable PHP version, such as 8.5.1.";
+        else if (status.php === "outside") output.textContent = "pH7Builder version fits, but your PHP version is outside the documented range.";
+        else if (status.php === "unchecked") output.textContent = "pH7Builder version fits. Check PHP compatibility before purchasing.";
+        else output.textContent = "Both version requirements match. Review the installation requirements before purchasing.";
+        output.dataset.match = status.core === "within" && status.php === "within" ? "yes" : "check";
+      });
+      results!.hidden = false;
+    }
+
+    form.hidden = false;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
+      if (saved && typeof saved.core === "string" && typeof saved.php === "string") {
+        core.value = saved.core.slice(0, 24);
+        php.value = saved.php.slice(0, 24);
+        showResults();
+      }
+    } catch { /* The form remains usable without browser storage. */ }
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      showResults();
+      try { sessionStorage.setItem(key, JSON.stringify({ core: core.value, php: php.value })); } catch { /* optional storage */ }
+    });
+    form.addEventListener("input", () => { results.hidden = true; });
+  });
+</script>
+
+<style>
+  .compatibility-check { display: grid; gap: .8rem; padding: clamp(1rem, 2.5vw, 1.5rem); margin-bottom: 1.4rem; border: 1px solid var(--line-dark); border-radius: var(--radius); background: var(--paper-strong); scroll-margin-top: 6rem; }
+  .compatibility-check h2 { font-size: clamp(1.4rem, 2.5vw, 1.9rem); margin-bottom: .35rem; }
+  .compatibility-check p { margin: 0; }
+  form { display: flex; align-items: end; gap: .75rem; flex-wrap: wrap; }
+  form label { display: grid; min-width: 0; flex: 1 1 10rem; gap: .3rem; font-weight: 700; font-size: .86rem; }
+  input { width: 100%; min-height: 2.75rem; padding: .55rem .7rem; border: 1px solid var(--line-dark); border-radius: .4rem; background: var(--paper); color: var(--ink); font: inherit; }
+  .compatibility-note { font-size: .82rem; color: var(--ink-soft); }
+  .compatibility-results { display: grid; gap: .65rem; list-style: none; margin: 0; padding: 0; }
+  .compatibility-results li { display: grid; gap: .2rem; border-top: 1px solid var(--line); padding-top: .65rem; font-size: .9rem; }
+  .compatibility-results li span, .compatibility-results small { color: var(--ink-soft); }
+  .compatibility-results [data-match="yes"] { color: var(--ink); font-weight: 700; }
+  .compatibility-check [hidden] { display: none; }
+  @media (max-width: 620px) { form label, form button { flex-basis: 100%; } }
+</style>

@@ -85,3 +85,8 @@ export function marketplaceAvailability(
 ): Readonly<{ label: string; message: string; available: boolean }>;
 export function isMarketplaceCheckoutReady(config: unknown, sandboxAllowed?: boolean): boolean;
 export function isPayPalApprovalUrl(value: unknown, environment: unknown, orderId: string): value is string;
+export function marketplaceCompatibility(
+  compatibility: MarketplaceProduct["compatibility"],
+  coreVersion: string,
+  phpVersion?: string,
+): { core: "invalid" | "below" | "above" | "within"; php: "invalid" | "unchecked" | "outside" | "within" };

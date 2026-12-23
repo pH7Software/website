@@ -229,3 +229,30 @@ export const marketplaceAvailability = (product, checkoutEnabled = null) => {
     available: true,
   });
 };
+
+// Compare declared release ranges locally. Pre-release and malformed versions
+// remain unknown rather than being treated as supported.
+export const marketplaceCompatibility = (compatibility, coreVersion, phpVersion = "") => {
+  const parse = (value, requirePatch) => {
+    const match = String(value).trim().match(/^v?(\d{1,4})\.(\d{1,4})(?:\.(\d{1,4}))?$/i);
+    if (!match || (requirePatch && !match[3])) return null;
+    return [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
+  };
+  const compare = (first, second) => first[0] - second[0] || first[1] - second[1] || first[2] - second[2];
+  const core = parse(coreVersion, true);
+  const minimum = parse(compatibility.pH7Builder.min, true);
+  const maximum = parse(compatibility.pH7Builder.maxExclusive, true);
+  const coreStatus = !core || !minimum || !maximum ? "invalid"
+    : compare(core, minimum) < 0 ? "below"
+    : compare(core, maximum) >= 0 ? "above" : "within";
+
+  if (!String(phpVersion).trim()) return { core: coreStatus, php: "unchecked" };
+  const php = parse(phpVersion, false);
+  const range = compatibility.php.match(/^>=(\d+\.\d+) <(\d+\.\d+)$/);
+  const caret = compatibility.php.match(/^\^(\d+)\.(\d+)$/);
+  const phpMin = range ? parse(range[1], false) : caret ? [Number(caret[1]), Number(caret[2]), 0] : null;
+  const phpMax = range ? parse(range[2], false) : caret ? [Number(caret[1]) + 1, 0, 0] : null;
+  const phpStatus = !php || !phpMin || !phpMax ? "invalid"
+    : compare(php, phpMin) >= 0 && compare(php, phpMax) < 0 ? "within" : "outside";
+  return { core: coreStatus, php: phpStatus };
+};
