@@ -60,6 +60,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: marketplace-production
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,9 +70,18 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
+      - name: Authenticate to the private marketplace repository
+        if: vars.MARKETPLACE_RELEASE_APP_CLIENT_ID != ''
+        id: marketplace-app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.MARKETPLACE_RELEASE_APP_CLIENT_ID }}
+          owner: pH7Software
+          repositories: marketplace-products
+          permission-actions: read
       - name: Download and verify the latest successful private release artifacts
         env:
-          GH_TOKEN: ${{ secrets.MARKETPLACE_RELEASE_ARTIFACT_TOKEN }}
+          GH_TOKEN: ${{ steps.marketplace-app.outputs.token || secrets.MARKETPLACE_RELEASE_ARTIFACT_TOKEN }}
         run: |
           set -euo pipefail
           repository=pH7Software/marketplace-products
