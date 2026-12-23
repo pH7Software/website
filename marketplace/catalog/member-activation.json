@@ -87,15 +87,23 @@
     "sizeBytes": 8728
   },
   "verification": {
-    "status": "candidate",
-    "verifiedAt": null,
+    "status": "verified",
+    "verifiedAt": "2026-12-23",
     "checks": [
       "PHP syntax, eligibility policy and PHPStan level 0 passed against the current pH7Builder 20.x source.",
       "MySQL 8.4 classified recent, completed, pending, dismissed and existing-member states and verified aggregate-only reporting.",
       "Installation and uninstall create no tracking tables.",
       "Two clean builds produced the same 8,728-byte ZIP and SHA-256.",
-      "Exact ZIP installed and exercised through Module Manager on pH7Builder 20.0.2 and 20.1.0 using PHP 8.3 and MySQL 8.4 in private CI run 51223643481."
+      "Exact ZIP installed and exercised through Module Manager on pH7Builder 20.0.2 and 20.1.0 using PHP 8.3 and MySQL 8.4 in private CI run 51223643481.",
+      "Real US$9 PayPal Sandbox order approved and captured. Repeat capture was idempotent, and the immediate and recovered downloads matched the exact package byte size and SHA-256.",
+      "A full PayPal Sandbox refund completed. The Worker denied subsequent capture and issued no new download URL.",
+      "Recovery of the refunded Sandbox order returned HTTP 404."
     ]
   },
-  "purchasable": false
+  "purchasable": true,
+  "releaseSource": {
+    "commit": "3ff1e3eb55d806cf99537bf9a7f16bad981bd908",
+    "runId": 51223643481,
+    "runAttempt": 1
+  }
 }
