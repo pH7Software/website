@@ -1,0 +1,101 @@
+{
+  "id": "member-activation",
+  "name": "Member Activation",
+  "category": "Engagement",
+  "summary": "Offer recent incomplete members one optional profile-photo step and see aggregate completion locally.",
+  "description": [
+    "Give a newly joined member one focused next action instead of a wizard: add a profile photo through pH7Builder's existing private setting.",
+    "Completed, pending-review and older members are skipped automatically. Dismissal is session-only, and the administrator report reads current aggregates without creating tracking events."
+  ],
+  "outcomes": [
+    "Keep registration and login unchanged while offering a simple post-registration action.",
+    "Avoid repeatedly prompting members who completed the step or await review.",
+    "See 7-day and 30-day aggregate photo completion without an analytics account or member-level event store."
+  ],
+  "decision": {
+    "buyer": "For pH7Builder operators who want a small, privacy-friendly activation prompt without introducing a mandatory onboarding flow.",
+    "bestFor": [
+      "Sites that already use profile photos as an important trust signal.",
+      "Operators willing to add one /next-step link to an existing welcome message or member theme location.",
+      "Local-first sites that do not want third-party behavioural analytics."
+    ],
+    "notFor": "It does not modify registration, automatically edit themes or emails, upload a photo for the member, measure revenue attribution, or guarantee engagement improvement.",
+    "timeToValue": "Install it, review the local aggregate baseline and add /next-step to one existing member welcome location if appropriate."
+  },
+  "version": "1.0.0",
+  "releasedAt": "2026-12-23",
+  "updatedAt": "2026-12-23",
+  "compatibility": {
+    "pH7Builder": {
+      "min": "20.0.2",
+      "maxExclusive": "20.1.1"
+    },
+    "php": ">=8.3 <8.6"
+  },
+  "dependencies": [],
+  "contents": [
+    "Authenticated /next-step member route",
+    "Recent-member, completion and pending-review eligibility policy",
+    "One existing profile-photo action and session-only dismissal",
+    "Administrator-only 7-day and 30-day aggregate report",
+    "No tracking tables, external services or registration mutations",
+    "Module Manager installation and route cleanup"
+  ],
+  "installation": {
+    "target": "_repository/module/member-activation/",
+    "steps": [
+      "Extract member-activation into _repository/module/.",
+      "Install it through Module Manager.",
+      "Review the activation report from the installation confirmation.",
+      "If appropriate, add /next-step to one existing welcome message or member-facing theme location."
+    ],
+    "uninstall": "Uninstall through Module Manager. The friendly route and module files are removed; member profiles and core settings remain unchanged."
+  },
+  "pricing": {
+    "currency": "USD",
+    "minimum": 9,
+    "suggested": 29,
+    "options": [
+      19,
+      29,
+      49
+    ]
+  },
+  "licence": {
+    "name": "pH7Builder Marketplace Commercial Licence",
+    "url": "/marketplace/terms/"
+  },
+  "support": {
+    "periodDays": 30,
+    "policy": "Installation questions and reproducible defects are covered by email for 30 days. Theme customisation, copywriting and engagement consulting are not included."
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "items": [
+        "Adds one optional profile-photo action for recent incomplete members.",
+        "Skips completed, pending-review and existing members automatically.",
+        "Adds session dismissal and aggregate-only local reporting without tracking storage."
+      ]
+    }
+  ],
+  "package": {
+    "filename": "member-activation-1.0.0.zip",
+    "artifactKey": "member-activation/1.0.0/member-activation-1.0.0.zip",
+    "sha256": "e4b4ad5c5359ab34da23a8632b92269c1263b70a9cb74a589e7911da091a3d6f",
+    "sizeBytes": 8728
+  },
+  "verification": {
+    "status": "candidate",
+    "verifiedAt": null,
+    "checks": [
+      "PHP syntax, eligibility policy and PHPStan level 0 passed against the current pH7Builder 20.x source.",
+      "MySQL 8.4 classified recent, completed, pending, dismissed and existing-member states and verified aggregate-only reporting.",
+      "Installation and uninstall create no tracking tables.",
+      "Two clean builds produced the same 8,728-byte ZIP and SHA-256.",
+      "Exact ZIP installed and exercised through Module Manager on pH7Builder 20.0.2 and 20.1.0 using PHP 8.3 and MySQL 8.4 in private CI run 51223643481."
+    ]
+  },
+  "purchasable": false
+}
