@@ -3,13 +3,17 @@ import type { MarketplaceProduct } from "../data/marketplace";
 import { coreCompatibilityLabel, phpCompatibilityLabel } from "../data/marketplace";
 import { marketplaceAvailability } from "../lib/marketplace.mjs";
 
-type Props = { products: readonly MarketplaceProduct[] };
-const { products } = Astro.props;
+type Props = { products: readonly MarketplaceProduct[]; compact?: boolean };
+const { products, compact = false } = Astro.props;
 ---
 <section id="check-compatibility" class="compatibility-check" aria-labelledby="compatibility-heading" data-compatibility>
   <div>
     <h2 id="compatibility-heading">Will it work on my site?</h2>
-    <p>In your pH7Builder admin dashboard, open <strong>Tool → Info → Software</strong> and find <strong>Software Version → Version</strong>. For PHP, open <strong>Tool → Info → PHP Configuration</strong> and read the PHP version at the top.</p>
+    {compact ? (
+      <><p>Enter your installed versions to check every module at once.</p><details class="version-instructions"><summary>Where do I find my versions?</summary><p>In your pH7Builder admin dashboard, open <strong>Tool → Info → Software</strong> and find <strong>Software Version → Version</strong>. For PHP, open <strong>Tool → Info → PHP Configuration</strong> and read the PHP version at the top.</p></details></>
+    ) : (
+      <p>In your pH7Builder admin dashboard, open <strong>Tool → Info → Software</strong> and find <strong>Software Version → Version</strong>. For PHP, open <strong>Tool → Info → PHP Configuration</strong> and read the PHP version at the top.</p>
+    )}
   </div>
   <form data-compatibility-form hidden>
     <label>pH7Builder version <input name="core" type="text" placeholder="e.g. 20.1.0" maxlength="24" required autocomplete="off" /></label>
@@ -82,6 +86,9 @@ const { products } = Astro.props;
   .compatibility-check { display: grid; gap: .8rem; padding: clamp(1rem, 2.5vw, 1.5rem); margin-bottom: 1.4rem; border: 1px solid var(--line-dark); border-radius: var(--radius); background: var(--paper-strong); scroll-margin-top: 6rem; }
   .compatibility-check h2 { font-size: clamp(1.4rem, 2.5vw, 1.9rem); margin-bottom: .35rem; }
   .compatibility-check p { margin: 0; }
+  .version-instructions { margin-top: .45rem; font-size: .85rem; color: var(--ink-soft); }
+  .version-instructions summary { width: fit-content; cursor: pointer; color: var(--ink); font-weight: 650; }
+  .version-instructions p { margin-top: .35rem; }
   form { display: flex; align-items: end; gap: .75rem; flex-wrap: wrap; }
   form label { display: grid; min-width: 0; flex: 1 1 10rem; gap: .3rem; font-weight: 700; font-size: .86rem; }
   input { width: 100%; min-height: 2.75rem; padding: .55rem .7rem; border: 1px solid var(--line-dark); border-radius: .4rem; background: var(--paper); color: var(--ink); font: inherit; }
