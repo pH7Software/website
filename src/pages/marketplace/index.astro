@@ -9,6 +9,11 @@ import { site } from "../../data/site";
 const description = "Official pH7Builder modules for dating websites, matchmaking and social communities. Improve engagement, review membership payments and prepare reliable upgrades on your self-hosted site.";
 const products = marketplaceProducts.filter((product) => product.verification.status !== "retired")
   .sort((a, b) => Number(b.verification.status === "verified") - Number(a.verification.status === "verified"));
+const categories = [...new Set(products.map((product) => product.category))].map((name) => ({
+  name,
+  id: `category-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+  products: products.filter((product) => product.category === name),
+}));
 const events = products.find((product) => product.id === "community-events-mini");
 const polls = products.find((product) => product.id === "community-polls");
 const schema = {
@@ -58,10 +63,18 @@ const schema = {
         <h2 id="catalogue-title">Explore the extensions.</h2>
         <p>Choose by the problem you want to solve. Compare compatibility, try available interactive previews and see which extensions are ready to purchase.</p>
       </div>
+      <nav class="catalogue-categories" aria-label="Browse extension categories">
+        {categories.map((category) => <a href={`#${category.id}`}>{category.name} <small>{category.products.length}</small></a>)}
+      </nav>
       <MarketplaceCompatibility products={products} />
-      <div class="marketplace-grid">
-        {products.map((product) => <MarketplaceProductCard product={product} />)}
-      </div>
+      {categories.map((category) => (
+        <section class="catalogue-category" aria-labelledby={category.id}>
+          <h3 id={category.id}>{category.name}</h3>
+          <div class="marketplace-grid">
+            {category.products.map((product) => <MarketplaceProductCard product={product} />)}
+          </div>
+        </section>
+      ))}
     </div>
   </section>
 
@@ -136,8 +149,14 @@ const schema = {
   #catalogue-title { scroll-margin-top: 6rem; }
   .catalogue-heading { align-items: center; margin-bottom: 1.6rem; }
   .catalogue-heading h2 { font-size: clamp(2rem, 4vw, 3rem); }
+  .catalogue-categories { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: 1.2rem; }
+  .catalogue-categories a { display: inline-flex; align-items: center; gap: .55rem; padding: .5rem .85rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--paper-strong); color: var(--ink); font-size: .86rem; font-weight: 700; text-decoration: none; }
+  .catalogue-categories a:hover, .catalogue-categories a:focus-visible { background: var(--lime); }
+  .catalogue-categories small { color: var(--ink-soft); }
+  .catalogue-category { margin-top: 1.8rem; }
+  .catalogue-category > h3 { font-size: 1.25rem; margin-bottom: .85rem; scroll-margin-top: 6rem; }
   .marketplace-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.25rem, 3vw, 2rem); padding-bottom: .4rem; }
-  .marketplace-grid > :only-child { max-width: 42rem; }
+  .marketplace-grid > :only-child { grid-column: 1 / -1; max-width: 55rem; }
   .standards-grid, .purchase-path-grid { align-items: start; }
   .community-workflow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 1rem clamp(1.5rem, 5vw, 4rem); padding: clamp(1.25rem, 4vw, 2.5rem); border: 1px solid var(--line-dark); border-radius: var(--radius); background: var(--blue-soft); }
   .community-workflow h2 { font-size: clamp(2rem, 4vw, 3rem); }

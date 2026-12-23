@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
 import test from "node:test";
 
 import { createMarketplaceWorker } from "../marketplace-worker/src/index.mjs";
@@ -911,15 +913,25 @@ test("PayPal errors identify the failed step without retaining the response body
 // synthetic releases exist only in this test; public candidates stay closed.
 test("every catalogue product supports isolated payment, exact delivery and recovery when released", async () => {
   const products = productManifests.filter((manifest) => manifest.verification.status !== "retired");
-  const releases = products.map((manifest) => {
-    const bytes = new TextEncoder().encode(`${manifest.id}@${manifest.version}`);
+  const packageDirectory = process.env.MARKETPLACE_TEST_PACKAGE_DIRECTORY;
+  const packageBytes = new Map();
+  const releases = await Promise.all(products.map(async (manifest) => {
+    const bytes = packageDirectory
+      ? await readFile(join(packageDirectory, manifest.package.filename))
+      : Buffer.from(`${manifest.id}@${manifest.version}`);
+    const checksum = createHash("sha256").update(bytes).digest("hex");
+    if (packageDirectory) {
+      assert.equal(bytes.byteLength, manifest.package.sizeBytes, manifest.id);
+      assert.equal(checksum, manifest.package.sha256, manifest.id);
+    }
+    packageBytes.set(manifest.id, bytes);
     return {
       ...manifest,
-      package: { ...manifest.package, sizeBytes: bytes.byteLength },
+      package: { ...manifest.package, sizeBytes: bytes.byteLength, sha256: checksum },
       verification: { ...manifest.verification, status: "verified" },
       purchasable: true,
     };
-  });
+  }));
   const simulatedCatalog = new Map(releases.map((release) => [release.id, release]));
   const actualCatalog = new Map(products.map((manifest) => [manifest.id, manifest]));
   for (const release of releases) {
@@ -929,7 +941,7 @@ test("every catalogue product supports isolated payment, exact delivery and reco
     env.PACKAGES.getWithMetadata = async (key) => {
       const stored = releases.find((item) => item.package.artifactKey === key);
       return stored ? {
-        value: new TextEncoder().encode(`${stored.id}@${stored.version}`).buffer,
+        value: Uint8Array.from(packageBytes.get(stored.id)).buffer,
         metadata: { sha256: stored.package.sha256, sizeBytes: stored.package.sizeBytes, contentType: "application/zip" },
       } : null;
     };
@@ -959,14 +971,16 @@ test("every catalogue product supports isolated payment, exact delivery and reco
     const download = await worker.fetch(new Request((await capture.json()).downloadUrl), env);
     assert.equal(download.status, 200);
     assert.equal(download.headers.get("Content-Disposition"), `attachment; filename="${release.package.filename}"`);
-    assert.equal(await download.text(), `${release.id}@${release.version}`);
+    assert.equal(download.headers.get("X-Package-SHA256"), release.package.sha256);
+    assert.deepEqual(Buffer.from(await download.arrayBuffer()), packageBytes.get(release.id));
     const recovery = await worker.fetch(request("/v1/recover", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ orderId: "ORDER123456789", email: "buyer@example.com" }),
     }), env);
     assert.equal(recovery.status, 200, release.id);
     const recovered = await worker.fetch(new Request((await recovery.json()).downloadUrl), env);
-    assert.equal(await recovered.text(), `${release.id}@${release.version}`);
+    assert.equal(recovered.headers.get("X-Package-SHA256"), release.package.sha256);
+    assert.deepEqual(Buffer.from(await recovered.arrayBuffer()), packageBytes.get(release.id));
     assert.equal(client.state.captureCalls, 1);
   }
 });

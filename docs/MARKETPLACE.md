@@ -57,7 +57,7 @@ The validator rejects a purchasable product unless it is verified.
 
 The catalogue manifests provide the reviewed compatibility and release evidence.
 Verified, purchasable extensions use the same checkout and private package
-delivery mechanism. Membership Reconciliation, Moderation Casework and Release Rehearsal remain
+delivery mechanism. Member Activation, Membership Reconciliation, Moderation Casework and Release Rehearsal remain
 release previews while their final payment evidence is gathered.
 
 ## Adding an official product
@@ -179,7 +179,13 @@ private run has aged out of artifact retention, the check reports that a new
 private verification run is needed before the next release.
 
 Normal pull requests run deterministic catalogue, Worker, safety and site
-checks. The scheduled workflow repeats those checks weekly to catch dependency,
+checks. The catalogue-wide Worker test exercises each listing with simulated
+PayPal, including order isolation, checkout, delivery and recovery. To repeat
+it with exact private release ZIPs, place the reviewed archives in a temporary
+private directory and run `MARKETPLACE_TEST_PACKAGE_DIRECTORY=/path/to/archives
+node --test scripts/marketplace-worker.test.mjs`. The test verifies every
+archive's size, SHA-256 and delivered bytes. The real PayPal Sandbox lifecycle
+remains a separate release check. The scheduled workflow repeats those checks weekly to catch dependency,
 link and build drift. It does not run Codex or publish packages. Product changes
 remain normal reviewed pull requests; an external Codex schedule can propose
 maintenance, but tests and owner-controlled release gates decide publication.
