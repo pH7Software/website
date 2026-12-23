@@ -90,6 +90,7 @@ const createKvClient = () => {
 };
 
 const main = async () => {
+  const verifyStorage = process.argv.includes("--verify-storage");
   const products = validateProductCatalog(productManifests).filter((product) => product.verification.status !== "candidate");
   if (!products.length) return;
   const kv = createKvClient();
@@ -97,7 +98,7 @@ const main = async () => {
     for (const release of product.previousPackages ?? []) {
       await syncPackage({ ...kv, archive: release.package });
     }
-    await syncPackage({ ...kv, archive: product.package, load: product.releaseSource ? () => downloadPackage(product) : undefined });
+    await syncPackage({ ...kv, archive: product.package, load: !verifyStorage && product.releaseSource ? () => downloadPackage(product) : undefined });
   }
 };
 

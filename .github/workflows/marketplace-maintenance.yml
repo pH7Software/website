@@ -55,6 +55,47 @@ jobs:
           fi
           echo '::warning::Production release catalogue could not be verified. Configure and verify the marketplace-production environment before enabling automatic releases.'
 
+  release-credentials:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 4 * * 1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: marketplace-production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Download and verify the latest successful private release artifacts
+        env:
+          GH_TOKEN: ${{ secrets.MARKETPLACE_RELEASE_ARTIFACT_TOKEN }}
+        run: |
+          set -euo pipefail
+          repository=pH7Software/marketplace-products
+          run=$(gh api "repos/$repository/actions/workflows/verify-products.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0]')
+          id=$(jq -er '.id' <<< "$run")
+          commit=$(jq -er '.head_sha' <<< "$run")
+          attempt=$(jq -er '.run_attempt' <<< "$run")
+          name="marketplace-packages-$commit-$attempt"
+          available=$(gh api "repos/$repository/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.expired == false) | .name')
+          if ! grep -Fxq "$name" <<< "$available"; then
+            echo '::warning::Private Actions access works, but no current release archive is available. Re-run the private verification workflow before a release.'
+            exit 0
+          fi
+          directory=$(mktemp -d)
+          trap 'rm -rf "$directory"' EXIT
+          gh run download "$id" --repo "$repository" --name "$name" --dir "$directory"
+          cd "$directory"
+          sha256sum --check --strict --quiet ./*.zip.sha256
+          echo "Private release artifacts downloaded and verified."
+      - name: Verify published packages in production storage without writing
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MARKETPLACE_KV_NAMESPACE_ID: ${{ vars.MARKETPLACE_KV_NAMESPACE_ID }}
+        run: node scripts/sync-marketplace-packages.mjs --verify-storage
+
   verify:
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 4 * * 1'
     runs-on: ubuntu-latest
