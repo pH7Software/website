@@ -137,3 +137,10 @@ export const buildCustomizationRecipe = (area: BuildMapArea): string => [
   "",
   "Keep the change small, preserve authorization and privacy rules, and add tests for changed behaviour.",
 ].join("\n");
+
+export const buildMapShareUrl = (baseUrl: string, areaId: string): string => {
+  const url = new URL(baseUrl);
+  url.search = "";
+  url.hash = `build-map-tab-${encodeURIComponent(areaId)}`;
+  return url.toString();
+};
