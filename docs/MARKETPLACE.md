@@ -170,6 +170,13 @@ its immutable package and release evidence so existing buyers can still recover
 their purchases. Run the sandbox purchase lifecycle separately to verify
 payment and delivery.
 
+The weekly and manually dispatched maintenance workflow also downloads and checks
+the latest successful private release archives and verifies the existing production
+packages through the protected marketplace environment. It does not publish or
+modify storage. A credential or package failure fails this check. If the last
+private run has aged out of artifact retention, the check reports that a new
+private verification run is needed before the next release.
+
 Normal pull requests run deterministic catalogue, Worker, safety and site
 checks. The scheduled workflow repeats those checks weekly to catch dependency,
 link and build drift. It does not run Codex or publish packages. Product changes
