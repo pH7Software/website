@@ -1,0 +1,197 @@
+---
+import ArrowIcon from "./ArrowIcon.astro";
+import { buildCustomizationRecipe, buildMapAreas } from "../data/build-map";
+import { site } from "../data/site";
+
+const firstArea = buildMapAreas[0];
+---
+
+<section id="build-map" class="build-map-section section" aria-labelledby="build-map-title" data-build-map>
+  <div class="shell">
+    <div class="build-map-heading">
+      <div>
+        <p class="eyebrow">The product, mapped</p>
+        <h2 id="build-map-title">Click any part. See where it lives.</h2>
+      </div>
+      <div>
+        <p>Move from the member experience to the real control and source boundaries. Copy a focused recipe for your coding agent.</p>
+        <p class="map-version">Mapped against the published {site.latestRelease} release</p>
+      </div>
+    </div>
+
+    <div class="build-map-workbench">
+      <div class="map-surface">
+        <div class="map-window" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <div>your-product / build map</div>
+        </div>
+        <div class="map-grid" role="tablist" aria-label="Choose a product area">
+          {buildMapAreas.map((area) => (
+            <button
+              id={`build-map-tab-${area.id}`}
+              class={`map-zone map-zone-${area.tone}`}
+              type="button"
+              role="tab"
+              aria-selected={area.id === firstArea.id ? "true" : "false"}
+              aria-controls={`build-map-panel-${area.id}`}
+              tabindex={area.id === firstArea.id ? 0 : -1}
+            >
+              <span>{area.number}</span>
+              <strong>{area.label}</strong>
+              <small>Inspect boundary</small>
+            </button>
+          ))}
+        </div>
+        <div class="map-legend" aria-hidden="true">
+          <span>Member experience</span>
+          <i></i>
+          <span>Admin control</span>
+          <i></i>
+          <span>Source</span>
+        </div>
+      </div>
+
+      <div class="map-inspector">
+        {buildMapAreas.map((area) => (
+          <article
+            id={`build-map-panel-${area.id}`}
+            class="map-panel"
+            role="tabpanel"
+            aria-labelledby={`build-map-tab-${area.id}`}
+            hidden={area.id !== firstArea.id}
+          >
+            <header>
+              <span>{area.number} · {area.label}</span>
+              <h3>{area.title}</h3>
+              <p>{area.outcome}</p>
+            </header>
+            <div class="map-control">
+              <span>Start in the product</span>
+              <strong>{area.control}</strong>
+            </div>
+            <div class="map-paths">
+              <span>Source boundaries</span>
+              {area.sourcePaths.map((path) => <code>{path}</code>)}
+            </div>
+            <div class="map-checks">
+              <span>Prove the change</span>
+              <ul>{area.checks.map((check) => <li>{check}</li>)}</ul>
+            </div>
+            <button class="copy-recipe" type="button" data-copy-recipe data-recipe={buildCustomizationRecipe(area)}>
+              Copy the implementation recipe
+            </button>
+            <p class="copy-status" aria-live="polite" data-copy-status></p>
+          </article>
+        ))}
+        <div class="map-next-step">
+          <p><strong>Building towards launch?</strong> Turn these changes into evidence, not assumptions.</p>
+          <a class="text-link" href="/tools/dating-site-launch-checklist/">Open the launch checklist<ArrowIcon /></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const mapRoot = document.querySelector<HTMLElement>("[data-build-map]");
+  const mapTabs = Array.from(mapRoot?.querySelectorAll<HTMLButtonElement>("[role='tab']") ?? []);
+
+  const selectMapArea = (selectedTab: HTMLButtonElement) => {
+    mapTabs.forEach((tab) => {
+      const isSelected = tab === selectedTab;
+      tab.setAttribute("aria-selected", String(isSelected));
+      tab.tabIndex = isSelected ? 0 : -1;
+      const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "");
+      if (panel) panel.hidden = !isSelected;
+    });
+  };
+
+  mapTabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => selectMapArea(tab));
+    tab.addEventListener("keydown", (event) => {
+      let nextIndex: number | undefined;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (index + 1) % mapTabs.length;
+      if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (index - 1 + mapTabs.length) % mapTabs.length;
+      if (event.key === "Home") nextIndex = 0;
+      if (event.key === "End") nextIndex = mapTabs.length - 1;
+      if (nextIndex === undefined) return;
+      event.preventDefault();
+      selectMapArea(mapTabs[nextIndex]);
+      mapTabs[nextIndex].focus();
+    });
+  });
+
+  mapRoot?.querySelectorAll<HTMLButtonElement>("[data-copy-recipe]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const panel = button.closest<HTMLElement>("[role='tabpanel']");
+      const status = panel?.querySelector<HTMLElement>("[data-copy-status]");
+      try {
+        await navigator.clipboard.writeText(button.dataset.recipe ?? "");
+        button.textContent = "Recipe copied";
+        if (status) status.textContent = "Ready to paste into your coding agent.";
+        window.setTimeout(() => { button.textContent = "Copy the implementation recipe"; }, 2400);
+      } catch {
+        if (status) status.textContent = "Copying was blocked by this browser. The paths above remain available to select.";
+      }
+    });
+  });
+</script>
+
+<style>
+  .build-map-section { overflow: hidden; background: var(--paper-strong); }
+  .build-map-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(19rem, 0.58fr); align-items: end; gap: clamp(2rem, 7vw, 7rem); }
+  .build-map-heading h2 { max-width: 12ch; margin-bottom: 0; }
+  .build-map-heading > div:last-child > p:first-child { color: var(--ink-soft); font-size: 1.08rem; }
+  .map-version { margin: 1rem 0 0; font-family: var(--mono); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+  .build-map-workbench { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(19rem, 0.7fr); margin-top: clamp(1.75rem, 4vw, 3rem); border: 2px solid var(--ink); border-radius: 1rem; background: var(--ink); box-shadow: 14px 14px 0 var(--lime); overflow: hidden; }
+  .map-surface { min-width: 0; padding: clamp(0.8rem, 2vw, 1.35rem); border-right: 2px solid var(--ink); background: #111628; }
+  .map-window { display: grid; grid-template-columns: repeat(3, 0.6rem) 1fr; align-items: center; gap: 0.38rem; min-height: 2.5rem; padding: 0 0.85rem; border-radius: 0.65rem 0.65rem 0 0; background: #d8d9de; }
+  .map-window > span { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--coral); }
+  .map-window > span:nth-child(2) { background: var(--yellow); }
+  .map-window > span:nth-child(3) { background: var(--lime); }
+  .map-window div { width: min(75%, 22rem); padding: 0.28rem 0.7rem; margin-inline: auto; border-radius: 999px; background: white; color: #646978; font-family: var(--mono); font-size: 0.64rem; text-align: center; }
+  .map-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; min-height: 34rem; padding: clamp(1rem, 3vw, 2.5rem); background-image: linear-gradient(rgba(17,22,40,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(17,22,40,.08) 1px, transparent 1px); background-size: 28px 28px; background-color: #f7f4ed; }
+  .map-zone { position: relative; display: grid; min-width: 0; align-content: end; gap: 0.15rem; padding: 1rem; border: 2px solid var(--ink); border-radius: 0.75rem; color: var(--ink); text-align: left; box-shadow: 5px 5px 0 rgba(17,22,40,.22); transition: transform 160ms ease, box-shadow 160ms ease; }
+  .map-zone:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 rgba(17,22,40,.22); }
+  .map-zone[aria-selected="true"] { outline: 4px solid var(--ink); outline-offset: 3px; transform: translate(-2px, -2px); }
+  .map-zone > span { position: absolute; top: 0.75rem; left: 0.75rem; display: grid; width: 2.25rem; height: 2.25rem; place-items: center; border: 1px solid var(--ink); border-radius: 50%; background: rgba(255,255,255,.7); font-family: var(--mono); font-size: 0.68rem; font-weight: 900; }
+  .map-zone strong { font-size: clamp(1.15rem, 2.2vw, 1.65rem); letter-spacing: -0.03em; }
+  .map-zone small { font-family: var(--mono); font-size: 0.62rem; font-weight: 800; text-transform: uppercase; }
+  .map-zone-coral { background: #ff8a75; }
+  .map-zone-lime { background: var(--lime); }
+  .map-zone-blue { background: #a9cdf5; }
+  .map-zone-yellow { background: var(--yellow); }
+  .map-legend { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.55rem; min-height: 3rem; padding: 0.45rem; background: white; color: var(--ink-soft); font-family: var(--mono); font-size: 0.6rem; font-weight: 800; text-transform: uppercase; }
+  .map-legend i { width: 1.8rem; height: 1px; background: var(--ink); }
+  .map-inspector { display: flex; min-width: 0; flex-direction: column; background: var(--paper); }
+  .map-panel { padding: clamp(1.35rem, 3vw, 2.5rem); }
+  .map-panel[hidden] { display: none; }
+  .map-panel header > span, .map-control > span, .map-paths > span, .map-checks > span { display: block; color: var(--coral); font-family: var(--mono); font-size: 0.65rem; font-weight: 900; letter-spacing: 0.07em; text-transform: uppercase; }
+  .map-panel h3 { margin: 0.6rem 0 0.75rem; font-family: var(--serif); font-size: clamp(1.8rem, 3.5vw, 2.7rem); line-height: 1.02; }
+  .map-panel header p { color: var(--ink-soft); }
+  .map-control, .map-paths, .map-checks { padding-top: 1rem; margin-top: 1rem; border-top: 1px solid var(--line); }
+  .map-control strong { display: block; margin-top: 0.4rem; font-size: 0.9rem; }
+  .map-paths code { display: block; padding: 0.55rem 0.65rem; margin-top: 0.45rem; border: 1px solid var(--ink); border-radius: 0.35rem; background: white; font-size: 0.67rem; overflow-wrap: anywhere; }
+  .map-checks ul { padding-left: 1.1rem; margin: 0.65rem 0 0; }
+  .map-checks li { margin-top: 0.35rem; color: var(--ink-soft); font-size: 0.82rem; }
+  .copy-recipe { width: 100%; padding: 0.85rem 1rem; margin-top: 1.25rem; border: 2px solid var(--ink); border-radius: 0.4rem; background: var(--ink); color: white; font-weight: 900; }
+  .copy-recipe:hover { background: var(--blue); }
+  .copy-status { min-height: 1.4rem; margin: 0.45rem 0 0; color: var(--ink-soft); font-size: 0.72rem; }
+  .map-next-step { padding: 1.25rem clamp(1.35rem, 3vw, 2.5rem); margin-top: auto; border-top: 2px solid var(--ink); background: var(--blue-soft); }
+  .map-next-step p { margin: 0 0 0.45rem; font-size: 0.82rem; }
+  @media (max-width: 940px) {
+    .build-map-workbench { grid-template-columns: 1fr; }
+    .map-surface { border-right: 0; border-bottom: 2px solid var(--ink); }
+    .map-grid { min-height: 28rem; }
+  }
+  @media (max-width: 680px) {
+    .build-map-heading { grid-template-columns: 1fr; gap: 1rem; }
+    .build-map-workbench { box-shadow: 8px 8px 0 var(--lime); }
+    .map-grid { min-height: auto; grid-template-columns: 1fr; padding: 1rem; }
+    .map-zone { min-height: 7rem; }
+    .map-legend { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .map-zone { transition: none; }
+  }
+</style>

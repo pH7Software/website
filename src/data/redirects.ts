@@ -21,6 +21,7 @@ export const legacyRedirects: Record<string, string> = {
   pro: "/get-started/",
   "ph7cmspro-dating-builder-solution": "/get-started/",
   "startup-kit-social-business": "/tools/dating-site-launch-checklist/",
+  "launch-checklist": "/tools/dating-site-launch-checklist/",
   "sample-page": "/",
   mission: "/about/",
   "cookie-policy": "/privacy/",

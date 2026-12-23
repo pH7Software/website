@@ -17,6 +17,7 @@ const requiredFiles = [
   "favicon.svg",
   "index.html",
   "index.md",
+  "launch-checklist/index.html",
   "llms.txt",
   "robots.txt",
   "rss.xml",
