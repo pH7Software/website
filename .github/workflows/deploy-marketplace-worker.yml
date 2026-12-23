@@ -105,6 +105,10 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     environment: marketplace-production
+    permissions:
+      contents: read
+      deployments: write
+      id-token: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,11 +118,21 @@ jobs:
         with:
           node-version: 24
 
+      - name: Authenticate to the private marketplace repository
+        if: vars.MARKETPLACE_RELEASE_APP_CLIENT_ID != ''
+        id: marketplace-app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.MARKETPLACE_RELEASE_APP_CLIENT_ID }}
+          owner: pH7Software
+          repositories: marketplace-products
+          permission-actions: read
+
       - name: Check production deployment credentials
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN: ${{ secrets.MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN }}
-          MARKETPLACE_RELEASE_ARTIFACT_TOKEN: ${{ secrets.MARKETPLACE_RELEASE_ARTIFACT_TOKEN }}
+          GH_TOKEN: ${{ steps.marketplace-app.outputs.token || secrets.MARKETPLACE_RELEASE_ARTIFACT_TOKEN }}
           MARKETPLACE_AUTO_RELEASE_ENABLED: ${{ vars.MARKETPLACE_AUTO_RELEASE_ENABLED }}
         run: |
           missing=0
@@ -128,8 +142,8 @@ jobs:
               missing=1
             fi
           done
-          if [[ "$MARKETPLACE_AUTO_RELEASE_ENABLED" == 'true' && -z "$MARKETPLACE_RELEASE_ARTIFACT_TOKEN" ]]; then
-            echo '::error::Configure MARKETPLACE_RELEASE_ARTIFACT_TOKEN in marketplace-production.'
+          if [[ "$MARKETPLACE_AUTO_RELEASE_ENABLED" == 'true' && -z "$GH_TOKEN" ]]; then
+            echo '::error::Configure private artifact access in marketplace-production.'
             missing=1
           fi
           exit "$missing"
@@ -152,7 +166,7 @@ jobs:
 
       - name: Synchronise verified release packages
         env:
-          GH_TOKEN: ${{ secrets.MARKETPLACE_RELEASE_ARTIFACT_TOKEN }}
+          GH_TOKEN: ${{ steps.marketplace-app.outputs.token || secrets.MARKETPLACE_RELEASE_ARTIFACT_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           MARKETPLACE_KV_NAMESPACE_ID: ${{ vars.MARKETPLACE_KV_NAMESPACE_ID }}
