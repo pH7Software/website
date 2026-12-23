@@ -31,3 +31,9 @@ export const coreCompatibilityLabel = (product: MarketplaceProduct): string => {
 
 export const phpCompatibilityLabel = (product: MarketplaceProduct): string =>
   product.compatibility.php === ">=8.3 <8.6" ? "8.3–8.5" : product.compatibility.php;
+
+// Editorial buying guidance describes real operator friction without forecasting revenue.
+export const marketplaceTradeoffs: Readonly<Record<string, string>> = Object.freeze({
+  "community-events-mini": "When RSVPs live in message threads, you can lose track of places, spend time chasing replies, and leave members unsure whether they can attend.",
+  "community-polls": "Planning by guesswork can mean spending time on activities members have little interest in, making it harder to build participation.",
+});
