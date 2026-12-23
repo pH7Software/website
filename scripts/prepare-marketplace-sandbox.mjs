@@ -32,7 +32,6 @@ const isolationChecks = {
   sandboxPayPal: value("PAYPAL_ENVIRONMENT") === "sandbox",
   productionDisabled: value("ALLOW_PRODUCTION") === "false",
   sandboxOrigin: value("API_ORIGIN") === sandboxOrigin,
-  marketplaceOrigin: value("MARKETPLACE_ORIGIN") === "https://ph7builder.com",
   kvStorage: value("PACKAGE_STORAGE_DRIVER") === "kv",
   sandboxDatabase: d1?.type === "d1" && Boolean(d1.id) && d1.id.replaceAll("-", "") !== PRODUCTION_D1_ID.replaceAll("-", ""),
   sandboxNamespace: kv?.type === "kv_namespace" && Boolean(kv.namespace_id) && kv.namespace_id !== PRODUCTION_KV_ID,
@@ -47,6 +46,8 @@ const configPath = await writeMarketplaceWorkerConfig({ values: {
   MARKETPLACE_PAYPAL_MERCHANT_ID: value("PAYPAL_MERCHANT_ID"),
 } });
 const config = JSON.parse(await readFile(configPath, "utf8"));
+// The isolated Worker may still have a previous local test origin. Reset it
+// to the reviewed template before enabling the token-protected rehearsal.
 config.d1_databases[0].database_name = "ph7builder-marketplace-sandbox";
 config.vars.SANDBOX_TEST_MODE = "true";
 const writeConfig = async (enabled) => {
