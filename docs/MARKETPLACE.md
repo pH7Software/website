@@ -57,7 +57,7 @@ The validator rejects a purchasable product unless it is verified.
 
 The catalogue manifests provide the reviewed compatibility and release evidence.
 Verified, purchasable extensions use the same checkout and private package
-delivery mechanism. Membership Reconciliation and Release Rehearsal remain
+delivery mechanism. Membership Reconciliation, Moderation Casework and Release Rehearsal remain
 release previews while their final payment evidence is gathered.
 
 ## Adding an official product

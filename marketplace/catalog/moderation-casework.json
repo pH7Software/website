@@ -1,0 +1,101 @@
+{
+  "id": "moderation-casework",
+  "name": "Moderation Casework",
+  "category": "Operations",
+  "summary": "Give each abuse report a clear owner, due time, handover path and minimal decision history.",
+  "description": [
+    "Start a case from an existing pH7Builder abuse report and atomically claim responsibility so two moderators do not unknowingly duplicate work.",
+    "Set a due time, hand the case to another active moderator and record the operational outcome while keeping evidence and sanctions in the existing core controls."
+  ],
+  "outcomes": [
+    "See which reports are unassigned, owned, overdue or decided.",
+    "Prevent silent case stealing with atomic owner-only transitions.",
+    "Retain a small operational history without copying member messages, report descriptions or media."
+  ],
+  "decision": {
+    "buyer": "For pH7Builder operators with more than one administrator or a report queue that can no longer be handled reliably from memory.",
+    "bestFor": [
+      "Sites where moderators need explicit ownership and handover.",
+      "Teams that need due-time visibility without adopting a separate helpdesk.",
+      "Operators who want a minimal audit trail while keeping sensitive evidence in pH7Builder."
+    ],
+    "notFor": "It does not inspect evidence automatically, ban members, delete content, replace legal or safety judgement, or copy private report evidence into another store.",
+    "timeToValue": "Install it, start a case from an existing report and the creator immediately becomes its accountable owner."
+  },
+  "version": "1.0.0",
+  "releasedAt": "2026-12-23",
+  "updatedAt": "2026-12-23",
+  "compatibility": {
+    "pH7Builder": {
+      "min": "20.0.2",
+      "maxExclusive": "20.1.1"
+    },
+    "php": ">=8.3 <8.6"
+  },
+  "dependencies": [],
+  "contents": [
+    "Administrator-only report queue and case detail workflow",
+    "Atomic case ownership, release and active-moderator handover",
+    "Bounded UTC due times and overdue visibility",
+    "Owner-only resolve, dismiss and reopen transitions",
+    "Deletion-safe minimal event history",
+    "Module Manager installation and clean uninstall"
+  ],
+  "installation": {
+    "target": "_repository/module/moderation-casework/",
+    "steps": [
+      "Extract moderation-casework into _repository/module/.",
+      "Install it through Module Manager.",
+      "Open the installation confirmation's casework link.",
+      "Start and claim an available core report, then review its evidence in the core report view."
+    ],
+    "uninstall": "Uninstall through Module Manager. Only casework metadata is removed; core reports, members, content and sanctions are unchanged."
+  },
+  "pricing": {
+    "currency": "USD",
+    "minimum": 9,
+    "suggested": 49,
+    "options": [
+      29,
+      49,
+      79
+    ]
+  },
+  "licence": {
+    "name": "pH7Builder Marketplace Commercial Licence",
+    "url": "/marketplace/terms/"
+  },
+  "support": {
+    "periodDays": 30,
+    "policy": "Installation questions and reproducible defects are covered by email for 30 days. Moderation decisions, policy design and legal advice are not included."
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "items": [
+        "Adds atomic ownership and handover around existing abuse reports.",
+        "Adds due times, overdue visibility and owner-only decisions.",
+        "Keeps minimal workflow history without copying sensitive report evidence."
+      ]
+    }
+  ],
+  "package": {
+    "filename": "moderation-casework-1.0.0.zip",
+    "artifactKey": "moderation-casework/1.0.0/moderation-casework-1.0.0.zip",
+    "sha256": "d491e5255d639e0dc2a80d454749ea18d40736e9d94028a924fa5a7a1607af61",
+    "sizeBytes": 11870
+  },
+  "verification": {
+    "status": "candidate",
+    "verifiedAt": null,
+    "checks": [
+      "PHP syntax, input policy and PHPStan level 0 passed against the current pH7Builder 20.x source.",
+      "MySQL 8.4 exercised concurrent creation, claim conflict, handover, permission loss, decision retry and report removal.",
+      "MySQL installation, foreign-key cleanup and uninstall passed.",
+      "Two clean builds produced the same 11,870-byte ZIP and SHA-256.",
+      "Exact ZIP installed and exercised through Module Manager on pH7Builder 20.0.2 and 20.1.0 using PHP 8.3 and MySQL 8.4 in private CI run 51222292894."
+    ]
+  },
+  "purchasable": false
+}
