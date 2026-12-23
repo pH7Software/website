@@ -258,7 +258,12 @@ const marketplaceMarkdown = path.join(dist, "marketplace/index.md");
 if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
   const catalogue = await readFile(marketplaceIndex, "utf8");
   const guide = await readFile(marketplaceMarkdown, "utf8");
-  for (const product of productManifests.filter((item) => item.verification.status !== "retired")) {
+  const catalogueProducts = productManifests.filter((item) => item.verification.status !== "retired");
+  if ((catalogue.match(/<div class="marketplace-grid"/g) ?? []).length !== 1
+    || (catalogue.match(/<article\b[^>]*class="marketplace-card"/g) ?? []).length !== catalogueProducts.length) {
+    failures.add("Marketplace catalogue must render every module once in a single grid.");
+  }
+  for (const product of catalogueProducts) {
     const route = `/marketplace/${product.id}/`;
     const productPage = path.join(dist, route.slice(1), "index.html");
     if (!catalogue.includes(route) || !guide.includes(product.name) || !guide.includes(route)) {

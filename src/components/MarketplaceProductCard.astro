@@ -1,52 +1,40 @@
 ---
 import ArrowIcon from "./ArrowIcon.astro";
-import CommunityEventsPreview from "./CommunityEventsPreview.astro";
-import CommunityPollsPreview from "./CommunityPollsPreview.astro";
-import { coreCompatibilityLabel, marketplaceTradeoffs, phpCompatibilityLabel } from "../data/marketplace";
+import { coreCompatibilityLabel, phpCompatibilityLabel } from "../data/marketplace";
 import type { MarketplaceProduct } from "../data/marketplace";
 import { formatUsd, marketplaceAvailability } from "../lib/marketplace.mjs";
 
 type Props = {
   product: MarketplaceProduct;
+  anchorId?: string;
 };
 
-const { product } = Astro.props;
+const { product, anchorId } = Astro.props;
 const isVerified = product.verification.status === "verified";
+const canPurchase = isVerified && product.purchasable;
 const availability = marketplaceAvailability(product);
 const path = `/marketplace/${product.id}/`;
+const titleId = `module-${product.id}`;
 ---
 
-<article class:list={["marketplace-card", { candidate: !isVerified }]}>
-  <div class="marketplace-card-topline">
-    <span>{product.category}</span>
-    <span class:list={["release-state", { verified: isVerified }]}>{availability.label}</span>
+<article id={anchorId} class="marketplace-card" aria-labelledby={titleId}>
+  <div class="marketplace-card-meta">
+    <span class="card-category">{product.category}</span>
+    <span class:list={["release-state", { verified: canPurchase }]}>{availability.label}</span>
   </div>
-  <div class="marketplace-card-intro">
-    <h4><a href={path}>{product.name}</a></h4>
-    <p>{product.summary}</p>
-    <p class="buyer-fit"><strong>Best for</strong> {product.decision.buyer.replace(/^For /, "")}</p>
-  </div>
-  {marketplaceTradeoffs[product.id] && <p class="operator-cost"><strong>Why it matters</strong> {marketplaceTradeoffs[product.id]}</p>}
-  <div class="marketplace-card-price">
-    {isVerified ? (
-      <p><strong>{formatUsd(product.pricing.minimum)} USD minimum</strong><span>Pay what you wish · One-time purchase</span></p>
-    ) : (
-      <p><strong>Release preview</strong><span>Purchases will open after release approval.</span></p>
-    )}
-  </div>
-  {product.id === "community-events-mini" && <CommunityEventsPreview compact />}
-  {product.id === "community-polls" && <CommunityPollsPreview />}
-  <ul class="plain-list compact-list">
-    {product.outcomes.slice(0, 3).map((outcome) => <li>{outcome}</li>)}
-  </ul>
+  <h3 id={titleId}><a href={path}>{product.name}</a></h3>
+  <p class="card-summary">{product.summary}</p>
+  <p class="card-compatibility">pH7Builder {coreCompatibilityLabel(product)} <span>·</span> PHP {phpCompatibilityLabel(product)}</p>
   <div class="marketplace-card-footer">
-    <div class="marketplace-card-details">
-      <p><strong>{isVerified ? "Tested with" : "Documented for"} pH7Builder {coreCompatibilityLabel(product)}</strong></p>
-      <p>Minimum {product.compatibility.pH7Builder.min} · PHP {phpCompatibilityLabel(product)}</p>
-      <a class="version-help" href="#check-compatibility">Check your installation</a>
+    <div class="card-price">
+      {canPurchase ? (
+        <><strong>{formatUsd(product.pricing.minimum)}</strong><span> USD minimum</span></>
+      ) : (
+        <strong>{availability.label}</strong>
+      )}
     </div>
-    <a class:list={["button button-small", { "button-secondary": !isVerified }]} href={path}>
-      {isVerified ? `Explore ${product.name}` : `Preview ${product.name}`}<ArrowIcon />
+    <a class:list={["button button-small card-action", { "button-secondary": !canPurchase }]} href={path} aria-label={`${canPurchase ? "View" : "Preview"} ${product.name}`}>
+      {canPurchase ? "View module" : "Preview"}<ArrowIcon />
     </a>
   </div>
 </article>
@@ -54,46 +42,43 @@ const path = `/marketplace/${product.id}/`;
 <style>
   .marketplace-card {
     display: flex;
-    min-width: 0;
     flex-direction: column;
-    gap: 1.05rem;
-    padding: clamp(1.15rem, 2.6vw, 1.9rem);
-    border: 2px solid var(--ink);
+    min-width: 0;
+    padding: clamp(1.35rem, 2.1vw, 1.85rem);
+    border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--paper-strong);
-    box-shadow: 5px 5px 0 var(--ink);
+    box-shadow: 0 3px 12px rgba(24, 19, 45, .035);
+    scroll-margin-top: 6rem;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
   }
-  .marketplace-card.candidate { box-shadow: 5px 5px 0 var(--blue); }
-  .marketplace-card-topline, .marketplace-card-footer {
+  .marketplace-card:hover, .marketplace-card:focus-within {
+    border-color: var(--line-dark);
+    box-shadow: 0 6px 20px rgba(24, 19, 45, .08);
+  }
+  .marketplace-card-meta, .marketplace-card-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: .75rem;
+    gap: .65rem;
     flex-wrap: wrap;
   }
-  .marketplace-card-topline > span:first-child { font-family: var(--mono); font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
-  .release-state { padding: .25rem .6rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--blue-soft); font-weight: 700; font-size: .78rem; }
-  .release-state.verified { background: var(--lime); }
-  .marketplace-card-intro { min-height: 6.2rem; }
-  .marketplace-card-intro .buyer-fit { margin-top: .65rem; font-size: .88rem; }
-  .buyer-fit strong { color: var(--ink); }
-  .version-help { font-size: .82rem; }
-  .marketplace-card h4 { margin-bottom: .5rem; font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.12; }
-  .marketplace-card h4 a { color: inherit; text-decoration-color: var(--coral); text-underline-offset: .15em; }
-  .marketplace-card-intro p, .marketplace-card-details p { margin: 0; color: var(--ink-soft); }
-  .marketplace-card ul { margin: .15rem 0 0; }
-  .marketplace-card-details { min-width: 0; flex: 1 1 10rem; font-size: .88rem; }
-  .marketplace-card-details strong { color: var(--ink); }
-  .operator-cost { margin: 0; padding: .65rem .8rem; border-left: 3px solid var(--coral); font-size: .9rem; color: var(--ink-soft); }
-  .operator-cost strong { display: block; color: var(--ink); }
-  .marketplace-card-price { border-top: 1px solid var(--line); padding-top: .8rem; }
-  .marketplace-card-price p { display: grid; gap: .2rem; margin: 0; }
-  .marketplace-card-price strong { font-size: 1.12rem; }
-  .marketplace-card-price span { color: var(--ink-soft); font-size: .83rem; }
-  .marketplace-card-footer { align-items: center; margin-top: auto; padding-top: .9rem; border-top: 1px solid var(--line); }
-  .marketplace-card-footer .button { font-size: .82rem; }
-  @media (max-width: 620px) {
-    .marketplace-card-intro { min-height: 0; }
-    .marketplace-card-footer .button { width: 100%; }
-  }
+  .marketplace-card-meta { margin-bottom: 1.2rem; }
+  .card-category { color: var(--ink-soft); font-family: var(--mono); font-size: .73rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+  .release-state { display: inline-flex; align-items: center; gap: .4rem; color: var(--ink-soft); font-size: .75rem; font-weight: 650; }
+  .release-state::before { content: ""; width: .46rem; height: .46rem; border-radius: 50%; background: var(--blue); }
+  .release-state.verified::before { background: var(--lime-dark); }
+  .marketplace-card h3 { margin: 0 0 .65rem; font-size: clamp(1.42rem, 2.1vw, 1.75rem); line-height: 1.2; letter-spacing: -.035em; }
+  .marketplace-card h3 a { color: inherit; text-decoration: none; }
+  .marketplace-card h3 a:hover, .marketplace-card h3 a:focus-visible { text-decoration: underline; text-decoration-color: var(--coral); text-underline-offset: .15em; }
+  .card-summary { margin: 0 0 1.5rem; color: var(--ink-soft); font-size: 1rem; line-height: 1.6; }
+  .card-compatibility { margin: auto 0 1rem; color: var(--ink-soft); font-size: .8rem; line-height: 1.5; }
+  .card-compatibility span { margin-inline: .15rem; }
+  .marketplace-card-footer { border-top: 1px solid var(--line); padding-top: 1rem; }
+  .card-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem; }
+  .card-price strong { font-size: 1.35rem; line-height: 1.2; }
+  .card-price span { color: var(--ink-soft); font-size: .75rem; }
+  .card-action { min-height: 2.75rem; border-width: 1px; box-shadow: none; border-radius: .55rem; white-space: nowrap; }
+  .card-action:hover { box-shadow: 2px 2px 0 var(--ink); transform: none; }
+  @media (max-width: 360px) { .card-action { width: 100%; } }
 </style>
