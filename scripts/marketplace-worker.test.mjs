@@ -6,6 +6,7 @@ import { createMarketplaceWorker } from "../marketplace-worker/src/index.mjs";
 import { createPayPalClient, paypalWebhookVerificationPayload } from "../marketplace-worker/src/paypal.mjs";
 import { createDownloadToken } from "../marketplace-worker/src/security.mjs";
 import { maximumKvPackageBytes } from "../marketplace-worker/src/storage.mjs";
+import { productManifests } from "../marketplace/catalog/index.mjs";
 
 const baseProduct = JSON.parse(await readFile(
   new URL("../marketplace/catalog/community-events-mini.json", import.meta.url),
@@ -115,7 +116,7 @@ class MockD1 {
   }
 }
 
-const paypal = ({ createStatus = "CREATED", links = approvalLinks } = {}) => {
+const paypal = ({ createStatus = "CREATED", links = approvalLinks, purchasedProduct = product, amount = "29.00" } = {}) => {
   const state = {
     createCalls: 0,
     captureCalls: 0,
@@ -139,12 +140,12 @@ const paypal = ({ createStatus = "CREATED", links = approvalLinks } = {}) => {
       return {
         status: "COMPLETED",
         purchase_units: [{
-          custom_id: `${product.id}@${product.version}`,
+          custom_id: `${purchasedProduct.id}@${purchasedProduct.version}`,
           payee: { merchant_id: state.mismatchedMerchant ? "2WRNGMERCHANT" : "2BCDEFGHJKLMN" },
           payments: { captures: [{
             id: "CAPTURE123456",
             status: state.captureStatus,
-            amount: { currency_code: "USD", value: state.mismatchedCapture ? "99.00" : "29.00" },
+            amount: { currency_code: "USD", value: state.mismatchedCapture ? "99.00" : amount },
           }] },
         }],
       };
@@ -156,12 +157,12 @@ const paypal = ({ createStatus = "CREATED", links = approvalLinks } = {}) => {
         links,
         payer: { email_address: "buyer@example.com" },
         purchase_units: [{
-          custom_id: `${product.id}@${product.version}`,
+          custom_id: `${purchasedProduct.id}@${purchasedProduct.version}`,
           payee: { merchant_id: state.mismatchedMerchant ? "2WRNGMERCHANT" : "2BCDEFGHJKLMN" },
           payments: { captures: [{
             id: state.remoteCaptureId,
             status: state.remoteCaptureStatus,
-            amount: { currency_code: "USD", value: state.mismatchedCapture ? "99.00" : "29.00" },
+            amount: { currency_code: "USD", value: state.mismatchedCapture ? "99.00" : amount },
           }] },
         }],
       };
@@ -904,4 +905,68 @@ test("PayPal errors identify the failed step without retaining the response body
     status: 503,
     code: undefined,
   });
+});
+
+// Exercise the same checkout and delivery path for every catalogue entry. The
+// synthetic releases exist only in this test; public candidates stay closed.
+test("every catalogue product supports isolated payment, exact delivery and recovery when released", async () => {
+  const products = productManifests.filter((manifest) => manifest.verification.status !== "retired");
+  const releases = products.map((manifest) => {
+    const bytes = new TextEncoder().encode(`${manifest.id}@${manifest.version}`);
+    return {
+      ...manifest,
+      package: { ...manifest.package, sizeBytes: bytes.byteLength },
+      verification: { ...manifest.verification, status: "verified" },
+      purchasable: true,
+    };
+  });
+  const simulatedCatalog = new Map(releases.map((release) => [release.id, release]));
+  const actualCatalog = new Map(products.map((manifest) => [manifest.id, manifest]));
+  for (const release of releases) {
+    const amount = `${release.pricing.minimum}.00`;
+    const client = paypal({ purchasedProduct: release, amount });
+    const env = environment();
+    env.PACKAGES.getWithMetadata = async (key) => {
+      const stored = releases.find((item) => item.package.artifactKey === key);
+      return stored ? {
+        value: new TextEncoder().encode(`${stored.id}@${stored.version}`).buffer,
+        metadata: { sha256: stored.package.sha256, sizeBytes: stored.package.sizeBytes, contentType: "application/zip" },
+      } : null;
+    };
+    const body = orderBody({ productId: release.id, productVersion: release.version, amount });
+    if (!actualCatalog.get(release.id).purchasable) {
+      const closed = await createOrder(newWorker(client, { catalog: actualCatalog }), env, "candidate-closed-1234", body);
+      assert.equal(closed.status, 404, release.id);
+      assert.equal(client.state.createCalls, 0);
+    }
+    const worker = newWorker(client, { catalog: simulatedCatalog });
+    assert.equal((await createOrder(worker, env, "catalogue-order-1234", body)).status, 201, release.id);
+    assert.equal(client.state.lastPayload.purchase_units[0].custom_id, `${release.id}@${release.version}`);
+    assert.equal(client.state.lastPayload.purchase_units[0].amount.value, amount);
+    assert.equal(client.state.lastPayload.payment_source.paypal.experience_context.return_url,
+      `https://ph7builder.com/marketplace/${release.id}/?checkout=return`);
+    const other = releases.find((item) => item.id !== release.id);
+    if (other) {
+      const wrong = await createOrder(worker, env, "catalogue-order-1234", orderBody({
+        productId: other.id, productVersion: other.version, amount: `${other.pricing.minimum}.00`,
+      }));
+      assert.equal(wrong.status, 409, "An existing order cannot be moved to another product");
+    }
+    const capture = await worker.fetch(request("/v1/orders/ORDER123456789/capture", {
+      method: "POST", headers: { "Idempotency-Key": "capture-catalogue-order-1234" },
+    }), env);
+    assert.equal(capture.status, 200, release.id);
+    const download = await worker.fetch(new Request((await capture.json()).downloadUrl), env);
+    assert.equal(download.status, 200);
+    assert.equal(download.headers.get("Content-Disposition"), `attachment; filename="${release.package.filename}"`);
+    assert.equal(await download.text(), `${release.id}@${release.version}`);
+    const recovery = await worker.fetch(request("/v1/recover", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId: "ORDER123456789", email: "buyer@example.com" }),
+    }), env);
+    assert.equal(recovery.status, 200, release.id);
+    const recovered = await worker.fetch(new Request((await recovery.json()).downloadUrl), env);
+    assert.equal(await recovered.text(), `${release.id}@${release.version}`);
+    assert.equal(client.state.captureCalls, 1);
+  }
 });

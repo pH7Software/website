@@ -1,0 +1,100 @@
+{
+  "id": "membership-reconciliation",
+  "name": "Membership Reconciliation",
+  "category": "Billing",
+  "summary": "Compare a PayPal Activity report with local completed payments and current membership access without changing either system.",
+  "description": [
+    "Upload a bounded PayPal Activity CSV and review stable transaction references against pH7Builder's completed PayPal records.",
+    "Surface reversals, amount or currency differences, missing local records and current membership mismatches. The report stays temporary and every correction remains a human decision."
+  ],
+  "outcomes": [
+    "Find a completed provider payment without a matching local record.",
+    "See a refund or reversal alongside the member's current group.",
+    "Review amount, currency and latest-membership discrepancies without automatic mutations."
+  ],
+  "decision": {
+    "buyer": "For pH7Builder operators selling memberships through PayPal who need a bounded exception review.",
+    "bestFor": [
+      "Reviewing a specific PayPal Activity export period.",
+      "Investigating access after a reversal or a missing local completion.",
+      "Keeping payment and membership corrections under administrator control."
+    ],
+    "notFor": "It does not contact PayPal, store reports, issue refunds or change membership access. Unsupported gateways require their own verified report format.",
+    "timeToValue": "Export the relevant PayPal period, upload the CSV and review the highest-risk differences first."
+  },
+  "version": "1.0.0",
+  "releasedAt": "2026-12-23",
+  "updatedAt": "2026-12-23",
+  "compatibility": {
+    "pH7Builder": {
+      "min": "20.0.2",
+      "maxExclusive": "20.1.1"
+    },
+    "php": ">=8.3 <8.6"
+  },
+  "dependencies": [],
+  "contents": [
+    "Administrator-only PayPal CSV review",
+    "Stable transaction, amount, currency and access comparison",
+    "Temporary in-request report processing",
+    "Module Manager installation and removal instructions",
+    "Installation guide, changelog and commercial licence"
+  ],
+  "installation": {
+    "target": "_repository/module/membership-reconciliation/",
+    "steps": [
+      "Back up pH7Builder and export the relevant period from PayPal Activity as CSV.",
+      "Extract membership-reconciliation into _repository/module/ and install it through Module Manager.",
+      "Open Review a PayPal report from the installation confirmation and upload the bounded CSV.",
+      "Investigate each exception in both systems before making a separate manual correction."
+    ],
+    "uninstall": "Uninstall through Module Manager. The module stores no uploaded reports and changes no payment or membership records."
+  },
+  "pricing": {
+    "currency": "USD",
+    "minimum": 9,
+    "suggested": 49,
+    "options": [
+      29,
+      49,
+      79
+    ]
+  },
+  "licence": {
+    "name": "pH7Builder Marketplace Commercial Licence",
+    "url": "/marketplace/terms/"
+  },
+  "support": {
+    "periodDays": 30,
+    "policy": "Installation questions and reproducible parsing or comparison defects are covered by email for 30 days. Payment investigation and account correction are not included."
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-23",
+      "items": [
+        "Compares a temporary PayPal Activity CSV with completed local transactions.",
+        "Flags reversals, amount or currency mismatches, missing local records and access differences.",
+        "Ignores personal report columns and performs no payment or membership mutations."
+      ]
+    }
+  ],
+  "package": {
+    "filename": "membership-reconciliation-1.0.0.zip",
+    "artifactKey": "membership-reconciliation/1.0.0/membership-reconciliation-1.0.0.zip",
+    "sha256": "2a7905a8c9e6f6e66639fc3d6509f715aceb1f0caac45ebd02374ade373200ac",
+    "sizeBytes": 10537
+  },
+  "verification": {
+    "status": "candidate",
+    "verifiedAt": null,
+    "checks": [
+      "CSV parsing and payment/access comparison behaviour passed on PHP 8.5.",
+      "PHPStan level 0 passed against the current pH7Builder 20.x source.",
+      "MySQL 8.4 installation and uninstall confirmed that no report-storage tables are created.",
+      "Two clean builds produced the same 10,537-byte ZIP and SHA-256.",
+      "Exact package installed through Module Manager and completed first-use checks on pH7Builder 20.0.2 and 20.1.0 with PHP 8.3 and MySQL 8.4 in private release CI run 51219692641."
+    ]
+  },
+  "purchasable": false
+}
