@@ -41,3 +41,23 @@ export const marketplaceTradeoffs: Readonly<Record<string, string>> = Object.fre
   "moderation-casework": "Without clear ownership, moderators can duplicate work or leave reports unresolved. A visible queue and handovers help teams keep sensitive cases moving.",
   "release-rehearsal": "An upgrade can look successful while a required module or schema is missing. Finding those differences on staging gives you time to investigate before affecting members.",
 });
+
+// Practical examples use only the capabilities provided by each released module.
+export const marketplaceProductExamples: Readonly<Record<string, { headline: string; example: string }>> = Object.freeze({
+  "member-activation": {
+    headline: "Help new members take their first step.",
+    example: "A new member joins without a profile photo. Offer the optional next step from your welcome page, then review local 7-day and 30-day photo completion to see how many members have completed it.",
+  },
+  "membership-reconciliation": {
+    headline: "Find payment and access gaps.",
+    example: "A member says they paid but still have limited access. Upload the PayPal Activity CSV for that period to review unmatched payments, refunds and differences in membership access before acting.",
+  },
+  "moderation-casework": {
+    headline: "Give every report a clear owner.",
+    example: "Two moderators are covering different shifts. Start a case from an existing report, record a due time, hand it over when needed and retain a minimal decision history without duplicating private evidence.",
+  },
+  "release-rehearsal": {
+    headline: "See what changed before going live.",
+    example: "Before upgrading your customised dating site, record a baseline on staging. Compare it with the upgraded installation to find missing modules, schema discrepancies and aggregate changes worth reviewing.",
+  },
+});
