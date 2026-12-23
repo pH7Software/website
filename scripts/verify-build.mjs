@@ -275,6 +275,12 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
       if (html.includes('data-marketplace-checkout="eligible"') !== eligible) {
         failures.add(`Marketplace product page checkout does not match release state: ${product.id}`);
       }
+      const previewAttribute = product.id === "community-events-mini" ? "data-event-preview"
+        : product.id === "community-polls" ? "data-poll-preview"
+          : ["member-activation", "membership-reconciliation", "moderation-casework", "release-rehearsal"].includes(product.id) ? "data-workflow-preview" : null;
+      if (eligible && previewAttribute && !html.includes(previewAttribute)) {
+        failures.add(`Marketplace product page is missing its interactive example: ${product.id}`);
+      }
       if (!html.includes(`${product.installation.target}config/config.ini`) || !html.includes('id="installation-title"')) {
         failures.add(`Marketplace installation guide is missing the expected module folder: ${product.id}`);
       }

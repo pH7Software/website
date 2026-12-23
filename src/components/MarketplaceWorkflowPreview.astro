@@ -1,0 +1,69 @@
+---
+import { marketplacePreviews } from "../data/marketplace-previews";
+
+type Props = { productId: string };
+const { productId } = Astro.props;
+const preview = marketplacePreviews[productId];
+---
+
+<section id="workflow-preview" class="workflow-preview" data-workflow-preview aria-labelledby="workflow-preview-title" tabindex="-1">
+  <div class="preview-heading">
+    <p class="eyebrow">Interactive example</p>
+    <h2 id="workflow-preview-title">{preview.title}</h2>
+    <p>{preview.instruction}</p>
+  </div>
+  <div class="scenario-options" role="group" aria-label="Choose a sample scenario" data-preview-options hidden>
+    {preview.states.map((state, index) => (
+      <button type="button" data-preview-choice={index} aria-pressed={index === 0}>{state.label}</button>
+    ))}
+  </div>
+  <div class="scenario-result" aria-live="polite" aria-atomic="true">
+    {preview.states.map((state, index) => (
+      <div class="scenario-panel" data-preview-panel={index} hidden={index !== 0}>
+        <p class:list={["scenario-status", state.tone]}><span aria-hidden="true"></span>{state.status}</p>
+        <dl>{state.facts.map((fact) => <div><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>
+        <p class="scenario-explanation">{state.explanation}</p>
+      </div>
+    ))}
+  </div>
+  <p class="preview-note">Illustrative data. Actions stay in this preview.</p>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-workflow-preview]").forEach((preview) => {
+    const options = preview.querySelector<HTMLElement>("[data-preview-options]");
+    const choices = Array.from(preview.querySelectorAll<HTMLButtonElement>("[data-preview-choice]"));
+    const panels = Array.from(preview.querySelectorAll<HTMLElement>("[data-preview-panel]"));
+    if (!options || choices.length !== panels.length) return;
+    choices.forEach((choice, index) => choice.addEventListener("click", () => {
+      choices.forEach((button, position) => button.setAttribute("aria-pressed", String(index === position)));
+      panels.forEach((panel, position) => { panel.hidden = index !== position; });
+    }));
+    options.hidden = false;
+  });
+</script>
+
+<style>
+  .workflow-preview { min-width: 0; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper-strong); box-shadow: 0 6px 24px rgba(24, 19, 45, .07); scroll-margin-top: 6rem; }
+  .preview-heading .eyebrow { color: var(--ink-soft); margin-bottom: .5rem; }
+  .preview-heading h2 { font-size: clamp(1.4rem, 2.3vw, 2rem); line-height: 1.18; margin-bottom: .45rem; }
+  .preview-heading > p:last-child { color: var(--ink-soft); font-size: .9rem; margin: 0 0 1rem; }
+  .scenario-options { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+  .scenario-options button { flex: 1 1 auto; border: 1px solid var(--line); border-radius: .45rem; padding: .5rem .65rem; min-height: 2.75rem; background: var(--paper); color: var(--ink); font-size: .86rem; font-weight: 700; cursor: pointer; transition: background 150ms ease, border-color 150ms ease; }
+  .scenario-options button:hover, .scenario-options button[aria-pressed="true"] { border-color: var(--ink); background: var(--lime); }
+  .scenario-result { border: 1px solid var(--line); border-radius: .65rem; background: var(--paper); padding: .9rem 1rem; }
+  .scenario-panel:not([hidden]) { animation: reveal-scenario 200ms ease-out; }
+  .scenario-status { display: flex; align-items: center; gap: .5rem; font-weight: 800; font-size: .92rem; margin: 0 0 .65rem; }
+  .scenario-status span { display: inline-block; flex: 0 0 .62rem; height: .62rem; border-radius: 50%; background: var(--blue); }
+  .scenario-status.positive span { background: var(--lime-dark); }
+  .scenario-status.attention span { background: #a33b3b; }
+  dl { margin: 0; }
+  dl div { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: .5rem; padding: .55rem 0; border-top: 1px solid var(--line); font-size: .85rem; }
+  dt { color: var(--ink-soft); }
+  dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+  .scenario-explanation { border-top: 1px solid var(--line); margin: 0; padding-top: .75rem; font-size: .87rem; line-height: 1.5; }
+  .preview-note { margin: .85rem 0 0; font-size: .75rem; color: var(--ink-soft); }
+  [hidden] { display: none; }
+  @keyframes reveal-scenario { from { opacity: .4; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .scenario-panel:not([hidden]) { animation: none; } .scenario-options button { transition: none; } }
+</style>
