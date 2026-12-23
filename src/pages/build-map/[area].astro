@@ -1,0 +1,155 @@
+---
+import ArrowIcon from "../../components/ArrowIcon.astro";
+import ShareBar from "../../components/ShareBar.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import {
+  buildCustomizationRecipe,
+  buildMapAreaPath,
+  buildMapAreas,
+  buildMapInteractivePath,
+  buildMapSourceUrl,
+  buildMapToneColours,
+  type BuildMapArea,
+} from "../../data/build-map";
+import { site } from "../../data/site";
+
+export const getStaticPaths = () => buildMapAreas.map((area) => ({
+  params: { area: area.id },
+  props: { area },
+}));
+
+type Props = { area: BuildMapArea };
+
+const { area } = Astro.props;
+const path = buildMapAreaPath(area.id);
+const interactivePath = buildMapInteractivePath(area.id);
+const socialImage = `/build-map/${area.id}.png`;
+const description = `${area.outcome} See the published source boundaries and verification checks for pH7Builder ${site.latestRelease}.`;
+const relatedAreas = buildMapAreas.filter((candidate) => candidate.id !== area.id);
+const accent = buildMapToneColours[area.tone];
+---
+
+<BaseLayout
+  title={`${area.label} product map`}
+  description={description}
+  path={path}
+  image={socialImage}
+  imageAlt={`${area.label} product map showing where to start, which source boundaries to inspect and how to verify the change`}
+>
+  <header class="map-page-hero" style={`--map-accent: ${accent}`}>
+    <div class="shell map-page-hero-grid">
+      <div>
+        <p class="eyebrow">Published product map · {area.number}</p>
+        <h1>{area.title}</h1>
+        <p class="lede">{area.outcome}</p>
+        <div class="map-page-actions">
+          <a class="button" href={interactivePath}>Open the interactive map<ArrowIcon /></a>
+          <a class="button button-light" href="/build/">Create your blueprint</a>
+        </div>
+      </div>
+      <aside aria-label={`${area.label} map summary`}>
+        <span>{area.number}</span>
+        <p>{area.label}</p>
+        <small>Mapped against the published {site.latestRelease} release</small>
+      </aside>
+    </div>
+  </header>
+
+  <section class="section map-page-detail">
+    <div class="shell map-page-grid">
+      <article class="map-page-recipe">
+        <p class="eyebrow">Start in the product</p>
+        <h2>{area.control}</h2>
+        <div class="map-page-source">
+          <p class="eyebrow">Inspect these source boundaries</p>
+          {area.sourcePaths.map((sourcePath) => (
+            <a href={buildMapSourceUrl(sourcePath)} target="_blank" rel="noopener noreferrer">
+              <code>{sourcePath}</code><span aria-hidden="true">↗</span>
+            </a>
+          ))}
+        </div>
+      </article>
+
+      <article class="map-page-proof">
+        <p class="eyebrow">Prove the change</p>
+        <h2>Leave evidence, not assumptions.</h2>
+        <ol>
+          {area.checks.map((check, index) => (
+            <li><span>{String(index + 1).padStart(2, "0")}</span><strong>{check}</strong></li>
+          ))}
+        </ol>
+        <button class="button button-dark" type="button" data-copy-recipe>Copy the focused recipe</button>
+        <p class="map-page-status" aria-live="polite" data-copy-status></p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section surface map-page-related" aria-labelledby="related-map-title">
+    <div class="shell">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Keep mapping</p>
+          <h2 id="related-map-title">Connect this change to the whole member experience.</h2>
+        </div>
+        <p>Each area links a visible product decision to the control, source boundary and verification work behind it.</p>
+      </div>
+      <div class="map-page-related-grid">
+        {relatedAreas.map((related) => (
+          <a href={buildMapAreaPath(related.id)} style={`--related-accent: ${buildMapToneColours[related.tone]}`}>
+            <span>{related.number}</span><strong>{related.label}</strong><small>{related.title}</small>
+          </a>
+        ))}
+      </div>
+      <ShareBar title={`${area.label} product map`} path={path} description={description} contextLabel="product map" />
+    </div>
+  </section>
+</BaseLayout>
+
+<script define:vars={{ recipe: buildCustomizationRecipe(area) }}>
+  const copyButton = document.querySelector("[data-copy-recipe]");
+  const status = document.querySelector("[data-copy-status]");
+  copyButton?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(recipe);
+      if (status) status.textContent = "Focused recipe copied.";
+    } catch {
+      if (status) status.textContent = "Copying is unavailable here. Open the interactive map to copy the recipe.";
+    }
+  });
+</script>
+
+<style>
+  .map-page-hero { padding-block: clamp(3.5rem, 8vw, 7rem); border-bottom: 2px solid var(--ink); background: var(--ink); color: var(--paper-strong); }
+  .map-page-hero-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.55fr); align-items: center; gap: clamp(2.5rem, 8vw, 8rem); }
+  .map-page-hero h1 { max-width: 13ch; color: var(--paper-strong); }
+  .map-page-hero .eyebrow { color: var(--map-accent); }
+  .map-page-hero .lede { max-width: 43rem; color: #dce0eb; }
+  .map-page-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
+  .button-light { background: var(--paper-strong); color: var(--ink); }
+  .map-page-hero aside { position: relative; min-height: 22rem; padding: 2rem; border: 2px solid var(--paper-strong); border-radius: var(--radius); background: var(--map-accent); color: var(--ink); box-shadow: 0.85rem 0.85rem 0 color-mix(in srgb, var(--map-accent) 42%, transparent); overflow: hidden; }
+  .map-page-hero aside::after { position: absolute; right: -3.5rem; bottom: -4.5rem; width: 13rem; height: 13rem; border: 2px solid var(--ink); border-radius: 50%; content: ""; opacity: 0.18; }
+  .map-page-hero aside > span { display: grid; width: 4.25rem; height: 4.25rem; place-items: center; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper-strong); font-family: var(--mono); font-weight: 900; }
+  .map-page-hero aside p { margin: 4rem 0 0; font-family: var(--serif); font-size: clamp(3rem, 7vw, 5.5rem); font-weight: 800; letter-spacing: -0.06em; }
+  .map-page-hero aside small { display: block; max-width: 18rem; font-family: var(--mono); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; }
+  .map-page-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.75fr); border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper-strong); box-shadow: var(--shadow); overflow: hidden; }
+  .map-page-recipe, .map-page-proof { padding: clamp(1.5rem, 4vw, 3rem); }
+  .map-page-recipe { border-right: 2px solid var(--ink); }
+  .map-page-recipe h2, .map-page-proof h2 { max-width: 18ch; margin-bottom: 2rem; font-size: clamp(1.8rem, 4vw, 3.2rem); }
+  .map-page-source { padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  .map-page-source a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.85rem 1rem; margin-top: 0.7rem; border: 1px solid var(--ink); border-radius: 0.4rem; color: var(--ink); text-decoration: none; }
+  .map-page-source a:hover { background: var(--lime); }
+  .map-page-source code { min-width: 0; font-size: 0.76rem; overflow-wrap: anywhere; }
+  .map-page-proof { background: var(--blue-soft); }
+  .map-page-proof ol { padding: 0; margin: 0 0 2rem; list-style: none; }
+  .map-page-proof li { display: grid; grid-template-columns: 2.8rem 1fr; gap: 0.9rem; align-items: start; padding: 1rem 0; border-top: 1px solid var(--ink); }
+  .map-page-proof li span { font-family: var(--mono); font-size: 0.75rem; }
+  .map-page-status { min-height: 1.4rem; margin: 0.65rem 0 0; color: var(--ink-soft); font-size: 0.82rem; }
+  .map-page-related-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; }
+  .map-page-related-grid > a { display: grid; min-height: 11rem; align-content: space-between; gap: 0.45rem; padding: 1rem; border: 2px solid var(--ink); border-radius: 0.55rem; background: var(--related-accent); color: var(--ink); text-decoration: none; transition: transform 140ms ease, box-shadow 140ms ease; }
+  .map-page-related-grid > a:hover { transform: translateY(-0.25rem); box-shadow: 0.35rem 0.35rem 0 var(--ink); }
+  .map-page-related-grid span, .map-page-related-grid small { font-family: var(--mono); font-size: 0.68rem; font-weight: 800; text-transform: uppercase; }
+  .map-page-related-grid strong { font-size: 1.2rem; }
+  @media (max-width: 900px) { .map-page-hero-grid, .map-page-grid { grid-template-columns: 1fr; } .map-page-recipe { border-right: 0; border-bottom: 2px solid var(--ink); } .map-page-related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .map-page-hero aside { min-height: 17rem; } .map-page-related-grid { grid-template-columns: 1fr; } .map-page-related-grid > a { min-height: 8rem; } }
+  @media (prefers-reduced-motion: reduce) { .map-page-related-grid > a { transition: none; } }
+</style>

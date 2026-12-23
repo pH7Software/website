@@ -2,6 +2,7 @@ import { getCollection } from "astro:content";
 import type { APIRoute } from "astro";
 import { legacyRedirects } from "../data/redirects";
 import { marketplaceProducts } from "../data/marketplace";
+import { buildMapAreas, buildMapAreaPath } from "../data/build-map";
 import { site } from "../data/site";
 
 const staticRoutes = [
@@ -40,6 +41,7 @@ export const GET: APIRoute = async () => {
     ...marketplaceProducts
       .filter((product) => product.verification.status !== "retired")
       .map((product) => ({ path: `/marketplace/${product.id}/`, updatedAt: new Date(`${product.updatedAt}T00:00:00Z`) })),
+    ...buildMapAreas.map((area) => ({ path: buildMapAreaPath(area.id), updatedAt: new Date("2026-12-23T00:00:00Z") })),
     ...articles.map((article) => ({ path: `/${article.data.slug}/`, updatedAt: article.data.updatedAt ?? article.data.publishedAt })),
   ];
   const unique = [...new Map(entries.map((entry) => [entry.path, entry])).values()]

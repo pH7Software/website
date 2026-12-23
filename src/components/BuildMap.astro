@@ -1,6 +1,6 @@
 ---
 import ArrowIcon from "./ArrowIcon.astro";
-import { buildCustomizationRecipe, buildMapAreas, buildMapSourceUrl } from "../data/build-map";
+import { buildCustomizationRecipe, buildMapAreaPath, buildMapAreas, buildMapSourceUrl } from "../data/build-map";
 import { site } from "../data/site";
 
 const firstArea = buildMapAreas[0];
@@ -87,13 +87,13 @@ const firstArea = buildMapAreas[0];
               </button>
               <a
                 class="share-area"
-                href={`/#build-map-tab-${area.id}`}
+                href={buildMapAreaPath(area.id)}
                 data-share-area
                 data-area-id={area.id}
                 data-share-title={`${area.label} build map`}
                 data-share-text={`${area.title} See the product control, source boundaries and verification checks.`}
               >
-                Share exact link
+                Share this area
               </a>
               <button class="visual-card" type="button" data-map-card data-area-id={area.id}>
                 Download visual card
@@ -117,6 +117,7 @@ const firstArea = buildMapAreas[0];
     buildMapAreas,
     buildMapCardFilename,
     buildMapShareUrl,
+    buildMapToneColours,
   } from "../data/build-map";
 
   const mapRoot = document.querySelector<HTMLElement>("[data-build-map]");
@@ -184,6 +185,7 @@ const firstArea = buildMapAreas[0];
     link.addEventListener("click", async (event) => {
       const areaId = link.dataset.areaId;
       if (!areaId) return;
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
       const panel = link.closest<HTMLElement>("[role='tabpanel']");
       const status = panel?.querySelector<HTMLElement>("[data-copy-status]");
@@ -205,7 +207,7 @@ const firstArea = buildMapAreas[0];
         }
 
         await navigator.clipboard.writeText(shareUrl);
-        if (status) status.textContent = "Share link copied. It opens this exact map area.";
+        if (status) status.textContent = "Share link copied. It opens this mapped area.";
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
         try {
@@ -248,17 +250,10 @@ const firstArea = buildMapAreas[0];
     return visibleLines;
   };
 
-  const mapToneColours = {
-    coral: "#ff8a75",
-    lime: "#c8ef5a",
-    blue: "#a9cdf5",
-    yellow: "#f7d96f",
-  } as const;
-
   const drawMapCard = (area: (typeof buildMapAreas)[number]) => {
     const context = mapCardCanvas?.getContext("2d");
     if (!mapCardCanvas || !context) return;
-    const accent = mapToneColours[area.tone];
+    const accent = buildMapToneColours[area.tone];
 
     context.fillStyle = "#111628";
     context.fillRect(0, 0, mapCardCanvas.width, mapCardCanvas.height);
@@ -334,7 +329,7 @@ const firstArea = buildMapAreas[0];
     context.fillText("CUSTOMISE WITH EVIDENCE  ·  KEEP THE UPGRADE BOUNDARY", 72, 582);
     context.fillStyle = accent;
     context.textAlign = "right";
-    context.fillText(`ph7builder.com/#build-map-tab-${area.id}`, 1128, 582);
+    context.fillText(`ph7builder.com/build-map/${area.id}/`, 1128, 582);
     context.textAlign = "left";
   };
 

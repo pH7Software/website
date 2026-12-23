@@ -3,8 +3,10 @@ import test from "node:test";
 
 import {
   buildCustomizationRecipe,
+  buildMapAreaPath,
   buildMapCardFilename,
   buildMapAreas,
+  buildMapInteractivePath,
   buildMapShareUrl,
   buildMapSourceUrl,
 } from "../src/data/build-map.ts";
@@ -38,19 +40,20 @@ test("copied recipes preserve the implementation and verification boundaries", (
   assert.match(recipe, /preserve authorization and privacy rules/);
 });
 
-test("shared map links point to one area without carrying visitor inputs", () => {
+test("shared map links point to one public area page without carrying visitor inputs", () => {
   const shareUrl = buildMapShareUrl(
     "https://ph7builder.com/?utm_source=newsletter&project=private#build-map",
     "trust",
   );
 
-  assert.equal(shareUrl, "https://ph7builder.com/#build-map-tab-trust");
+  assert.equal(shareUrl, "https://ph7builder.com/build-map/trust/");
 });
 
 test("every map area produces a stable deep link", () => {
   for (const area of buildMapAreas) {
     const shareUrl = buildMapShareUrl("https://ph7builder.com/", area.id);
-    assert.equal(new URL(shareUrl).hash, `#build-map-tab-${area.id}`);
+    assert.equal(new URL(shareUrl).pathname, buildMapAreaPath(area.id));
+    assert.equal(buildMapInteractivePath(area.id), `/#build-map-tab-${area.id}`);
   }
 });
 
