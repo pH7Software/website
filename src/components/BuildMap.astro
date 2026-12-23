@@ -77,9 +77,21 @@ const firstArea = buildMapAreas[0];
               <span>Prove the change</span>
               <ul>{area.checks.map((check) => <li>{check}</li>)}</ul>
             </div>
-            <button class="copy-recipe" type="button" data-copy-recipe data-recipe={buildCustomizationRecipe(area)}>
-              Copy the implementation recipe
-            </button>
+            <div class="map-actions">
+              <button class="copy-recipe" type="button" data-copy-recipe data-recipe={buildCustomizationRecipe(area)}>
+                Copy implementation recipe
+              </button>
+              <a
+                class="share-area"
+                href={`/#build-map-tab-${area.id}`}
+                data-share-area
+                data-area-id={area.id}
+                data-share-title={`${area.label} build map`}
+                data-share-text={`${area.title} See the product control, source boundaries and verification checks.`}
+              >
+                Share this map area
+              </a>
+            </div>
             <p class="copy-status" aria-live="polite" data-copy-status></p>
           </article>
         ))}
@@ -93,6 +105,8 @@ const firstArea = buildMapAreas[0];
 </section>
 
 <script>
+  import { buildMapShareUrl } from "../data/build-map";
+
   const mapRoot = document.querySelector<HTMLElement>("[data-build-map]");
   const mapTabs = Array.from(mapRoot?.querySelectorAll<HTMLButtonElement>("[role='tab']") ?? []);
 
@@ -105,6 +119,22 @@ const firstArea = buildMapAreas[0];
       if (panel) panel.hidden = !isSelected;
     });
   };
+
+  const selectMapAreaFromHash = (scrollToMap = false): boolean => {
+    const selectedTab = mapTabs.find((tab) => `#${tab.id}` === window.location.hash);
+    if (!selectedTab) return false;
+
+    selectMapArea(selectedTab);
+    if (scrollToMap) mapRoot?.scrollIntoView({ block: "start" });
+    return true;
+  };
+
+  const hasInitialMapLink = selectMapAreaFromHash();
+  if (hasInitialMapLink) {
+    if (document.readyState === "complete") selectMapAreaFromHash(true);
+    else window.addEventListener("load", () => selectMapAreaFromHash(true), { once: true });
+  }
+  window.addEventListener("hashchange", () => selectMapAreaFromHash(true));
 
   mapTabs.forEach((tab, index) => {
     tab.addEventListener("click", () => selectMapArea(tab));
@@ -129,9 +159,47 @@ const firstArea = buildMapAreas[0];
         await navigator.clipboard.writeText(button.dataset.recipe ?? "");
         button.textContent = "Recipe copied";
         if (status) status.textContent = "Ready to paste into your coding agent.";
-        window.setTimeout(() => { button.textContent = "Copy the implementation recipe"; }, 2400);
+        window.setTimeout(() => { button.textContent = "Copy implementation recipe"; }, 2400);
       } catch {
         if (status) status.textContent = "Copying was blocked by this browser. The paths above remain available to select.";
+      }
+    });
+  });
+
+  mapRoot?.querySelectorAll<HTMLAnchorElement>("[data-share-area]").forEach((link) => {
+    link.addEventListener("click", async (event) => {
+      const areaId = link.dataset.areaId;
+      if (!areaId) return;
+
+      const panel = link.closest<HTMLElement>("[role='tabpanel']");
+      const status = panel?.querySelector<HTMLElement>("[data-copy-status]");
+      const shareUrl = buildMapShareUrl(window.location.href, areaId);
+      const shareData = {
+        title: link.dataset.shareTitle ?? "pH7Builder build map",
+        text: link.dataset.shareText ?? "See where this product area lives.",
+        url: shareUrl,
+      };
+
+      if (!navigator.share && !navigator.clipboard?.writeText) return;
+      event.preventDefault();
+
+      try {
+        if (navigator.share) {
+          await navigator.share(shareData);
+          if (status) status.textContent = "Share sheet opened for this map area.";
+          return;
+        }
+
+        await navigator.clipboard.writeText(shareUrl);
+        if (status) status.textContent = "Share link copied. It opens this exact map area.";
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          if (status) status.textContent = "Share link copied. It opens this exact map area.";
+        } catch {
+          if (status) status.textContent = "Sharing was blocked. Open the link directly instead.";
+        }
       }
     });
   });
@@ -174,8 +242,12 @@ const firstArea = buildMapAreas[0];
   .map-paths code { display: block; padding: 0.55rem 0.65rem; margin-top: 0.45rem; border: 1px solid var(--ink); border-radius: 0.35rem; background: white; font-size: 0.67rem; overflow-wrap: anywhere; }
   .map-checks ul { padding-left: 1.1rem; margin: 0.65rem 0 0; }
   .map-checks li { margin-top: 0.35rem; color: var(--ink-soft); font-size: 0.82rem; }
-  .copy-recipe { width: 100%; padding: 0.85rem 1rem; margin-top: 1.25rem; border: 2px solid var(--ink); border-radius: 0.4rem; background: var(--ink); color: white; font-weight: 900; }
+  .map-actions { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 0.65rem; margin-top: 1.25rem; }
+  .copy-recipe, .share-area { display: grid; min-height: 3.25rem; place-items: center; padding: 0.75rem 0.8rem; border: 2px solid var(--ink); border-radius: 0.4rem; font-size: 0.82rem; font-weight: 900; line-height: 1.15; text-align: center; }
+  .copy-recipe { background: var(--ink); color: white; }
   .copy-recipe:hover { background: var(--blue); }
+  .share-area { background: white; color: var(--ink); text-decoration: none; }
+  .share-area:hover { background: var(--lime); }
   .copy-status { min-height: 1.4rem; margin: 0.45rem 0 0; color: var(--ink-soft); font-size: 0.72rem; }
   .map-next-step { padding: 1.25rem clamp(1.35rem, 3vw, 2.5rem); margin-top: auto; border-top: 2px solid var(--ink); background: var(--blue-soft); }
   .map-next-step p { margin: 0 0 0.45rem; font-size: 0.82rem; }
@@ -190,6 +262,7 @@ const firstArea = buildMapAreas[0];
     .map-grid { min-height: auto; grid-template-columns: 1fr; padding: 1rem; }
     .map-zone { min-height: 7rem; }
     .map-legend { display: none; }
+    .map-actions { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: reduce) {
     .map-zone { transition: none; }
