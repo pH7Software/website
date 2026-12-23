@@ -3,7 +3,7 @@ name: Verify marketplace maintenance
 on:
   schedule:
     - cron: "17 4 * * 1"
-    - cron: "23 19 * * *"
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions:
