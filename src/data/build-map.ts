@@ -12,6 +12,13 @@ export type BuildMapArea = {
   tone: "coral" | "lime" | "blue" | "yellow";
 };
 
+export const buildMapToneColours = {
+  coral: "#ff8a75",
+  lime: "#c8ef5a",
+  blue: "#a9cdf5",
+  yellow: "#f7d96f",
+} as const;
+
 export const buildMapAreas: readonly BuildMapArea[] = [
   {
     id: "brand",
@@ -139,11 +146,12 @@ export const buildCustomizationRecipe = (area: BuildMapArea): string => [
 ].join("\n");
 
 export const buildMapShareUrl = (baseUrl: string, areaId: string): string => {
-  const url = new URL(baseUrl);
-  url.search = "";
-  url.hash = `build-map-tab-${encodeURIComponent(areaId)}`;
-  return url.toString();
+  return new URL(buildMapAreaPath(areaId), baseUrl).toString();
 };
+
+export const buildMapAreaPath = (areaId: string): string => `/build-map/${encodeURIComponent(areaId)}/`;
+
+export const buildMapInteractivePath = (areaId: string): string => `/#build-map-tab-${encodeURIComponent(areaId)}`;
 
 export const buildMapSourceUrl = (sourcePath: string): string => {
   const isDirectory = sourcePath.endsWith("/");

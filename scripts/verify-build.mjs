@@ -1,7 +1,9 @@
 import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { productManifests } from "../marketplace/catalog/index.mjs";
+import { buildMapAreas } from "../src/data/build-map.ts";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const productionOrigin = "https://ph7builder.com";
@@ -60,6 +62,10 @@ const requiredFiles = [
   "tools/dating-site-launch-checklist/index.md",
   "vibe-coders/index.html",
   "vibe-coders/index.md",
+  ...buildMapAreas.flatMap((area) => [
+    `build-map/${area.id}/index.html`,
+    `build-map/${area.id}.png`,
+  ]),
 ];
 
 const exists = async (file) => {
@@ -359,8 +365,26 @@ if (await exists(path.join(dist, "index.html"))) {
   if (!homepage.includes("Build it yourself") || !homepage.includes("Work with the creator")) failures.add("Homepage does not expose the independent and professional paths");
   if (!homepage.includes("pH7Builder, formerly pH7CMS") || !homepage.includes("PHP 8.3–8.5") || !homepage.includes("MySQL 8.0+")) failures.add("Homepage does not expose the current product identity and requirements");
   if (!homepage.includes("data-map-card") || !homepage.includes(`/blob/v${currentRelease}/_protected/app/system/`)) failures.add("Homepage build map is missing its visual card or version-pinned source links");
+  if (!homepage.includes('href="/build-map/trust/"') || !homepage.includes("Share this area")) failures.add("Homepage build map is missing its public share pages");
   if (!homepage.includes('"SoftwareApplication"') || !homepage.includes('"SoftwareSourceCode"') || !homepage.includes('"Organization"')) failures.add("Homepage structured data does not identify the software and publisher entities");
   if (!homepage.includes('"alternateName":"pH7CMS"') || !currentRelease || !homepage.includes(`"softwareVersion":"${currentRelease}"`)) failures.add("Homepage structured data does not identify the former name and published version");
+}
+
+for (const area of buildMapAreas) {
+  const buildMapPagePath = path.join(dist, "build-map", area.id, "index.html");
+  const buildMapImagePath = path.join(dist, "build-map", `${area.id}.png`);
+  if (!(await exists(buildMapPagePath))) continue;
+  const buildMapPage = await readFile(buildMapPagePath, "utf8");
+  const expectedCanonical = `${productionOrigin}/build-map/${area.id}/`;
+  const expectedImage = `${productionOrigin}/build-map/${area.id}.png`;
+  if (!buildMapPage.includes(`<link rel="canonical" href="${expectedCanonical}">`)) failures.add(`${area.label} build-map page has the wrong canonical URL`);
+  if (!buildMapPage.includes(`<meta property="og:image" content="${expectedImage}">`)) failures.add(`${area.label} build-map page has the wrong social image`);
+  if (!area.sourcePaths.every((sourcePath) => buildMapPage.includes(sourcePath))) failures.add(`${area.label} build-map page is missing a source boundary`);
+  if (!buildMapPage.includes(`/#build-map-tab-${area.id}`)) failures.add(`${area.label} build-map page does not return to its interactive panel`);
+  if (await exists(buildMapImagePath)) {
+    const image = await sharp(buildMapImagePath).metadata();
+    if (image.width !== 1200 || image.height !== 630 || image.format !== "png") failures.add(`${area.label} build-map social image must be a 1200 x 630 PNG`);
+  }
 }
 
 if (await exists(path.join(dist, "build/index.html"))) {

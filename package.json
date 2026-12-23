@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev --host 127.0.0.1",
-    "build": "astro check && astro build",
+    "build": "npm run generate:build-map-cards && astro check && astro build",
     "build:ci": "npm run test && npm run verify:marketplace && npm run verify:public-repo && npm run build && npm run verify:build",
+    "generate:build-map-cards": "node scripts/generate-build-map-social-cards.mjs",
     "test": "node --test scripts/*.test.mjs",
     "verify:marketplace": "node scripts/validate-marketplace.mjs",
     "verify:public-repo": "node scripts/verify-public-repo.mjs",
@@ -22,5 +23,8 @@
     "svgo": {
       "css-what": "8.1.0"
     }
+  },
+  "devDependencies": {
+    "sharp": "0.35.5"
   }
 }
