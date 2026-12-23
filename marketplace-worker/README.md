@@ -120,7 +120,7 @@ invokes the production deployment automatically for approved module updates.
 
 | Target | GitHub environment | Settings |
 | --- | --- | --- |
-| `production` | `marketplace-production` | Secrets `MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Variables `MARKETPLACE_D1_DATABASE_ID` and `MARKETPLACE_KV_NAMESPACE_ID` must identify the existing production bindings. For release automation, also configure the read-only `MARKETPLACE_RELEASE_ARTIFACT_TOKEN`. |
+| `production` | `marketplace-production` | Secrets `MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Variables `MARKETPLACE_D1_DATABASE_ID` and `MARKETPLACE_KV_NAMESPACE_ID` must identify the existing production bindings. For release automation, configure the private GitHub App client ID as `MARKETPLACE_RELEASE_APP_CLIENT_ID`. A read-only `MARKETPLACE_RELEASE_ARTIFACT_TOKEN` is a fallback when the App is not configured. |
 | `sandbox` | `marketplace-sandbox` | Secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Variables `MARKETPLACE_D1_DATABASE_ID`, `MARKETPLACE_KV_NAMESPACE_ID` and `MARKETPLACE_PAYPAL_MERCHANT_ID` must match the sandbox resources. Set the repository variable `MARKETPLACE_WORKER_DEPLOY_ENABLED=true` before dispatch. |
 
 For production, restrict the GitHub environment to `main` and use a dedicated
@@ -142,8 +142,11 @@ the Worker settings with `PURCHASES_ENABLED=false` if delivery fails.
    and `runAttempt` respectively. Add the previous verified version and its
    unchanged `package` object to `previousPackages`.
 3. Configure the `marketplace-production` deployment environment
-   once, restricting deployments to `main`. Its private artefact token must
-   have Actions read access only to `pH7Software/marketplace-products`. The
+   once, restricting deployments to `main`. The organization-owned private GitHub App must
+   have Actions read access only to `pH7Software/marketplace-products`.
+   Configure workload federation for the main-branch maintenance and deployment
+   workflows so they can mint short-lived installation tokens. Store the App
+   client ID in the protected environment variable. The
    dedicated production Cloudflare token needs access to the existing Worker
    and its private KV namespace, including reading and writing package values.
    Keep tokens in environment secrets. Set the website repository variable
