@@ -144,3 +144,19 @@ export const buildMapShareUrl = (baseUrl: string, areaId: string): string => {
   url.hash = `build-map-tab-${encodeURIComponent(areaId)}`;
   return url.toString();
 };
+
+export const buildMapSourceUrl = (sourcePath: string): string => {
+  const isDirectory = sourcePath.endsWith("/");
+  const encodedPath = sourcePath
+    .split("/")
+    .filter(Boolean)
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+  const route = isDirectory ? "tree" : "blob";
+  return `${site.githubUrl}/${route}/v${site.latestRelease}/${encodedPath}${isDirectory ? "/" : ""}`;
+};
+
+export const buildMapCardFilename = (areaId: string): string => {
+  const portableAreaId = areaId.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return `ph7builder-${portableAreaId || "area"}-build-map.png`;
+};

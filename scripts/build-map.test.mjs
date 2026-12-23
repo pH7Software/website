@@ -3,9 +3,12 @@ import test from "node:test";
 
 import {
   buildCustomizationRecipe,
+  buildMapCardFilename,
   buildMapAreas,
   buildMapShareUrl,
+  buildMapSourceUrl,
 } from "../src/data/build-map.ts";
+import { site } from "../src/data/site.ts";
 
 test("the build map exposes unique stable areas", () => {
   const ids = buildMapAreas.map((area) => area.id);
@@ -49,4 +52,20 @@ test("every map area produces a stable deep link", () => {
     const shareUrl = buildMapShareUrl("https://ph7builder.com/", area.id);
     assert.equal(new URL(shareUrl).hash, `#build-map-tab-${area.id}`);
   }
+});
+
+test("source links stay pinned to the published release", () => {
+  assert.equal(
+    buildMapSourceUrl("_protected/app/system/modules/mail/forms/MailForm.php"),
+    `${site.githubUrl}/blob/v${site.latestRelease}/_protected/app/system/modules/mail/forms/MailForm.php`,
+  );
+  assert.equal(
+    buildMapSourceUrl("templates/themes/"),
+    `${site.githubUrl}/tree/v${site.latestRelease}/templates/themes/`,
+  );
+});
+
+test("visual map cards use portable filenames", () => {
+  assert.equal(buildMapCardFilename("member trust"), "ph7builder-member-trust-build-map.png");
+  assert.equal(buildMapCardFilename("***"), "ph7builder-area-build-map.png");
 });
