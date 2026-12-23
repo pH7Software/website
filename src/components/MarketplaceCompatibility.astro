@@ -1,6 +1,7 @@
 ---
 import type { MarketplaceProduct } from "../data/marketplace";
 import { coreCompatibilityLabel, phpCompatibilityLabel } from "../data/marketplace";
+import { marketplaceAvailability } from "../lib/marketplace.mjs";
 
 type Props = { products: readonly MarketplaceProduct[] };
 const { products } = Astro.props;
@@ -19,10 +20,12 @@ const { products } = Astro.props;
   <ul class="compatibility-results" data-compatibility-results hidden aria-live="polite" aria-atomic="true">
     {products.map((product) => (
       <li data-product-compatibility={JSON.stringify(product.compatibility)}>
-        <strong>{product.name}</strong>
+        {products.length > 1
+          ? <strong><a href={`/marketplace/${product.id}/`}>{product.name}</a></strong>
+          : <strong>{product.name}</strong>}
         <span>pH7Builder {coreCompatibilityLabel(product)} · PHP {phpCompatibilityLabel(product)}</span>
         <span data-compatibility-outcome></span>
-        {product.verification.status === "candidate" && <small>Release preview · Purchase unavailable</small>}
+        <small>{marketplaceAvailability(product).label}{!product.purchasable && " · Purchase unavailable"}</small>
       </li>
     ))}
   </ul>
@@ -47,7 +50,7 @@ const { products } = Astro.props;
         const output = item.querySelector<HTMLElement>("[data-compatibility-outcome]")!;
         if (status.core === "invalid") output.textContent = "Enter the complete pH7Builder version, such as 20.1.0.";
         else if (status.core === "below") output.textContent = `Your version is below the minimum (${compatibility.pH7Builder.min}). Check the upgrade guide first.`;
-        else if (status.core === "above") output.textContent = "Your version is newer than the currently documented range. Wait for confirmed compatibility.";
+        else if (status.core === "above") output.textContent = "Your version is newer than the documented range. Check back for confirmed compatibility.";
         else if (status.php === "invalid") output.textContent = "pH7Builder version fits. Enter a stable PHP version, such as 8.5.1.";
         else if (status.php === "outside") output.textContent = "pH7Builder version fits, but your PHP version is outside the documented range.";
         else if (status.php === "unchecked") output.textContent = "pH7Builder version fits. Check PHP compatibility before purchasing.";
