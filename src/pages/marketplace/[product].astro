@@ -6,7 +6,7 @@ import CommunityEventsPreview from "../../components/CommunityEventsPreview.astr
 import MarketplaceCompatibility from "../../components/MarketplaceCompatibility.astro";
 import MarketplaceCheckout from "../../components/MarketplaceCheckout.astro";
 import ProductShowcase from "../../components/ProductShowcase.astro";
-import { coreCompatibilityLabel, marketplaceProducts, marketplaceTradeoffs, phpCompatibilityLabel } from "../../data/marketplace";
+import { coreCompatibilityLabel, marketplaceProductExamples, marketplaceProducts, marketplaceTradeoffs, phpCompatibilityLabel } from "../../data/marketplace";
 import { formatUsd, marketplaceAvailability } from "../../lib/marketplace.mjs";
 import { site } from "../../data/site";
 
@@ -21,6 +21,7 @@ const canCheckOut = isVerified && product.purchasable;
 const hasEventPreview = isVerified && product.id === "community-events-mini";
 const hasPollPreview = product.id === "community-polls";
 const availability = marketplaceAvailability(product);
+const productExample = marketplaceProductExamples[product.id];
 const description = isVerified
   ? `${product.summary} Official pH7Builder extension from ${formatUsd(product.pricing.minimum)} USD.`
   : `${product.summary} Official pH7Builder extension candidate under release review.`;
@@ -78,7 +79,7 @@ const schema = {
     <div class="shell product-hero-grid">
       <div>
         <p class="eyebrow"><a href="/marketplace/">Marketplace</a> / {product.name}</p>
-        <h1>{hasEventPreview ? "Give your members a reason to meet." : hasPollPreview ? "Let your members help shape what’s next." : product.name}</h1>
+        <h1>{hasEventPreview ? "Give your members a reason to meet." : hasPollPreview ? "Let your members help shape what’s next." : productExample?.headline ?? product.name}</h1>
         <p class="lede">{hasEventPreview
           ? "A Sunday photo walk. A singles meetup. With Community Events Mini, publish your next event on your own site and let members reserve their own places."
           : product.summary}</p>
@@ -103,11 +104,11 @@ const schema = {
           <span class:list={["release-pill", { verified: isVerified }]}>{availability.label}</span>
         </div>
       </div>
-      {hasEventPreview ? <CommunityEventsPreview /> : hasPollPreview ? <CommunityPollsPreview /> : isVerified ? <aside class="product-ticket" aria-label="Product price">
-        <span>Pay what you wish</span>
-        <strong>{formatUsd(product.pricing.minimum)}+</strong>
-        <p>Recommended contribution: {formatUsd(product.pricing.suggested)} USD</p>
-        <small>The same complete package at every contribution</small>
+      {hasEventPreview ? <CommunityEventsPreview /> : hasPollPreview ? <CommunityPollsPreview /> : canCheckOut ? <aside class="product-ticket" aria-label="Product price">
+        <span class="ticket-label">One-time purchase</span>
+        <div class="ticket-price"><strong>{formatUsd(product.pricing.minimum)}</strong><span>USD minimum</span></div>
+        <p>Pay what you wish. Recommended contribution: {formatUsd(product.pricing.suggested)} USD.</p>
+        <small>The same complete package at every contribution.</small>
       </aside> : null}
     </div>
   </section>
@@ -148,6 +149,7 @@ const schema = {
       <div class="product-description">
         <h2 id="product-story-title">{hasEventPreview ? "Know how many people are coming." : "What the extension does"}</h2>
         {product.description.map((paragraph) => <p>{paragraph}</p>)}
+        {productExample && <aside class="practical-example"><strong>In practice</strong><p>{productExample.example}</p></aside>}
       </div>
       <div>
         <h3 class="eyebrow">What you can do</h3>
@@ -352,16 +354,20 @@ const schema = {
 
   .product-ticket {
     padding: clamp(1.5rem, 4vw, 2.5rem);
-    border: 2px solid var(--ink);
+    border: 1px solid var(--line);
     border-radius: var(--radius);
-    background: var(--coral);
-    color: white;
-    box-shadow: var(--shadow);
+    background: var(--paper-strong);
+    color: var(--ink);
+    box-shadow: 0 4px 16px rgba(24, 19, 45, .05);
   }
-  .product-ticket > span,
-  .product-ticket small { font-family: var(--mono); font-weight: 800; }
-  .product-ticket strong { display: block; margin-block: 0.25rem; font-family: var(--serif); font-size: clamp(4rem, 8vw, 6.5rem); line-height: 1; }
-  .product-ticket p { margin-bottom: 1.3rem; }
+  .ticket-label { color: var(--ink-soft); font-family: var(--mono); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+  .ticket-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem; margin-block: .6rem 1rem; }
+  .ticket-price strong { font-family: var(--serif); font-size: clamp(3.4rem, 6vw, 5rem); line-height: 1; }
+  .ticket-price span, .product-ticket small { color: var(--ink-soft); }
+  .product-ticket p { margin-bottom: .8rem; }
+  .product-ticket small { display: block; padding-top: .8rem; border-top: 1px solid var(--line); font-size: .85rem; }
+  .practical-example { margin-top: 1.5rem; padding: 1rem 1.2rem; border-left: 3px solid var(--blue); border-radius: .45rem; background: var(--blue-soft); font-size: .95rem; }
+  .practical-example p { margin: .35rem 0 0; }
 
   .product-description { font-size: clamp(1.05rem, 1.6vw, 1.2rem); }
   .product-description h2,
