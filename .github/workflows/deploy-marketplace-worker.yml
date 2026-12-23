@@ -27,7 +27,7 @@ on:
       target:
         description: Verify, deploy an isolated sandbox, or deploy production source
         type: choice
-        options: [verify, sandbox, production]
+        options: [verify, sandbox, sandbox-open, sandbox-close, production]
         default: verify
 
 permissions:
@@ -35,7 +35,7 @@ permissions:
   deployments: write
 
 concurrency:
-  group: marketplace-worker-${{ inputs.target || 'verify' }}
+  group: marketplace-worker-${{ startsWith(inputs.target, 'sandbox') && 'sandbox' || inputs.target || 'verify' }}
   cancel-in-progress: false
 
 jobs:
@@ -99,6 +99,42 @@ jobs:
             --header 'Origin: https://ph7builder.com' \
             https://marketplace-sandbox-api.ph7builder.com/v1/config)"
           jq -e '.enabled == false and .environment == "sandbox"' <<< "${response}"
+
+  rehearse-sandbox:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.target == 'sandbox-open' || inputs.target == 'sandbox-close')
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: marketplace-production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Authenticate to private Marketplace packages
+        if: inputs.target == 'sandbox-open'
+        id: marketplace-app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.MARKETPLACE_RELEASE_APP_CLIENT_ID }}
+          owner: pH7Software
+          repositories: marketplace-products
+          permission-actions: read
+      - name: Rehearse exact packages on isolated Sandbox
+        env:
+          GH_TOKEN: ${{ steps.marketplace-app.outputs.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PRODUCTION_D1_ID: ${{ vars.MARKETPLACE_D1_DATABASE_ID }}
+          PRODUCTION_KV_ID: ${{ vars.MARKETPLACE_KV_NAMESPACE_ID }}
+          SANDBOX_REHEARSAL_TOKEN: ${{ secrets.MARKETPLACE_SANDBOX_REHEARSAL_TOKEN }}
+          SANDBOX_MODE: ${{ inputs.target == 'sandbox-open' && 'open' || 'close' }}
+        run: node scripts/prepare-marketplace-sandbox.mjs "$SANDBOX_MODE"
 
   deploy-production:
     if: github.ref == 'refs/heads/main' && inputs.target == 'production'

@@ -57,10 +57,10 @@ export const syncPackage = async ({ archive, get, put, load }) => {
   }
 };
 
-const createKvClient = () => {
-  const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, MARKETPLACE_KV_NAMESPACE_ID: namespace } = process.env;
+export const createKvClient = (environment = process.env) => {
+  const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, MARKETPLACE_KV_NAMESPACE_ID: namespace } = environment;
   if (!token || !/^[a-f0-9]{32}$/i.test(account ?? "") || !/^[a-f0-9]{32}$/i.test(namespace ?? "")) {
-    throw new Error("Production package storage credentials are not configured.");
+    throw new Error("Package storage credentials are not configured.");
   }
   const base = `https://api.cloudflare.com/client/v4/accounts/${account}/storage/kv/namespaces/${namespace}`;
   const request = (type, key, options = {}) => fetch(`${base}/${type}/${encodeURIComponent(key)}`, {

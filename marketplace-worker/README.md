@@ -123,6 +123,17 @@ invokes the production deployment automatically for approved module updates.
 | `production` | `marketplace-production` | Secrets `MARKETPLACE_PRODUCTION_CLOUDFLARE_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Variables `MARKETPLACE_D1_DATABASE_ID` and `MARKETPLACE_KV_NAMESPACE_ID` must identify the existing production bindings. For release automation, configure the private GitHub App client ID as `MARKETPLACE_RELEASE_APP_CLIENT_ID`. A read-only `MARKETPLACE_RELEASE_ARTIFACT_TOKEN` is a fallback when the App is not configured. |
 | `sandbox` | `marketplace-sandbox` | Secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Variables `MARKETPLACE_D1_DATABASE_ID`, `MARKETPLACE_KV_NAMESPACE_ID` and `MARKETPLACE_PAYPAL_MERCHANT_ID` must match the sandbox resources. Set the repository variable `MARKETPLACE_WORKER_DEPLOY_ENABLED=true` before dispatch. |
 
+The `sandbox-open` and `sandbox-close` dispatch targets rehearse the current release
+candidates using the existing protected account credential. Before any write,
+the workflow checks that the Sandbox Worker uses its own D1 and KV bindings and
+PayPal Sandbox mode. It obtains exact candidate archives from the latest
+successful private verification run and enables only token-authenticated
+Sandbox checkout. The public catalogue remains unchanged.
+
+Set `MARKETPLACE_SANDBOX_REHEARSAL_TOKEN` to a fresh random 32-byte hex value in
+the protected environment for an open/close session. Close the rehearsal after
+the purchase and refund checks and remove the temporary GitHub secret.
+
 For production, restrict the GitHub environment to `main` and use a dedicated
 Cloudflare deployment token for the marketplace account. The workflow uploads
 Worker code and bindings with `--keep-vars`, preserving Cloudflare-managed
