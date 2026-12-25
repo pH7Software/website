@@ -1,4 +1,5 @@
 ---
+import { site } from "../data/site";
 import type { MarketplaceProduct } from "../data/marketplace";
 import { coreCompatibilityLabel, phpCompatibilityLabel } from "../data/marketplace";
 import { marketplaceAvailability } from "../lib/marketplace.mjs";
@@ -16,7 +17,7 @@ const { products, compact = false } = Astro.props;
     )}
   </div>
   <form data-compatibility-form hidden>
-    <label>pH7Builder version <input name="core" type="text" placeholder="e.g. 20.1.0" maxlength="24" required autocomplete="off" /></label>
+    <label>pH7Builder version <input name="core" type="text" placeholder={`e.g. ${site.latestRelease}`} maxlength="24" required autocomplete="off" /></label>
     <label>PHP version (optional) <input name="php" type="text" placeholder="e.g. 8.5.1" maxlength="24" autocomplete="off" /></label>
     <button type="submit" class="button button-small">Check compatibility</button>
   </form>
@@ -37,7 +38,8 @@ const { products, compact = false } = Astro.props;
 
 <script>
   import { marketplaceCompatibility } from "../lib/marketplace.mjs";
-  import type { MarketplaceProduct } from "../lib/marketplace.mjs";
+  import { site } from "../data/site";
+import type { MarketplaceProduct } from "../lib/marketplace.mjs";
 
   const key = "ph7builder-marketplace-versions";
   document.querySelectorAll<HTMLElement>("[data-compatibility]").forEach((panel) => {
@@ -52,7 +54,7 @@ const { products, compact = false } = Astro.props;
         const compatibility = JSON.parse(item.dataset.productCompatibility!) as MarketplaceProduct["compatibility"];
         const status = marketplaceCompatibility(compatibility, core!.value, php!.value);
         const output = item.querySelector<HTMLElement>("[data-compatibility-outcome]")!;
-        if (status.core === "invalid") output.textContent = "Enter the complete pH7Builder version, such as 20.1.0.";
+        if (status.core === "invalid") output.textContent = "Enter the complete pH7Builder version, such as 20.2.0.";
         else if (status.core === "below") output.textContent = `Your version is below the minimum (${compatibility.pH7Builder.min}). Check the upgrade guide first.`;
         else if (status.core === "above") output.textContent = "Your version is newer than the documented range. Check back for confirmed compatibility.";
         else if (status.php === "invalid") output.textContent = "pH7Builder version fits. Enter a stable PHP version, such as 8.5.1.";
