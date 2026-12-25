@@ -27,7 +27,7 @@
   "compatibility": {
     "pH7Builder": {
       "min": "20.0.2",
-      "maxExclusive": "20.0.3"
+      "maxExclusive": "20.2.1"
     },
     "php": ">=8.3 <8.6"
   },
@@ -41,7 +41,7 @@
   "installation": {
     "target": "_repository/module/community-polls/",
     "steps": [
-      "Back up pH7Builder 20.0.2 and its database before installing.",
+      "Back up your pH7Builder files and database before installing.",
       "Extract the community-polls folder into _repository/module/.",
       "Install Community Polls in Module Manager. Use the link in the installation notes to publish your first poll."
     ],
@@ -84,8 +84,9 @@
   },
   "verification": {
     "status": "verified",
-    "verifiedAt": "2026-12-23",
+    "verifiedAt": "2026-12-26",
     "checks": [
+      "The listed ZIP passed Module Manager installation, first use and clean removal on pH7Builder 20.2.0 with synthetic data. Verification run 51863359081.",
       "Exact candidate installed and removed through Module Manager on pH7Builder 20.0.2 with PHP 8.3, 8.4 and 8.5.",
       "Member voting, vote changes, closing and decision publication tested with synthetic accounts.",
       "The exact candidate ZIP also passed installation, independent member voting, shared decisions and clean removal on pH7Builder 20.1.0, with PHP 8.3 and 8.5.1 and MySQL 8.4. The packaged installation guide lists 20.0.2.",

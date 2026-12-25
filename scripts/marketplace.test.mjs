@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { productManifests } from "../marketplace/catalog/index.mjs";
 
 import {
   contributionLabel,
@@ -159,7 +160,10 @@ test("version checks match declared ranges and reject unknown or newer core vers
   assert.deepEqual(marketplaceCompatibility(compatibility, "20.0.2", "8.3"), { core: "within", php: "within" });
   assert.deepEqual(marketplaceCompatibility(compatibility, "v20.1.0", "8.5.14"), { core: "within", php: "within" });
   assert.equal(marketplaceCompatibility(compatibility, "20.0.1").core, "below");
-  assert.equal(marketplaceCompatibility(compatibility, "20.1.1").core, "above");
+  for (const module of productManifests.filter((item) => item.purchasable)) {
+    assert.equal(marketplaceCompatibility(module.compatibility, "20.2.0").core, "within", module.id);
+    assert.equal(marketplaceCompatibility(module.compatibility, "20.2.1").core, "above", module.id);
+  }
   assert.equal(marketplaceCompatibility(compatibility, "20.1.0-rc1").core, "invalid");
   assert.equal(marketplaceCompatibility(compatibility, "20.1").core, "invalid");
   assert.equal(marketplaceCompatibility(compatibility, "20.1.0", "8.6").php, "outside");

@@ -28,7 +28,7 @@
   "compatibility": {
     "pH7Builder": {
       "min": "20.0.2",
-      "maxExclusive": "20.1.1"
+      "maxExclusive": "20.2.1"
     },
     "php": ">=8.3 <8.6"
   },
@@ -88,8 +88,9 @@
   },
   "verification": {
     "status": "verified",
-    "verifiedAt": "2026-12-23",
+    "verifiedAt": "2026-12-26",
     "checks": [
+      "The listed ZIP passed Module Manager installation, first use and clean removal on pH7Builder 20.2.0 with synthetic data. Verification run 51863359081.",
       "PHP syntax, eligibility policy and PHPStan level 0 passed against the current pH7Builder 20.x source.",
       "MySQL 8.4 classified recent, completed, pending, dismissed and existing-member states and verified aggregate-only reporting.",
       "Installation and uninstall create no tracking tables.",
