@@ -10,7 +10,7 @@ export const workflows = {
     name: "New member activation",
     question: "Did new members get stuck after signing up?",
     action: "Try registration with a staging account on a phone. Check the confirmation email and the first profile step. Fix a broken step before sending more reminders.",
-    measure: "Compare two groups of new members after each has had seven days to complete the same step.",
+    measure: "Check that both groups came from similar sources. A change in the rate alone can’t tell you what caused it.",
     proposal: "a weekly comparison of signup groups that highlights where new members stop and tracks the next change you try",
   },
   renewal: {
@@ -28,6 +28,19 @@ export const workflows = {
     proposal: "a weekly operations report with missed jobs, repeat alerts grouped together and a record of fixes",
   },
 } as const;
+
+export function compareActivation(previousSignups: number, previousDone: number, recentSignups: number, recentDone: number) {
+  const completionRate = (signups: number, completed: number) => {
+    if (!Number.isSafeInteger(signups) || !Number.isSafeInteger(completed)
+      || signups < 1 || completed < 0 || completed > signups) {
+      throw new RangeError("Use a non-empty group and count each member who finished at most once.");
+    }
+    return completed / signups * 100;
+  };
+  const previous = completionRate(previousSignups, previousDone);
+  const recent = completionRate(recentSignups, recentDone);
+  return { previous, recent, change: recent - previous, unfinished: recentSignups - recentDone };
+}
 
 export const alternatives = {
   other: "Something else took more effort",
@@ -121,6 +134,9 @@ export function interviewDraft(role: keyof typeof roles, workflow: Priority,
     "",
     "What happened last time and how did I handle it? ",
   ];
+  if (workflow === "signup") {
+    lines.push("Which step did I check and what did I decide to do next? ");
+  }
   if (decision === "budget") {
     lines.push("What would I need to measure before paying? ", "When would I review the result? ");
   } else {

@@ -19,6 +19,24 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
           {Object.entries(workflows).map(([key, item]) => <option value={key}>{item.name}</option>)}
           {Object.entries(alternatives).map(([key, name]) => <option value={key}>{name}</option>)}
         </select>
+        <fieldset id="signup-check" hidden>
+          <legend>Compare two signup weeks</legend>
+          <p>Choose a step like email confirmation. Pick two signup weeks that ended at least seven days ago. Count each member once and give everyone seven days to finish.</p>
+          <div class="pair">
+            {["Earlier week", "Later week"].map((period) => (
+              <div>
+                <strong>{period}</strong>
+                <label>Signups
+                  <input type="number" inputmode="numeric" min="1" max={Number.MAX_SAFE_INTEGER} required aria-label={period + " signups"} />
+                </label>
+                <label>Finished in 7 days
+                  <input type="number" inputmode="numeric" min="0" max={Number.MAX_SAFE_INTEGER} required aria-label={period + " finished in 7 days"} />
+                </label>
+              </div>
+            ))}
+          </div>
+          <p id="signup-result" role="status"></p>
+        </fieldset>
         <div id="calculator" hidden>
           <div class="pair">
             <label>Minutes last month
@@ -96,7 +114,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   </div>
 </BaseLayout>
 <script>
-  import { decisions, frequency, interviewDraft, monthlyPrice, reviewRenewals, reviewTime, roles, workflows, type Priority } from "../../lib/operator-review";
+  import { compareActivation, decisions, frequency, interviewDraft, monthlyPrice, reviewRenewals, reviewTime, roles, workflows, type Priority } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
   const minutes = document.querySelector<HTMLInputElement>("#minutes")!;
   const hourly = document.querySelector<HTMLInputElement>("#hourly")!;
@@ -113,6 +131,10 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   const contribution = document.querySelector<HTMLInputElement>("#contribution")!;
   const eligible = document.querySelector<HTMLInputElement>("#eligible")!;
   const renewalResult = document.querySelector<HTMLElement>("#renewal-result")!;
+  const signupCheck = document.querySelector<HTMLFieldSetElement>("#signup-check")!;
+  const counts = Array.from(signupCheck.querySelectorAll("input"));
+  const signupResult = document.querySelector<HTMLElement>("#signup-result")!;
+  const percent = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
   let showingExample = false;
   const currency = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
 
@@ -129,6 +151,29 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
       weeks.value as keyof typeof frequency, choice.value as keyof typeof decisions);
     draft.textContent = body;
     email.href = `mailto:${email.dataset.recipient}?subject=pH7Builder%20operator%20review&body=${encodeURIComponent(body)}`;
+  }
+
+  function showActivation() {
+    signupResult.textContent = "";
+    if (job.value !== "signup") return;
+    if (counts.some(input => input.validity.badInput || (input.value !== "" && !input.validity.valid))) {
+      signupResult.textContent = "Use whole counts and at least one signup in each week.";
+      return;
+    }
+    if (counts.some(input => !input.value)) return;
+    const [before, first, after, second] = counts.map(input => input.valueAsNumber);
+    if (first > before || second > after) {
+      signupResult.textContent = "Each week’s completions must fit within that week’s signups.";
+      return;
+    }
+    const { previous, recent, change, unfinished } = compareActivation(before, first, after, second);
+    const points = Math.abs(change);
+    const distance = points < 0.1 ? "less than 0.1" : percent.format(points);
+    const movement = change === 0 ? "No change"
+      : `${change < 0 ? "Down" : "Up"} ${distance} percentage ${distance === "1" ? "point" : "points"}`;
+    const sample = showingExample ? "Sample · " : "";
+    signupResult.textContent = sample + `Completion went from ${percent.format(previous)}% to ${percent.format(recent)}%. ${movement}. `
+      + `${unfinished.toLocaleString("en-US")} of ${after.toLocaleString("en-US")} in the later group hadn’t finished by day seven.`;
   }
 
   function showValue() {
@@ -216,6 +261,9 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     alternative.textContent = job.value === "other"
       ? "What needed your attention instead?"
       : "What’s working well for you?";
+    signupCheck.hidden = job.value !== "signup";
+    for (const count of counts) count.value = "";
+    showActivation();
     remaining.value = contribution.value = eligible.value = weeks.value = choice.value = "";
     research.querySelector("details")!.open = false;
     showDraft();
@@ -227,6 +275,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     renewalCheck.hidden = job.value !== "renewal";
   }
 
+  signupCheck.addEventListener("input", showActivation);
   for (const input of [minutes, hourly, remaining, contribution, eligible]) {
     input.addEventListener("input", showValue);
   }
@@ -239,6 +288,11 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   for (const select of [role, weeks, choice]) select.addEventListener("change", showDraft);
   document.querySelector("#example")!.addEventListener("click", () => {
     showingExample = true;
+    if (job.value === "signup") {
+      const sample = ["50", "30", "70", "35"];
+      counts.forEach((input, index) => input.value = sample[index]);
+      showActivation();
+    }
     minutes.value = "120";
     hourly.value = "40";
     remaining.value = "60";
@@ -278,7 +332,15 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   .actions { display: flex; gap: 1rem; flex-wrap: wrap; }
   .text-link { background: none; border: none; text-decoration: underline; }
   small { display: block; margin-top: 1rem; }
-  #estimate { background: var(--blue-soft); padding: .9rem; border-radius: .5rem; margin: 0; font-weight: 650; }
+  #signup-check { min-width: 0; padding: 0; border: 0; margin: 0 0 1rem; border-bottom: 1px solid var(--line); }
+  #signup-check legend { font-weight: 800; padding: 0; }
+  #signup-check .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+  #signup-check label { font-size: .9rem; }
+  #signup-check strong { display: block; margin: .2rem 0 .5rem; }
+  #signup-result:empty { display: none; }
+  #signup-result { margin: 0 0 1rem; color: var(--ink); }
+  #signup-result, #estimate { background: var(--blue-soft); padding: .9rem; border-radius: .5rem; font-weight: 650; }
+  #estimate { margin: 0; }
   .research { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 2rem; }
   .research p { max-width: 72ch; }
   .threshold:empty, [hidden] { display: none; }
@@ -288,5 +350,10 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--paper-strong); border: 1px solid var(--line); }
   @media(max-width: 760px) { .work { grid-template-columns: 1fr; } .finding { margin-right: .5rem; } }
   @media(max-width: 470px) { .pair { grid-template-columns: 1fr; gap: 0; } }
-  @media print { .inputs, details, .research { display: none; } .work { display: block; } .finding { box-shadow: none; } }
+  @media print {
+    .inputs > :not(#signup-check), #signup-check > :not(#signup-result), details, .research { display: none; }
+    #signup-check { margin: 0; border: 0; }
+    .work { display: block; }
+    .finding { box-shadow: none; }
+  }
 </style>

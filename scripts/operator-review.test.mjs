@@ -7,8 +7,28 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { reviewTime, reviewRenewals, interviewDraft, workflows, decisions, frequency, roles } =
+const { reviewTime, reviewRenewals, compareActivation, interviewDraft, workflows, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
+
+test("activation compares rates even when more members finish the step", () => {
+  assert.deepEqual(compareActivation(50, 30, 70, 35), { previous: 60, recent: 50, change: -10, unfinished: 35 });
+  assert.deepEqual(compareActivation(20, 5, 4, 4), { previous: 25, recent: 100, change: 75, unfinished: 0 });
+  assert.deepEqual(compareActivation(10, 0, 2, 0), { previous: 0, recent: 0, change: 0, unfinished: 2 });
+  assert.equal(compareActivation(3, 1, 9, 3).change, 0);
+});
+
+test("activation uses the unrounded rates and keeps small changes visible", () => {
+  const { change } = compareActivation(3, 2, 6, 5);
+  assert.ok(Math.abs(change - 100 / 6) < 1e-10);
+  assert.ok(compareActivation(10000, 5010, 10000, 5009).change < 0);
+});
+
+test("an empty group or an impossible count cannot become an activation trend", () => {
+  for (const values of [
+    [0, 0, 10, 2], [5, 1, 0, 0], [10, 11, 15, 3], [1, 1, 2, 3], [8, -1, 5, 3],
+    [5, 1, 6, 1.2], [NaN, 0, 9, 1], [1, 0, Infinity, 0], [Number.MAX_SAFE_INTEGER + 1, 0, 1, 1],
+  ]) assert.throws(() => compareActivation(...values), RangeError);
+});
 
 test("the check distinguishes time cost from a possible saving", () => {
   assert.equal(reviewTime(120, 40).value, 80);
@@ -94,6 +114,13 @@ test("operator choices stay distinct and the draft excludes cost inputs", () => 
       assert.doesNotMatch(draft, /minutes|hourly|@/i);
     }
   }
+});
+
+test("the activation follow-up asks for a decision and omits the operator's counts", () => {
+  const draft = interviewDraft("owner", "signup", "weekly", "discuss");
+  assert.match(draft, /Which step did I check and what did I decide/);
+  assert.doesNotMatch(draft, /signups|completed|percentage|minutes|\d+%/);
+  assert.doesNotMatch(interviewDraft("owner", "access", "weekly", "discuss"), /Which step did I check/);
 });
 
 test("a conditional monthly budget asks for a measurable result and review date", () => {
