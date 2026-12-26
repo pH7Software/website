@@ -2,6 +2,7 @@ import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { formatUsd } from "../src/lib/marketplace.mjs";
 import { productManifests } from "../marketplace/catalog/index.mjs";
 import { buildMapAreas } from "../src/data/build-map.ts";
 
@@ -259,8 +260,9 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
   const catalogue = await readFile(marketplaceIndex, "utf8");
   const guide = await readFile(marketplaceMarkdown, "utf8");
   const catalogueProducts = productManifests.filter((item) => item.verification.status !== "retired");
+  const cards = catalogue.match(/<article\b[^>]*class="marketplace-card"[^>]*>.*?<\/article>/gs) ?? [];
   if ((catalogue.match(/<div class="marketplace-grid"/g) ?? []).length !== 1
-    || (catalogue.match(/<article\b[^>]*class="marketplace-card"/g) ?? []).length !== catalogueProducts.length) {
+    || cards.length !== catalogueProducts.length) {
     failures.add("Marketplace catalogue must render every module once in a single grid.");
   }
   for (const product of catalogueProducts) {
@@ -274,6 +276,17 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
       const eligible = product.verification.status === "verified" && product.purchasable;
       if (html.includes('data-marketplace-checkout="eligible"') !== eligible) {
         failures.add(`Marketplace product page checkout does not match release state: ${product.id}`);
+      }
+      if (eligible) {
+        const card = cards.find((item) => item.includes(`href="${route}"`)) ?? "";
+        const { minimum, suggested } = product.pricing;
+        const amounts = card.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+        if (!amounts.includes(`${formatUsd(minimum)} USD minimum`)
+          || (suggested > minimum && !amounts.includes(`${formatUsd(suggested)} suggested`))
+          || !html.includes(`name="contribution" value="${suggested}" checked`)
+          || !html.includes(`data-minimum="${minimum}"`)) {
+          failures.add(`Marketplace price disclosure differs from the checkout for ${product.id}`);
+        }
       }
       const previewAttribute = product.id === "community-events-mini" ? "data-event-preview"
         : product.id === "community-polls" ? "data-poll-preview"
