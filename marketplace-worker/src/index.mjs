@@ -121,12 +121,19 @@ const normalizedAmount = (amount) => {
   return (cents / 100).toFixed(2);
 };
 
-const newDownloadToken = (order, env, now) => createDownloadToken({
-  orderId: order.paypal_order_id,
-  productId: order.product_id,
-  productVersion: order.product_version,
-  exp: now() + downloadLifetimeMs,
-}, env.DOWNLOAD_SIGNING_SECRET);
+const downloadDetails = async (order, product, env, now) => {
+  const token = await createDownloadToken({
+    orderId: order.paypal_order_id,
+    productId: order.product_id,
+    productVersion: order.product_version,
+    exp: now() + downloadLifetimeMs,
+  }, env.DOWNLOAD_SIGNING_SECRET);
+  return {
+    downloadUrl: `${env.API_ORIGIN}/v1/download/${token}`,
+    filename: product.package.filename,
+    sha256: product.package.sha256,
+  };
+};
 
 const orderCapture = (response) => response.purchase_units?.[0]?.payments?.captures?.[0];
 
@@ -297,8 +304,7 @@ const captureOrder = async (request, env, catalog, storage, paypal, orderId, now
   const product = readPurchasedRelease(catalog, order.product_id, order.product_version);
   await storage.inspect(product);
   if (order.status === "COMPLETED") {
-    const token = await newDownloadToken(order, env, now);
-    return json(request, env, { status: "COMPLETED", downloadUrl: `${env.API_ORIGIN}/v1/download/${token}` });
+    return json(request, env, { status: "COMPLETED", ...await downloadDetails(order, product, env, now) });
   }
   const isPending = order.status === "PENDING";
   if (!isPending && order.status !== "CREATED" && order.status !== "APPROVED") {
@@ -331,9 +337,9 @@ const captureOrder = async (request, env, catalog, storage, paypal, orderId, now
   if (capture.status !== "COMPLETED") throw new HttpError(502, "PayPal returned an unsupported capture state.");
   const completedOrder = await recordCompletedOrder(env, order, capture, now);
   if (!completedOrder) throw new HttpError(409, "Order is no longer eligible for download.");
-  const token = await newDownloadToken(completedOrder, env, now);
+  const download = await downloadDetails(completedOrder, product, env, now);
   console.info("marketplace_order_completed", { productId: order.product_id, orderId });
-  return json(request, env, { status: "COMPLETED", downloadUrl: `${env.API_ORIGIN}/v1/download/${token}` });
+  return json(request, env, { status: "COMPLETED", ...download });
 };
 
 const recoverPurchase = async (request, env, catalog, storage, paypal, now) => {
@@ -371,8 +377,7 @@ const recoverPurchase = async (request, env, catalog, storage, paypal, now) => {
     : await recordCompletedOrder(env, order, capture, now);
   if (!completedOrder) throw new HttpError(404, "Purchase could not be verified.");
   if (completedOrder !== order) console.info("marketplace_order_reconciled", { productId: order.product_id, orderId: body.orderId });
-  const token = await newDownloadToken(completedOrder, env, now);
-  return json(request, env, { downloadUrl: `${env.API_ORIGIN}/v1/download/${token}` });
+  return json(request, env, await downloadDetails(completedOrder, product, env, now));
 };
 
 const webhookOrderId = (event) => event.resource?.supplementary_data?.related_ids?.order_id;

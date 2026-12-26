@@ -263,6 +263,18 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
     || (catalogue.match(/<article\b[^>]*class="marketplace-card"/g) ?? []).length !== catalogueProducts.length) {
     failures.add("Marketplace catalogue must render every module once in a single grid.");
   }
+  const hasUpdateCheck = (html, startMarker, endMarker) => {
+    const start = html.indexOf(startMarker);
+    const end = html.indexOf(endMarker, start);
+    return start >= 0 && end > start && html.slice(start, end).includes('href="/marketplace/support/#existing-module"');
+  };
+  const receiptHasUpdateCheck = (html) => hasUpdateCheck(html, "data-package-filename", "data-package-setup");
+  const support = await readFile(path.join(dist, "marketplace/support/index.html"), "utf8");
+  const recovery = await readFile(path.join(dist, "marketplace/recover/index.html"), "utf8");
+  if (!support.includes('id="existing-module"') || !receiptHasUpdateCheck(recovery)) {
+    failures.add("Recovered purchases need an update check before the first installation command.");
+  }
+
   for (const product of catalogueProducts) {
     const route = `/marketplace/${product.id}/`;
     const productPage = path.join(dist, route.slice(1), "index.html");
@@ -281,6 +293,9 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
           : ["member-activation", "membership-reconciliation", "moderation-casework", "release-rehearsal"].includes(product.id) ? "data-workflow-preview" : null;
       if (eligible && previewAttribute && !html.includes(previewAttribute)) {
         failures.add(`Marketplace product page is missing its interactive example: ${product.id}`);
+      }
+      if (!hasUpdateCheck(html, 'id="installation-title"', "<ol") || (eligible && !receiptHasUpdateCheck(html))) {
+        failures.add(`Marketplace must distinguish updates from a first install on the product page and receipt: ${product.id}`);
       }
       if (!html.includes(`${product.installation.target}config/config.ini`) || !html.includes('id="installation-title"')) {
         failures.add(`Marketplace installation guide is missing the expected module folder: ${product.id}`);

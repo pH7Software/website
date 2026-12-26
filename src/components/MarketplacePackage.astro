@@ -1,0 +1,28 @@
+---
+import CopyTextButton from "./CopyTextButton.astro";
+---
+
+<p><strong data-package-filename></strong> Follow the guide inside this ZIP for your first install.</p>
+<slot />
+<p><a href="/marketplace/support/#existing-module">Already installed?</a> Keep the installed copy. Uninstalling can erase saved data.</p>
+<details data-package-setup hidden>
+  <summary>First install with SSH</summary>
+  <p>Check compatibility and back up your files and database. Put the ZIP in your server account’s home folder, outside the public web directory.</p>
+  <p>In pH7Builder 20.2.0 or later, run this from your site folder to check the ZIP’s SHA-256 before extraction.</p>
+  <code data-stage-command></code>
+  <CopyTextButton value="" label="Copy command" successMessage="Command copied." />
+  <p>Then open <strong>Modules</strong> in your admin panel and choose <strong>Install</strong>.</p>
+</details>
+
+<style>
+  details { margin-top: 1rem; }
+  summary { cursor: pointer; font-weight: 800; }
+  code {
+    display: block;
+    padding: 0.85rem;
+    background: var(--paper);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+</style>

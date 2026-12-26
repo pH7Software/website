@@ -1,3 +1,4 @@
+import { showPurchasedPackage } from "./marketplace-package";
 import { orderIdPattern, recoveryOrderStorageKey } from "./purchase-recovery-handoff";
 export {};
 
@@ -160,6 +161,7 @@ const checkReturnedPayment = async () => {
     }
 
     if (download && delivery) {
+      showPurchasedPackage(delivery, capture);
       download.href = capture.downloadUrl;
       delivery.hidden = false;
     }

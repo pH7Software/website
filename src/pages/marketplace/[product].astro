@@ -245,17 +245,18 @@ const schema = {
 
   <section class="section" aria-labelledby="installation-title">
     <div class="narrow-shell prose-block">
-      <p class="eyebrow">{isVerified ? "Installation" : "Planned installation"}</p>
-      <h2 id="installation-title">Use the existing module manager.</h2>
-      <p>Before you start, check pH7Builder {coreVersionLabel} and PHP {phpVersionLabel}. You’ll need administrator access and access to your site’s files.</p>
+      <p class="eyebrow">Module Manager</p>
+      <h2 id="installation-title">{isVerified ? "First installation" : "Planned first installation"}</h2>
+      <p>You’ll need pH7Builder {coreVersionLabel}, PHP {phpVersionLabel}, an admin login and access to your site’s files.</p>
+      <p><a href="/marketplace/support/#existing-module">Already installed or listed twice?</a> Keep the installed copy. Uninstalling can erase saved data.</p>
       <ol>
         {product.installation.steps.map((step) => <li>{step}</li>)}
       </ol>
       <div class="installation-path">
-        <strong>Check the folder after extraction</strong>
-        <p>The module configuration file should have this path in your pH7Builder installation:</p>
+        <strong>Can’t find {product.name} in Modules?</strong>
+        <p>Before you click Install, look for this file in your site folder:</p>
         <code>{product.installation.target}config/config.ini</code>
-        <p>If the module is missing from the administrator module list, check this path and reopen Modules.</p>
+        <p>Check for an extra folder. The module name should appear just once in the path. Then reopen Modules.</p>
       </div>
       <details class="installation-evidence">
         <summary>What has been tested with this exact package?</summary>

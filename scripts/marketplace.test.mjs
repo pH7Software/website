@@ -11,6 +11,7 @@ import {
   isMarketplaceCheckoutReady,
   marketplaceAvailability,
   marketplaceCompatibility,
+  moduleStageCommand,
   normalizeUsdAmount,
   parseUsdCents,
   validateMarketplaceConfig,
@@ -22,6 +23,18 @@ const product = JSON.parse(await readFile(
   new URL("../marketplace/catalog/community-events-mini.json", import.meta.url),
   "utf8",
 ));
+
+test("the staging command accepts only a release ZIP name and an exact SHA-256", () => {
+  const { filename, sha256 } = product.package;
+  assert.equal(moduleStageCommand(filename, sha256), `php _tools/cli/ph7cms module:stage ~/${filename} ${sha256}`);
+
+  for (const name of [undefined, [filename], "../" + filename, "-" + filename, filename + "; echo", filename + "\n"]) {
+    assert.equal(moduleStageCommand(name, sha256), null);
+  }
+  for (const digest of [undefined, [sha256], "x".repeat(64), sha256.slice(1), sha256 + "\n"]) {
+    assert.equal(moduleStageCommand(filename, digest), null);
+  }
+});
 
 const candidateProduct = () => ({
   ...structuredClone(product),

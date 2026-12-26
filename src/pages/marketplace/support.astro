@@ -3,26 +3,50 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import { site } from "../../data/site";
 ---
 
-<BaseLayout title="Marketplace Product Support" description="Bounded support for official pH7Builder marketplace products." path="/marketplace/support/">
+<BaseLayout title="Marketplace Product Support" description="Recover a download, check an existing installation and get help with a pH7Builder module." path="/marketplace/support/">
   <section class="page-hero"><div class="narrow-shell">
     <p class="eyebrow"><a href="/marketplace/">Official Marketplace</a></p>
-    <h1>Support for the product you bought.</h1>
-    <p class="lede">Focused help for installation and reproducible product defects, without turning a small extension into an open-ended service engagement.</p>
+    <h1>Marketplace support</h1>
+    <p class="lede">Missing your ZIP? <a href="/marketplace/recover/">Recover your download</a> with your PayPal order ID and payer email. You’ll get the version you bought.</p>
   </div></section>
   <section class="section surface"><div class="narrow-shell prose-block">
-    <h2>Included</h2>
+    <h2 id="existing-module">Already installed?</h2>
+    <p>Check <strong>Modules</strong> in your admin panel before extracting the ZIP. If you see <strong>Uninstall</strong>, keep the installed copy. Removing it can erase bookings, votes and other saved data.</p>
+    <details>
+      <summary>I see both Install and Uninstall</summary>
+      <p>Keep the live folder in <code>_protected/app/modules/</code>. Back up your files and database. If you can identify the copy you just uploaded to <code>_repository/module/</code>, move that extra folder outside the web root. Reload Modules to check that the live copy remains.</p>
+    </details>
+    <details>
+      <summary>Did I get the same version?</summary>
+      <p>Compare the <code>version</code> entry in the installed module’s <code>config/config.ini</code> with the one inside your ZIP. If they match, you can keep using your current copy.</p>
+    </details>
+    <details>
+      <summary>My ZIP has a different version</summary>
+      <p>Back up your files and database together. Test the update on a private copy of your site. If the guide only covers a first install, <a href="#contact-support">ask for update instructions</a> before replacing files.</p>
+    </details>
+    <h2>Included support</h2>
     <ul>
-      <li><a href="/marketplace/recover/">Self-service purchase recovery</a> and download-access problems.</li>
+      <li>Help accessing a paid download.</li>
       <li>Clarification of the documented installation steps.</li>
       <li>Reproducible defects in an unmodified supported product version.</li>
       <li>Security reports handled privately and prioritised appropriately.</li>
     </ul>
-    <h2>Not included</h2>
+    <h2>Outside the scope of support</h2>
     <ul>
       <li>Custom development, theme work or data migration.</li>
       <li>Server administration, third-party service configuration or business advice.</li>
       <li>Debugging unrelated core changes or unsupported pH7Builder versions.</li>
     </ul>
-    <p>Email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> with the product version, pH7Builder version, PHP version and steps that reproduce the problem. Never send production credentials or private member data.</p>
+    <h2 id="contact-support">Contact support</h2>
+    <p>Email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> with the module name and your pH7Builder and PHP versions. For updates, include both module versions. For a bug, tell me how to reproduce it.</p>
+    <p>Keep passwords, download links and member data private.</p>
   </div></section>
 </BaseLayout>
+
+<style>
+  h2 { scroll-margin-top: 6rem; }
+  details { border-bottom: 1px solid var(--line-dark); }
+  summary { padding-block: .8rem; cursor: pointer; font-weight: 800; }
+  details p { margin-top: 0; }
+  code { overflow-wrap: anywhere; }
+</style>

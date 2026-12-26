@@ -64,6 +64,7 @@ export type MarketplaceProduct = {
 export const maximumContribution: number;
 export function parseUsdCents(value: string | number): number | null;
 export function normalizeUsdAmount(value: string | number): string | null;
+export function moduleStageCommand(filename: unknown, sha256: unknown): string | null;
 export function formatUsd(value: string | number): string;
 export function validateMarketplaceConfig(config: unknown): Readonly<MarketplaceConfig>;
 export function validateProductManifest(product: unknown): Readonly<MarketplaceProduct>;
