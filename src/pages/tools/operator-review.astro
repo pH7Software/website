@@ -22,8 +22,9 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
         </select>
         <section id="membership" hidden>
           <h2>Test a new account</h2>
-          <p>On a private test site with memberships enabled, sign up through the public form. Activate the account and compare its starting plan with your signup offer.</p>
-          <p>Send a message to another test account you control. Switch accounts and open the inbox. If checkout appears, stop before paying.</p>
+          <p>Join through the public form on a private test site. After activation, open <strong>Settings → Membership Details</strong>. Compare the plan and expiry with your signup offer.</p>
+          <p>By default, a second signup from the same IP must wait a day. Create a second test member you control in the admin panel under <strong>User/Admin → Users → Add User</strong>.</p>
+          <p>As the first member, go to <strong>Messages → Compose</strong>. Send a test message to the second username. Sign in as the recipient and open <strong>Messages → Inbox</strong>. Swap roles and repeat. Stop at any upgrade prompt.</p>
         </section>
         <section id="brand" hidden>
           <h2>Make a header logo</h2>
@@ -94,20 +95,20 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
       <section id="permissions" class="finding" hidden>
         <p class="eyebrow">pH7Builder {site.latestRelease}</p>
         <h2>What happened?</h2>
-        <p>In <strong>Admin → Billing → Memberships List</strong>, find each account’s group. Check that it’s active and hasn’t expired.</p>
+        <p>In the admin panel, open <strong>User/Admin → Users → Browse</strong>. Match each member’s group ID to <strong>Billing → Memberships List</strong> to check its price and status.</p>
         <details>
           <summary>A paid plan appears at signup</summary>
-          <p>Check <strong>Admin → Settings → General → Registration → Default Membership Group</strong>. Compare its price and permissions with your offer. A plan name alone can’t confirm a payment.</p>
+          <p>Check <strong>Billing → Default Membership Group</strong>. Compare its price and permissions with your offer. A plan name alone can’t confirm a payment.</p>
         </details>
         <details>
-          <summary>Checkout opens when I write</summary>
+          <summary>I’m asked to upgrade when I write</summary>
           <p>Open <strong>Edit</strong> for the sender’s group and check <strong>Send Mails</strong>. Compare it with what you promised free members.</p>
         </details>
         <details>
-          <summary>Checkout opens at the inbox</summary>
+          <summary>I’m asked to upgrade at the inbox</summary>
           <p>Open <strong>Edit</strong> for the recipient’s group and check <strong>Read Mails</strong>. Permission to send messages is separate.</p>
         </details>
-        <p>If the plan and both permissions match your offer, leave the settings as they are.</p>
+        <p>If both accounts do what you promised, leave the settings as they are.</p>
       </section>
 
       <section id="design" class="finding" hidden>
