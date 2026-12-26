@@ -20,6 +20,29 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
           {Object.entries(workflows).map(([key, item]) => <option value={key}>{item.name}</option>)}
           {Object.entries(alternatives).map(([key, name]) => <option value={key}>{name}</option>)}
         </select>
+        <section id="brand" hidden>
+          <h2>Make a header logo</h2>
+          <p>Choose one or two letters or digits. Your design stays in your browser.</p>
+          <div class="pair">
+            <label>Initials
+              <input id="initials" value="BC" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="icon-hint" />
+            </label>
+            <label>Colour
+              <select id="palette">
+                <option value="#18132d" data-ink="#ffffff">Midnight</option>
+                <option value="#5d4dff" data-ink="#ffffff">Iris</option>
+                <option value="#ff6d85" data-ink="#18132d">Coral</option>
+                <option value="#c9f45b" data-ink="#18132d">Lime</option>
+              </select>
+            </label>
+          </div>
+          <div class="icon-strip">
+            <canvas width="47" height="45" aria-hidden="true"></canvas>
+            <span>47 × 45 px</span>
+            <a class="button button-small" download="logo.png" hidden>Save PNG</a>
+          </div>
+          <small id="icon-hint" role="status"></small>
+        </section>
         <section id="recovery" hidden>
           <h2>Where did setup stop?</h2>
           <p><strong>Before the installer opens</strong><br />Check the PHP version for this site against the setup guide. For a fresh upload, check for <code>_install/vendor/autoload.php</code> and <code>_protected/vendor/autoload.php</code>. If either is missing, use the full release ZIP or follow the guide’s Composer steps.</p>
@@ -63,7 +86,16 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
         </div>
       </div>
 
-      <section class="finding" aria-live="polite" aria-atomic="true" hidden>
+      <section id="design" class="finding" hidden>
+        <p class="eyebrow">Included in pH7Builder {site.latestRelease}</p>
+        <h2>Try the free settings first</h2>
+        <p>On a test site, open <strong>Admin → Settings → General</strong>.</p>
+        <p><strong>General Settings</strong><br />Choose a site name and a default theme. Save and reload before changing the logo.</p>
+        <p><strong>Logo</strong><br />Back up <code>img/logo.png</code> in the active theme. Upload your PNG here and save. This replaces the old file.</p>
+        <p><strong>Design (colors)</strong><br />Set heading and link colours. Check the homepage and signed-in menu on your phone.</p>
+      </section>
+
+      <section id="results" class="finding" aria-live="polite" aria-atomic="true" hidden>
         <p class="eyebrow">Your next check</p>
         <h2 id="question">Choose a task to start</h2>
         <p id="action"></p>
@@ -283,6 +315,54 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     }
   }
 
+  const letters = document.querySelector<HTMLInputElement>("#initials")!;
+  const palette = document.querySelector<HTMLSelectElement>("#palette")!;
+  const icon = document.querySelector<HTMLCanvasElement>("#brand canvas")!;
+  const saveIcon = document.querySelector<HTMLAnchorElement>("#brand a[download]")!;
+  const iconHint = document.querySelector<HTMLElement>("#icon-hint")!;
+
+  function previewIcon() {
+    const ctx = icon.getContext("2d");
+    const initials = letters.value.trim().normalize();
+    saveIcon.hidden = true;
+    saveIcon.removeAttribute("href");
+    if (!ctx) {
+      iconHint.textContent = "You can use any PNG editor to make a 47 × 45 px icon.";
+      return;
+    }
+    ctx.clearRect(0, 0, icon.width, icon.height);
+    if (!/^[\p{L}\p{Nd}]{1,2}$/u.test(initials)) {
+      iconHint.textContent = "Use one or two letters or digits.";
+      return;
+    }
+    ctx.fillStyle = palette.value;
+    ctx.fillRect(0, 0, icon.width, icon.height);
+    ctx.fillStyle = palette.selectedOptions[0].dataset.ink!;
+    ctx.textAlign = "center";
+    ctx.font = "800 28px system-ui, sans-serif";
+    const { actualBoundingBoxAscent, actualBoundingBoxDescent } = ctx.measureText(initials);
+    const baseline = (icon.height + actualBoundingBoxAscent - actualBoundingBoxDescent) / 2;
+    ctx.fillText(initials, icon.width / 2, baseline, icon.width - 8);
+    const png = icon.toDataURL("image/png");
+    if (!png.startsWith("data:image/png;base64,")) {
+      iconHint.textContent = "Your browser couldn’t export the icon. Use a PNG editor instead.";
+      return;
+    }
+    saveIcon.href = png;
+    saveIcon.hidden = false;
+    iconHint.textContent = "You can use this PNG in the Logo tab.";
+  }
+
+  letters.addEventListener("input", previewIcon);
+  palette.addEventListener("change", previewIcon);
+
+  const extraQuestions: Partial<Record<Priority, string>> = {
+    setup: "What happened when you tried to open the site?",
+    brand: "What would you still like to change?",
+    none: "What’s working well for you?",
+    other: "What needed your attention instead?",
+  };
+
   function showTask() {
     const priority = job.value as Priority;
     const item = hasProposal(priority) ? workflows[priority] : undefined;
@@ -290,12 +370,13 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     research.hidden = !job.value;
     recurrence.hidden = !item;
     document.querySelector<HTMLElement>("#recovery")!.hidden = job.value !== "setup";
-    document.querySelector<HTMLElement>(".finding")!.hidden = !item;
+    document.querySelector<HTMLElement>("#brand")!.hidden = priority !== "brand";
+    document.querySelector<HTMLElement>("#design")!.hidden = priority !== "brand";
+    document.querySelector<HTMLElement>("#results")!.hidden = !item;
     document.querySelector<HTMLElement>("#calculator")!.hidden = !item;
     alternative.hidden = Boolean(item);
-    alternative.textContent = job.value === "setup"
-      ? "What happened when you tried to open the site?"
-      : job.value === "none" ? "What’s working well for you?" : "What needed your attention instead?";
+    if (priority === "brand") previewIcon();
+    alternative.textContent = extraQuestions[priority] ?? "";
     signupCheck.hidden = job.value !== "signup";
     for (const count of counts) count.value = "";
     showActivation();
@@ -317,6 +398,8 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   job.addEventListener("change", () => {
     showingExample = false;
     minutes.value = hourly.value = "";
+    letters.value = letters.defaultValue;
+    palette.selectedIndex = 0;
     showTask();
     showValue();
   });
@@ -349,6 +432,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     job.scrollIntoView({ block: "nearest" });
   });
   if (location.hash === "#setup") job.value = "setup";
+  if (location.hash === "#brand") job.value = "brand";
   showTask();
   showValue();
 </script>
@@ -360,7 +444,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   h1 { font-size: clamp(2.55rem, 6vw, 4.8rem); margin-bottom: 1rem; }
   h1 span { text-decoration: underline var(--coral) .08em; text-underline-offset: .1em; }
   h2 { font-size: clamp(1.7rem, 3vw, 2.45rem); margin-bottom: 1rem; }
-  .work:has(.finding[hidden]) { grid-template-columns: minmax(0, 39rem); }
+  .work:not(:has(.finding:not([hidden]))) { grid-template-columns: minmax(0, 39rem); }
   .work { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 4vw, 3rem); align-items: center; }
   .inputs, .finding, label, .response { min-width: 0; }
   .finding { border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper-strong); box-shadow: var(--shadow); padding: clamp(1rem, 3vw, 2rem); }
@@ -371,7 +455,21 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   .inputs p, #recurrence p, small { font-size: .93rem; color: var(--ink-soft); }
   .actions { display: flex; gap: 1rem; flex-wrap: wrap; }
   #setup { scroll-margin-top: 7rem; }
-  #recovery code { overflow-wrap: anywhere; }
+  #brand { scroll-margin-top: 16rem; }
+  .icon-strip {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    flex-wrap: wrap;
+    background: var(--blue-soft);
+    border: 2px solid var(--ink);
+    padding: 1rem;
+    border-radius: .75rem;
+  }
+  .icon-strip span { font: 700 .9rem var(--mono); }
+  .icon-strip a { margin-inline-start: auto; }
+  #icon-hint { display: block; margin-top: .8rem; }
+  #design code, #recovery code { overflow-wrap: anywhere; }
   #recurrence select { margin-bottom: .45rem; }
   #reply .actions { align-items: flex-start; gap: .75rem; }
   #reply :global([data-copy-control]) { min-width: 0; margin-top: 0; }
@@ -396,6 +494,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--paper-strong); border: 1px solid var(--line); }
   @media(max-width: 760px) { .work { grid-template-columns: 1fr; } .finding { margin-right: .5rem; } }
   @media(max-width: 470px) { .pair { grid-template-columns: 1fr; gap: 0; } }
+  @media(max-width: 375px) { .icon-strip a { width: 100%; } }
   @media print {
     .inputs > :not(#signup-check), #signup-check > :not(#signup-result), details, .research { display: none; }
     #signup-check { margin: 0; border: 0; }

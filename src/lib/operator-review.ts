@@ -44,6 +44,7 @@ export function compareActivation(previousSignups: number, previousDone: number,
 
 export const alternatives = {
   setup: "Installing or moving my site",
+  brand: "Changing my site’s look",
   other: "Another task",
   none: "No recurring problem",
 } as const;
@@ -119,6 +120,7 @@ export function hasProposal(priority: Priority): priority is Workflow {
 
 const followUp = {
   setup: "Where did setup stop? What did I try next? ",
+  brand: "What did I want to change? What still needed work after trying the settings? ",
   other: "What took the most time last month? ",
   none: "What already works well for me? ",
 } satisfies Record<keyof typeof alternatives, string>;

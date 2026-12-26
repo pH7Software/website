@@ -144,6 +144,14 @@ test("an unlisted priority or no problem never implies an offer or a buying deci
   assert.throws(() => interviewDraft("owner", "access"));
 });
 
+test("branding asks which change remains after the free settings", () => {
+  const draft = interviewDraft("owner", "brand");
+  assert.match(draft, /Changing my site’s look/);
+  assert.match(draft, /What did I want to change\?.*settings/);
+  assert.equal(draft, interviewDraft("owner", "brand", "weekly", "budget"));
+  assert.doesNotMatch(draft, /US\$|price|monthly|trial|budget it|@/);
+});
+
 test("setup feedback describes the failure without asking about a subscription", () => {
   const draft = interviewDraft("planned", "setup");
   assert.ok(draft.includes(roles.planned));
