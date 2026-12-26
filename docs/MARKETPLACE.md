@@ -163,7 +163,11 @@ It reads the public catalogue, each listed module page, purchase recovery form
 and production PayPal configuration. An error names the module path and the
 missing or outdated checkout details. Check the deployed Pages build against
 the reviewed manifest first. Preview and paused modules must keep checkout closed.
-The check uses public GET requests only. It cannot confirm payment or delivery.
+Both the build and the hourly job check that each eligible module has a
+receipt with the order ID, payment retry, download and recovery link. They check
+the recovery form separately, including the fields and the download link
+inside the result. The live job only reads public pages and configuration.
+It cannot confirm a payment or download a buyer’s ZIP.
 
 The hourly release-sync job compares the deployed Worker with the reviewed
 version, checksum, purchase status and minimum price of every verified module.

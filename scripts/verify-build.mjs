@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { productManifests } from "../marketplace/catalog/index.mjs";
 import { buildMapAreas } from "../src/data/build-map.ts";
 import marketplace from "../marketplace/config.json" with { type: "json" };
-import { checkModulePage } from "./verify-marketplace-storefront.mjs";
+import { checkModulePage, checkRecoveryPage } from "./verify-marketplace-storefront.mjs";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.environment === "sandbox";
@@ -254,6 +254,17 @@ if (await exists(path.join(dist, "sitemap.xml"))) {
       failures.add(`Sitemap contains an invalid lastmod date: ${value[1]}`);
     }
   }
+}
+
+const recoveryPath = "marketplace/recover/index.html";
+if (await exists(path.join(dist, recoveryPath))) {
+  try {
+    checkRecoveryPage(await readFile(path.join(dist, recoveryPath), "utf8"));
+  } catch (error) {
+    failures.add(`/marketplace/recover/ ${error.message}`);
+  }
+} else {
+  failures.add("Missing Marketplace recovery page: /marketplace/recover/");
 }
 
 const marketplaceIndex = path.join(dist, "marketplace/index.html");

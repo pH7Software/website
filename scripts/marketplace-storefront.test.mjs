@@ -12,15 +12,25 @@ const page = `<div class="checkout-panel" data-marketplace-checkout="eligible" d
   data-product-id="events" data-product-version="1.0.0" data-minimum="9" data-suggested="29" data-api-origin="${api}">
   <form class="contribution-form"><input name="contribution" value="9"><input name="contribution" value="29" checked>
   <button type="submit" data-checkout-submit hidden disabled>PayPal</button></form>
-  <button type="button" data-checkout-refresh hidden>Check again</button></div>`;
+  <button type="button" data-checkout-refresh hidden>Check again</button>
+  <section data-checkout-result hidden>
+    <p data-checkout-receipt-status></p>
+    <div data-checkout-delivery hidden><a data-checkout-download>Download</a></div>
+    <div data-checkout-order-tools hidden><strong data-checkout-order-id></strong></div>
+    <button type="button" data-checkout-retry hidden>Check again</button>
+    <a href="/marketplace/recover/" data-checkout-recovery>Recover</a>
+  </section></div>`;
 const config = { enabled: true, environment: "production", clientId: "public-demo-identifier" };
-const recovery = `<form data-purchase-recovery data-api-origin="${api}"><input name="orderId"><input name="email"><button type="submit">Recover</button><a data-recovery-download></a></form>`;
+const recovery = `<form method="post" data-purchase-recovery data-api-origin="${api}">
+  <input name="orderId" required><input name="email" type="email" required>
+  <button type="submit" disabled>Recover</button><p data-recovery-status></p>
+  <div data-recovery-result hidden><a data-recovery-download>Download</a></div></form>`;
 
-function fixture({ checkout = config, allow = origin, recover = recovery, index = '<a href="/marketplace/events/">Events</a>' } = {}) {
+function fixture({ listing = page, checkout = config, allow = origin, recover = recovery, index = '<a href="/marketplace/events/">Events</a>' } = {}) {
   const pages = new Map([
     [origin + "/marketplace/", index],
     [origin + "/marketplace/recover/", recover],
-    [origin + "/marketplace/events/", page],
+    [origin + "/marketplace/events/", listing],
     [origin + "/marketplace/preview/", "<h2>In release review</h2>"],
   ]);
   return async (url) => {
@@ -55,6 +65,39 @@ test("a 200 page must still offer the exact reviewed release and amounts", () =>
     page.replace("contribution-form", "unrelated-form"),
   ]) {
     assert.throws(() => checkModulePage(product, html), /checkout panel/);
+  }
+});
+
+test("a working offer still needs a receipt, order ID, retry and delivery path", async () => {
+  for (const listing of [
+    page.replace("data-checkout-receipt-status", ""),
+    page.replace("data-checkout-order-tools", ""),
+    page.replace("data-checkout-delivery", ""),
+    page.replace("data-checkout-download", "") + "<a data-checkout-download>Download</a>",
+    page.replace("data-checkout-download", "data-checkout-download-label"),
+    page.replace("data-checkout-order-id", ""),
+    page.replace("data-checkout-retry", ""),
+    page.replace('href="/marketplace/recover/"', 'href="/marketplace/support/"'),
+    page.replace("data-checkout-recovery", "") + '<a href="/marketplace/recover/" data-checkout-recovery>Help</a>',
+  ]) {
+    await assert.rejects(verifyStorefront([product], fixture({ listing })), /events.*receipt/i, listing);
+  }
+});
+
+test("recovery needs the real input fields and a download link inside its result", async () => {
+  for (const recover of [
+    recovery.replace('method="post"', 'method="get"'),
+    recovery.replace('name="orderId"', 'data-name="orderId"'),
+    recovery.replace('name="orderId"', 'name="original"') + '<input name="orderId">',
+    recovery.replace("data-api-origin=", "data-typo=").replace("<button", `<button data-api-origin="${api}"`),
+    recovery.replace('name="email"', 'name="contact"') + '<input name="email">',
+    recovery.replace('type="submit"', 'type="button"'),
+    recovery.replace("data-recovery-status", ""),
+    recovery.replace("data-recovery-result", "data-recovery-result-label"),
+    recovery.replace("data-recovery-download", "data-recovery-download-label"),
+    recovery.replace('<a data-recovery-download>Download</a></div>', '</div><a data-recovery-download>Download</a>'),
+  ]) {
+    await assert.rejects(verifyStorefront([product], fixture({ recover })), /recovery/i, recover);
   }
 });
 

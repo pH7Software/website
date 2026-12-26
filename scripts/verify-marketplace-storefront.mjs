@@ -14,9 +14,10 @@ export function checkModulePage(product, html, sandboxAllowed = false) {
   const forms = html.match(/<form\b[^>]*class="contribution-form"[^>]*>[\s\S]*?<\/form>/g) ?? [];
   const submit = html.match(/<button\b[^>]*\sdata-checkout-submit(?:\s|>)/g) ?? [];
   const refresh = html.match(/<button\b[^>]*type="button"[^>]*data-checkout-refresh\b[^>]*hidden/g) ?? [];
+  const receipts = html.match(/<section\b[^>]*\sdata-checkout-result(?=[\s>])[^>]*>[\s\S]*?<\/section>/g) ?? [];
   const eligible = product.verification.status === "verified" && product.purchasable;
   if (!eligible) {
-    if (panels.length || forms.length || submit.length || refresh.length) throw new Error("Checkout present for a preview or paused module.");
+    if (panels.length || forms.length || submit.length || refresh.length || receipts.length) throw new Error("Checkout present for a preview or paused module.");
     return;
   }
 
@@ -24,6 +25,19 @@ export function checkModulePage(product, html, sandboxAllowed = false) {
     throw new Error("Expected one checkout panel with a contribution form and PayPal submit button.");
   }
   if (refresh.length !== 1) throw new Error("Expected the retry button for a temporary checkout outage.");
+
+  // The offer has its own recovery link. A buyer returning from PayPal only sees the receipt.
+  const receipt = receipts[0] ?? "";
+  const recovery = receipt.match(/<a\b[^>]*\sdata-checkout-recovery(?=[\s>])[^>]*>/)?.[0];
+  if (receipts.length !== 1 || !recovery?.includes(` href="${root}recover/"`)
+    || !/\sdata-checkout-receipt-status(?=[\s>])/.test(receipt)
+    || !/\sdata-checkout-order-tools(?=[\s>])/.test(receipt) || !/\sdata-checkout-order-id(?=[\s>])/.test(receipt)
+    || !/\sdata-checkout-delivery(?=[\s>])/.test(receipt)
+    || !/<button\b[^>]*\sdata-checkout-retry(?=[\s>])/.test(receipt)
+    || !/<a\b[^>]*\sdata-checkout-download(?=[\s>])/.test(receipt)) {
+    throw new Error("Check the receipt status, PayPal order ID, retry, download and recovery link.");
+  }
+
   const expected = {
     "marketplace-checkout": "eligible",
     "product-id": product.id,
@@ -43,6 +57,23 @@ export function checkModulePage(product, html, sandboxAllowed = false) {
   const selected = presets.filter((input) => /\schecked(?:\s|>)/.test(input));
   if (selected.length !== 1 || !selected[0].includes(` value="${product.pricing.suggested}"`)) {
     throw new Error("The preselected contribution differs from the suggested price.");
+  }
+}
+
+export function checkRecoveryPage(html) {
+  const forms = html.match(/<form\b[^>]*\sdata-purchase-recovery(?=[\s>])[^>]*>[\s\S]*?<\/form>/g) ?? [];
+  const form = forms[0] ?? "";
+  const opening = form.slice(0, form.indexOf(">"));
+  if (forms.length !== 1 || !opening.includes(` data-api-origin="${api}"`) || !opening.includes(' method="post"')
+    || !/<input\b[^>]*\sname="orderId"/.test(form) || !/<input\b[^>]*\sname="email"/.test(form)
+    || !/<button\b[^>]*\stype="submit"/.test(form) || !/\sdata-recovery-status(?=[\s>])/.test(form)) {
+    throw new Error("Purchase recovery needs the configured API, order ID, payer email, submit button and status.");
+  }
+
+  // marketplace-recovery.ts looks for the anchor inside the result, not anywhere in the form.
+  const result = form.match(/<div\b[^>]*\sdata-recovery-result(?=[\s>])[^>]*>[\s\S]*?<\/div>/)?.[0] ?? "";
+  if (!/<a\b[^>]*\sdata-recovery-download(?=[\s>])/.test(result)) {
+    throw new Error("Purchase recovery needs a download link inside its result.");
   }
 }
 
@@ -77,11 +108,7 @@ export async function verifyStorefront(products, read = readPublic) {
     return page.text();
   };
   const [index, recovery] = await Promise.all([readPage(root), readPage(root + "recover/")]);
-  const form = recovery.match(/<form\b[^>]*\sdata-purchase-recovery\b[^>]*>[\s\S]*?<\/form>/)?.[0];
-  if (!form?.includes(`data-api-origin="${api}"`) || !form.includes('name="orderId"') || !form.includes('name="email"')
-    || !form.includes('type="submit"') || !form.includes('data-recovery-download')) {
-    throw new Error("Purchase recovery is missing or points to the wrong API.");
-  }
+  checkRecoveryPage(recovery);
 
   const listed = products.filter((product) => product.verification.status !== "retired");
   const results = await Promise.all(listed.map(async (product) => {
