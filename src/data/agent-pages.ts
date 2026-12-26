@@ -1,4 +1,4 @@
-import { site } from "./site";
+import { site, siteCosts } from "./site";
 import { coreCompatibilityLabel, marketplaceProducts } from "./marketplace";
 import { formatUsd } from "../lib/marketplace.mjs";
 
@@ -106,6 +106,12 @@ ${installCommand}
 Composer 2 is required for this source installation path. The target production environment must meet the version-specific requirements in the official documentation.
 
 For release ${site.latestRelease}, the verified baseline is PHP 8.3 through 8.5, MySQL 8.0 or newer, HTTPS, URL rewriting, and Apache or nginx.
+
+## ${siteCosts.title}
+
+${siteCosts.core}
+
+${siteCosts.services}
 
 ## Before production
 
