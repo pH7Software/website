@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import test from "node:test";
+import { DatabaseSync } from "node:sqlite";
 import { nextPatchRelease } from "./marketplace-update-fixture.mjs";
 
 import { createMarketplaceWorker } from "../marketplace-worker/src/index.mjs";
@@ -30,91 +31,44 @@ const fixedNow = Date.parse("2026-11-23T00:00:00Z");
 const approvalUrl = "https://www.sandbox.paypal.com/checkoutnow?token=ORDER123456789";
 const approvalLinks = [{ rel: "payer-action", href: approvalUrl }];
 
-class MockD1 {
+// Use the actual migration and predicates. A string-matching mock cannot check state transitions.
+const migrationDirectory = new URL("../marketplace-worker/migrations/", import.meta.url);
+const migration = await readFile(new URL("0001_orders.sql", migrationDirectory), "utf8");
+const captureHolds = await readFile(new URL("0002_capture_holds.sql", migrationDirectory), "utf8");
+
+class TestD1 {
+  db = new DatabaseSync(":memory:");
+
   constructor() {
-    this.orders = [];
-    this.events = new Map();
-    this.recovery = new Map();
+    this.db.exec(migration);
+    this.db.exec(captureHolds);
+  }
+
+  get orders() {
+    return this.db.prepare("SELECT * FROM marketplace_orders ORDER BY id").all();
+  }
+
+  // D1 executes a batch in one transaction, including the event receipt.
+  async batch(statements) {
+    this.db.exec("BEGIN");
+    try {
+      const results = [];
+      for (const statement of statements) results.push(statement.run());
+      this.db.exec("COMMIT");
+      return results;
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
   }
 
   prepare(sql) {
-    const database = this;
+    const statement = this.db.prepare(sql);
     return {
-      bind(...values) {
-        return {
-          async first() {
-            if (sql.includes("RETURNING *")) {
-              const [captureId, timestamp, orderId, sameCapture] = values;
-              const order = database.orders.find((item) => item.paypal_order_id === orderId);
-              if (!order || !["CREATED", "APPROVED", "PENDING", "COMPLETED"].includes(order.status)
-                || (order.paypal_capture_id && order.paypal_capture_id !== sameCapture)) return null;
-              Object.assign(order, { status: "COMPLETED", paypal_capture_id: captureId, updated_at: timestamp });
-              return order;
-            }
-            if (sql.includes("WHERE idempotency_key")) return database.orders.find((order) => order.idempotency_key === values[0]) ?? null;
-            if (sql.includes("WHERE paypal_order_id")) return database.orders.find((order) => order.paypal_order_id === values[0]) ?? null;
-            if (sql.includes("FROM marketplace_webhook_events")) return database.events.has(values[0]) ? { event_id: values[0] } : null;
-            if (sql.includes("marketplace_recovery_limits")) {
-              const attempts = (database.recovery.get(values[0]) ?? 0) + 1;
-              database.recovery.set(values[0], attempts);
-              return { attempts };
-            }
-            throw new Error(`Unexpected first query: ${sql}`);
-          },
-          async run() {
-            if (sql.includes("INSERT INTO marketplace_orders")) {
-              database.orders.push({
-                idempotency_key: values[0],
-                paypal_order_id: values[1],
-                product_id: values[2],
-                product_version: values[3],
-                amount: values[4],
-                currency: values[5],
-                status: "CREATED",
-                reference: values[6],
-                created_at: values[7],
-                updated_at: values[8],
-                paypal_capture_id: null,
-                download_count: 0,
-              });
-              return { success: true };
-            }
-            if (sql.includes("status = 'PENDING'") || sql.includes("status = 'DENIED'")) {
-              const order = database.orders.find((item) => item.paypal_order_id === values[2]);
-              if (order) {
-                order.status = sql.includes("status = 'PENDING'") ? "PENDING" : "DENIED";
-                order.paypal_capture_id = values[0];
-                order.updated_at = values[1];
-              }
-              return { success: true };
-            }
-            if (sql.includes("download_count = download_count + 1")) {
-              const order = database.orders.find((item) => item.paypal_order_id === values[1]);
-              if (order) order.download_count += 1;
-              return { success: true };
-            }
-            if (sql.includes("SET status = ?, paypal_capture_id")) {
-              const order = database.orders.find((item) => item.paypal_order_id === values[3]);
-              if (order) {
-                order.status = values[0];
-                order.paypal_capture_id = values[1];
-                order.updated_at = values[2];
-              }
-              return { success: true };
-            }
-            if (sql.includes("SET status = ?")) {
-              const order = database.orders.find((item) => item.paypal_capture_id === values[2]);
-              if (order) order.status = values[0];
-              return { success: true };
-            }
-            if (sql.includes("INSERT INTO marketplace_webhook_events")) {
-              database.events.set(values[0], { type: values[1], processedAt: values[2] });
-              return { success: true };
-            }
-            throw new Error(`Unexpected run query: ${sql}`);
-          },
-        };
-      },
+      bind: (...args) => ({
+        first: async () => statement.get(...args) ?? null,
+        run: () => ({ success: true, meta: statement.run(...args) }),
+      }),
     };
   }
 }
@@ -180,7 +134,7 @@ const paypal = ({ createStatus = "CREATED", links = approvalLinks, purchasedProd
 
 const packageValue = new TextEncoder().encode("package").buffer;
 
-const environment = (database = new MockD1()) => ({
+const environment = (database = new TestD1()) => ({
   ORDERS: database,
   PACKAGES: {
     async getWithMetadata(key) {
@@ -673,6 +627,274 @@ test("KV failures keep completed purchases closed without consuming a download",
   assert.equal(env.ORDERS.orders[0].download_count, 0);
 });
 
+const sendWebhook = (worker, env, event) => worker.fetch(request("/v1/webhooks/paypal", {
+  method: "POST",
+  body: JSON.stringify(event),
+}), env);
+
+const captureRequest = () => request("/v1/orders/ORDER123456789/capture", {
+  method: "POST",
+  headers: { "Idempotency-Key": "capture-idempotency-key-1234" },
+});
+
+const recoverRequest = () => request("/v1/recover", {
+  method: "POST",
+  body: JSON.stringify({ orderId: "ORDER123456789", email: "buyer@example.com" }),
+});
+
+const captureNotice = (env, state, id = "CAPTURE123456") => ({
+  id: "WH-" + state + "-" + id,
+  event_type: "PAYMENT.CAPTURE." + state,
+  resource: {
+    id,
+    amount: { currency_code: "USD", value: "29.00" },
+    payee: { merchant_id: env.PAYPAL_MERCHANT_ID },
+    supplementary_data: { related_ids: { order_id: "ORDER123456789" } },
+  },
+});
+
+const disputeNotice = (state, ...ids) => ({
+  id: "WH-DISPUTE-" + state,
+  event_type: "CUSTOMER.DISPUTE." + state,
+  resource: { disputed_transactions: ids.map((seller_transaction_id) => ({ seller_transaction_id })) },
+});
+
+const refundNotice = {
+  id: "WH-REFUND-EARLY",
+  event_type: "PAYMENT.CAPTURE.REFUNDED",
+  resource: {
+    id: "REFUND123456",
+    links: [{ rel: "up", href: "https://api-m.sandbox.paypal.com/v2/payments/captures/CAPTURE123456" }],
+  },
+};
+
+test("a refund before the capture response also blocks recovery and late confirmation", async () => {
+  const env = environment();
+  const client = paypal();
+  const worker = newWorker(client);
+  await createOrder(worker, env);
+
+  // The API result has not reached the Worker when PayPal sends the refund.
+  const capture = client.captureOrder;
+  client.captureOrder = async (...args) => {
+    const paid = await capture(...args);
+    assert.equal((await sendWebhook(worker, env, refundNotice)).status, 200);
+    return paid;
+  };
+  const response = await worker.fetch(captureRequest(), env);
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).downloadUrl, undefined);
+  assert.equal(env.ORDERS.orders[0].status, "REFUNDED");
+  assert.equal((await sendWebhook(worker, env, captureNotice(env, "COMPLETED"))).status, 200);
+  assert.equal((await worker.fetch(recoverRequest(), env)).status, 404);
+  assert.equal((await worker.fetch(captureRequest(), env)).status, 409);
+  assert.equal(client.state.captureCalls, 1);
+});
+
+test("a dispute includes pending captures and every seller transaction in the notice", async () => {
+  const env = environment();
+  const client = paypal();
+  client.state.captureStatus = "PENDING";
+  const worker = newWorker(client);
+  await createOrder(worker, env);
+  assert.equal((await worker.fetch(captureRequest(), env)).status, 202);
+  const disputed = disputeNotice("CREATED", "OTHER12345678", "CAPTURE123456");
+  assert.equal((await sendWebhook(worker, env, disputed)).status, 200);
+  assert.equal((await sendWebhook(worker, env, captureNotice(env, "COMPLETED"))).status, 200);
+  assert.equal(env.ORDERS.orders[0].status, "DISPUTED");
+  assert.equal((await worker.fetch(recoverRequest(), env)).status, 404);
+});
+
+test("a late confirmation keeps the capture ID already matched to a pending order", async () => {
+  const env = environment();
+  const worker = newWorker(paypal());
+  await createOrder(worker, env);
+  assert.equal((await sendWebhook(worker, env, captureNotice(env, "PENDING"))).status, 200);
+  assert.equal((await sendWebhook(worker, env, captureNotice(env, "COMPLETED", "OTHER12345678"))).status, 200);
+  assert.equal(env.ORDERS.orders[0].status, "PENDING");
+  assert.equal(env.ORDERS.orders[0].paypal_capture_id, "CAPTURE123456");
+  assert.equal((await sendWebhook(worker, env, captureNotice(env, "COMPLETED"))).status, 200);
+  assert.equal(env.ORDERS.orders[0].status, "COMPLETED");
+});
+
+test("a denied or reversed capture stays closed when its completion arrives last", async () => {
+  for (const [state, expected] of [["REVERSED", "REVERSED"], ["DENIED", "DENIED"], ["DECLINED", "DENIED"]]) {
+    const env = environment();
+    const worker = newWorker(paypal());
+    await createOrder(worker, env);
+    assert.equal((await sendWebhook(worker, env, captureNotice(env, state))).status, 200);
+    assert.equal((await sendWebhook(worker, env, captureNotice(env, "COMPLETED"))).status, 200);
+    assert.equal(env.ORDERS.orders[0].status, expected, state);
+    assert.equal((await worker.fetch(captureRequest(), env)).status, 409);
+    assert.equal((await worker.fetch(recoverRequest(), env)).status, 404);
+  }
+});
+
+test("a resolved dispute before recovery survives restart and a later refund takes priority", async () => {
+  const env = environment();
+  const client = paypal();
+  const worker = newWorker(client);
+  await createOrder(worker, env);
+  const dispute = disputeNotice("RESOLVED", "CAPTURE123456");
+  assert.equal((await sendWebhook(worker, env, dispute)).status, 200);
+  const fresh = newWorker(client);
+  const response = await fresh.fetch(recoverRequest(), env);
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).downloadUrl, undefined);
+  assert.equal(client.state.captureCalls, 0);
+  assert.equal(env.ORDERS.orders[0].status, "DISPUTED");
+  assert.equal((await sendWebhook(fresh, env, refundNotice)).status, 200);
+  assert.equal((await sendWebhook(fresh, env, disputeNotice("UPDATED", "CAPTURE123456"))).status, 200);
+  assert.equal(env.ORDERS.orders[0].status, "REFUNDED");
+});
+
+test("a late refund replaces a pending capture before a retry can grant the ZIP", async () => {
+  const env = environment();
+  const client = paypal();
+  client.state.captureStatus = "PENDING";
+  const worker = newWorker(client);
+  await createOrder(worker, env);
+  assert.equal((await sendWebhook(worker, env, refundNotice)).status, 200);
+  assert.equal((await worker.fetch(captureRequest(), env)).status, 409);
+  assert.equal(env.ORDERS.orders[0].status, "REFUNDED");
+  assert.equal((await worker.fetch(recoverRequest(), env)).status, 404);
+});
+
+test("an unrelated or unverified notice leaves the real capture eligible", async () => {
+  const env = environment();
+  const client = paypal();
+  const worker = newWorker(client);
+  await createOrder(worker, env);
+  const verify = client.verifyWebhook;
+  client.verifyWebhook = async () => ({ verification_status: "FAILURE" });
+  assert.equal((await sendWebhook(worker, env, refundNotice)).status, 400);
+  client.verifyWebhook = verify;
+  assert.equal((await sendWebhook(worker, env, disputeNotice("UPDATED", "OTHER12345678"))).status, 200);
+  const paid = await worker.fetch(captureRequest(), env);
+  assert.equal(paid.status, 200);
+  const download = await worker.fetch(new Request((await paid.json()).downloadUrl), env);
+  assert.equal(download.status, 200);
+  assert.equal(await download.text(), "package");
+});
+
+test("a refund received while recovery checks PayPal blocks the replacement link", async () => {
+  const env = environment();
+  const client = paypal();
+  const worker = newWorker(client);
+  await createOrder(worker, env);
+  assert.equal((await worker.fetch(captureRequest(), env)).status, 200);
+  const getOrder = client.getOrder;
+  client.getOrder = async (...args) => {
+    const details = await getOrder(...args);
+    assert.equal((await sendWebhook(worker, env, refundNotice)).status, 200);
+    return details;
+  };
+  const response = await worker.fetch(recoverRequest(), env);
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).downloadUrl, undefined);
+  assert.equal(env.ORDERS.orders[0].status, "REFUNDED");
+});
+
+test("a reversal while retrying checkout prevents a replacement link", async () => {
+  const env = environment();
+  const worker = newWorker(paypal());
+  await createOrder(worker, env);
+  assert.equal((await worker.fetch(captureRequest(), env)).status, 200);
+  const get = env.PACKAGES.getWithMetadata;
+  env.PACKAGES.getWithMetadata = async function (...args) {
+    const stored = await get.apply(this, args);
+    assert.equal((await sendWebhook(worker, env, captureNotice(env, "REVERSED"))).status, 200);
+    return stored;
+  };
+  const retry = await worker.fetch(captureRequest(), env);
+  assert.equal(retry.status, 409);
+  assert.equal((await retry.json()).downloadUrl, undefined);
+  assert.equal(env.ORDERS.orders[0].status, "REVERSED");
+});
+
+test("a reversal recorded during package retrieval prevents a download and its counter", async () => {
+  const env = environment();
+  const worker = newWorker(paypal());
+  await createOrder(worker, env);
+  const { downloadUrl } = await (await worker.fetch(captureRequest(), env)).json();
+  const get = env.PACKAGES.getWithMetadata;
+  env.PACKAGES.getWithMetadata = async function (...args) {
+    const stored = await get.apply(this, args);
+    assert.equal((await sendWebhook(worker, env, captureNotice(env, "REVERSED"))).status, 200);
+    return stored;
+  };
+  const blocked = await worker.fetch(new Request(downloadUrl), env);
+  assert.equal(blocked.status, 404);
+  assert.equal(env.ORDERS.orders[0].status, "REVERSED");
+  assert.equal(env.ORDERS.orders[0].download_count, 0);
+});
+
+test("a failed hold rolls back the event receipt and every affected order for retry", async () => {
+  const env = environment();
+  const worker = newWorker(paypal());
+  await createOrder(worker, env);
+  const { downloadUrl } = await (await worker.fetch(captureRequest(), env)).json();
+  const dispute = disputeNotice("CREATED", "CAPTURE123456", "OTHER12345678");
+  env.ORDERS.db.exec(`CREATE TRIGGER stop_second_hold BEFORE INSERT ON marketplace_capture_holds
+    WHEN NEW.paypal_capture_id = 'OTHER12345678' BEGIN SELECT RAISE(ABORT, 'write failed'); END;`);
+  assert.equal((await sendWebhook(worker, env, dispute)).status, 500);
+  assert.equal(env.ORDERS.db.prepare("SELECT count(*) AS n FROM marketplace_webhook_events").get().n, 0);
+  assert.equal(env.ORDERS.db.prepare("SELECT count(*) AS n FROM marketplace_capture_holds").get().n, 0);
+  assert.equal(env.ORDERS.orders[0].status, "COMPLETED");
+  env.ORDERS.db.exec("DROP TRIGGER stop_second_hold");
+  assert.equal((await sendWebhook(worker, env, dispute)).status, 200);
+  assert.deepEqual(await (await sendWebhook(worker, env, dispute)).json(), { received: true, duplicate: true });
+  assert.equal((await worker.fetch(new Request(downloadUrl), env)).status, 404);
+});
+
+test("a verified refund missing the parent is retriable and its own ID never becomes a capture", async () => {
+  const env = environment();
+  const worker = newWorker(paypal());
+  const withoutParent = { ...refundNotice, resource: { id: "CAPTURE123456" } };
+  assert.equal((await sendWebhook(worker, env, withoutParent)).status, 422);
+  assert.equal(env.ORDERS.db.prepare("SELECT count(*) AS n FROM marketplace_webhook_events").get().n, 0);
+  assert.equal(env.ORDERS.db.prepare("SELECT count(*) AS n FROM marketplace_capture_holds").get().n, 0);
+  assert.equal((await sendWebhook(worker, env, refundNotice)).status, 200);
+  await createOrder(worker, env);
+  assert.equal((await worker.fetch(recoverRequest(), env)).status, 404);
+  assert.equal(env.ORDERS.orders[0].status, "REFUNDED");
+});
+
+test("upgrading keeps existing purchases and reapplying the migration preserves holds", async () => {
+  const env = environment();
+  const worker = newWorker(paypal());
+  await createOrder(worker, env);
+  const paid = await worker.fetch(captureRequest(), env);
+  const { downloadUrl } = await paid.json();
+  env.ORDERS.db.exec("DROP TABLE marketplace_capture_holds");
+  const previous = env.ORDERS.orders;
+  env.ORDERS.db.exec(captureHolds);
+  assert.deepEqual(env.ORDERS.orders, previous);
+  assert.equal((await worker.fetch(new Request(downloadUrl), env)).status, 200);
+  assert.equal((await sendWebhook(worker, env, refundNotice)).status, 200);
+  env.ORDERS.db.exec(captureHolds);
+  assert.equal(env.ORDERS.db.prepare("SELECT status FROM marketplace_capture_holds").get().status, "REFUNDED");
+  assert.equal((await worker.fetch(new Request(downloadUrl), env)).status, 404);
+  assert.equal(env.ORDERS.orders[0].download_count, 1);
+});
+
+test("a missing hold migration stops checkout before requesting a PayPal capture", async () => {
+  const env = environment();
+  const client = paypal();
+  const worker = newWorker(client);
+  await createOrder(worker, env);
+  env.ORDERS.db.exec("DROP TABLE marketplace_capture_holds");
+  const unavailable = await worker.fetch(captureRequest(), env);
+  assert.equal(client.state.captureCalls, 0);
+  const before = environment();
+  before.ORDERS.db.exec("DROP TABLE marketplace_capture_holds");
+  assert.ok((await createOrder(worker, before, "migration-check-1234")).status >= 500);
+  assert.equal(client.state.createCalls, 1);
+  assert.ok(unavailable.status >= 500);
+  assert.equal(env.ORDERS.orders[0].status, "CREATED");
+  assert.equal((await unavailable.json()).downloadUrl, undefined);
+});
+
 test("verified refund webhook revokes downloads and duplicate delivery is harmless", async () => {
   const client = paypal();
   const worker = newWorker(client);
@@ -758,7 +980,7 @@ test("unverified webhook cannot change an order", async () => {
     body: JSON.stringify({ id: "WH-FAKE-123", event_type: "PAYMENT.CAPTURE.REFUNDED", resource: {} }),
   }), env);
   assert.equal(response.status, 400);
-  assert.equal(env.ORDERS.events.size, 0);
+  assert.equal(env.ORDERS.db.prepare("SELECT count(*) AS n FROM marketplace_webhook_events").get().n, 0);
 });
 
 test("purchase recovery validates PayPal payer email without storing it", async () => {
@@ -796,8 +1018,7 @@ test("recovery reconciles a missing capture record without charging again or reo
     body: JSON.stringify({ orderId: "ORDER123456789", email: "buyer@example.com" }),
   }), env);
 
-  const order = env.ORDERS.orders[0];
-  assert.equal(order.status, "CREATED");
+  assert.equal(env.ORDERS.orders[0].status, "CREATED");
   client.state.remoteCaptureStatus = "PENDING";
   assert.equal((await recover()).status, 404);
   client.state.remoteCaptureStatus = "COMPLETED";
@@ -808,14 +1029,14 @@ test("recovery reconciles a missing capture record without charging again or reo
   assert.equal(recovered.status, 200);
   const { downloadUrl } = await recovered.json();
   assert.equal((await worker.fetch(new Request(downloadUrl), env)).status, 200);
-  assert.equal(order.status, "COMPLETED");
-  assert.equal(order.paypal_capture_id, "CAPTURE123456");
+  assert.equal(env.ORDERS.orders[0].status, "COMPLETED");
+  assert.equal(env.ORDERS.orders[0].paypal_capture_id, "CAPTURE123456");
   assert.equal(client.state.captureCalls, 0);
 
-  order.status = "DISPUTED";
+  env.ORDERS.db.exec("UPDATE marketplace_orders SET status = 'DISPUTED'");
   assert.equal((await recover()).status, 404);
   assert.equal((await worker.fetch(new Request(downloadUrl), env)).status, 404);
-  assert.equal(order.status, "DISPUTED");
+  assert.equal(env.ORDERS.orders[0].status, "DISPUTED");
 });
 
 test("a retry after PayPal already captured the order verifies it via an order lookup", async () => {

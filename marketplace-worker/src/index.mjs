@@ -158,15 +158,40 @@ const verifiedCapture = async (order, response, env, paypal) => {
     : null;
 };
 
-const findOrder = (env, orderId) => env.ORDERS.prepare(
-  "SELECT * FROM marketplace_orders WHERE paypal_order_id = ? LIMIT 1",
-).bind(orderId).first();
+// Read the hold before calling PayPal as well as when serving an existing link.
+// A site missing migration 0002 must fail before a buyer can be charged.
+const orderWithHold = `SELECT o.*, h.status AS hold_status FROM marketplace_orders o
+  LEFT JOIN marketplace_capture_holds h ON h.paypal_capture_id = o.paypal_capture_id`;
 
-const recordCompletedOrder = (env, order, capture, now) => env.ORDERS.prepare(
-  `UPDATE marketplace_orders SET status = 'COMPLETED', paypal_capture_id = ?, updated_at = ?
-   WHERE paypal_order_id = ? AND status IN ('CREATED', 'APPROVED', 'PENDING', 'COMPLETED')
-   AND (paypal_capture_id IS NULL OR paypal_capture_id = ?) RETURNING *`,
-).bind(capture.id, new Date(now()).toISOString(), order.paypal_order_id, capture.id).first();
+const findOrder = async (env, orderId) => {
+  const order = await env.ORDERS.prepare(
+    `${orderWithHold} WHERE o.paypal_order_id = ? LIMIT 1`,
+  ).bind(orderId).first();
+  return order?.hold_status ? { ...order, status: order.hold_status } : order;
+};
+
+// PayPal may deliver a refund or dispute before we know which order owns this
+// capture. Check the hold in the same write that links the capture to the order.
+const recordCapture = (env, orderId, captureId, status, timestamp) => env.ORDERS.prepare(
+  `UPDATE marketplace_orders
+   SET status = COALESCE((SELECT status FROM marketplace_capture_holds WHERE paypal_capture_id = ?), ?),
+       paypal_capture_id = ?, updated_at = ?
+   WHERE paypal_order_id = ? AND (paypal_capture_id IS NULL OR paypal_capture_id = ?)
+     AND (status IN ('CREATED', 'APPROVED', 'PENDING') OR (status = 'COMPLETED' AND ? = 'COMPLETED'))
+   RETURNING *`,
+).bind(captureId, status, captureId, timestamp, orderId, captureId, status);
+
+const recordCompletedOrder = async (env, order, capture, now) => {
+  const result = await recordCapture(env, order.paypal_order_id, capture.id, "COMPLETED", new Date(now()).toISOString()).first();
+  return result?.status === "COMPLETED" ? result : null;
+};
+
+// PayPal and package lookups can take time. Recheck a previous completion
+// after those calls without changing its payment timestamp on every recovery.
+const confirmExistingOrder = async (env, order) => {
+  const current = await findOrder(env, order.paypal_order_id);
+  return current?.status === "COMPLETED" && current.paypal_capture_id === order.paypal_capture_id ? order : null;
+};
 
 const issueDownload = async (env, catalog, storage, token, now) => {
   const claims = await readDownloadToken(token, env.DOWNLOAD_SIGNING_SECRET, now());
@@ -189,9 +214,12 @@ const issueDownload = async (env, catalog, storage, token, now) => {
     "X-Package-SHA256": product.package.sha256,
   });
   if (storedPackage.etag) headers.set("ETag", storedPackage.etag);
-  await env.ORDERS.prepare(
-    "UPDATE marketplace_orders SET download_count = download_count + 1, last_downloaded_at = ? WHERE paypal_order_id = ?",
-  ).bind(new Date(now()).toISOString(), claims.orderId).run();
+  // A verified notice may have arrived while the private package was loading.
+  const download = await env.ORDERS.prepare(
+    `UPDATE marketplace_orders SET download_count = download_count + 1, last_downloaded_at = ?
+     WHERE paypal_order_id = ? AND status = 'COMPLETED' AND paypal_capture_id = ? RETURNING id`,
+  ).bind(new Date(now()).toISOString(), claims.orderId, order.paypal_capture_id).first();
+  if (!download) throw new HttpError(404, "Download is unavailable.");
   return new Response(storedPackage.body, { headers });
 };
 
@@ -216,7 +244,7 @@ const createOrder = async (request, env, catalog, storage, paypal, now, randomUU
   await storage.inspect(product);
 
   const existing = await env.ORDERS.prepare(
-    "SELECT * FROM marketplace_orders WHERE idempotency_key = ? LIMIT 1",
+    `${orderWithHold} WHERE o.idempotency_key = ? LIMIT 1`,
   ).bind(idempotencyKey).first();
   if (existing) {
     if (existing.product_id !== product.id || existing.product_version !== product.version || existing.amount !== amount) {
@@ -296,6 +324,9 @@ const captureOrder = async (request, env, catalog, storage, paypal, orderId, now
   }
   const product = readPurchasedRelease(catalog, order.product_id, order.product_version);
   await storage.inspect(product);
+  if (order.status === "COMPLETED" && !(await confirmExistingOrder(env, order))) {
+    throw new HttpError(409, "Order is no longer eligible for download.");
+  }
   if (order.status === "COMPLETED") {
     const token = await newDownloadToken(order, env, now);
     return json(request, env, { status: "COMPLETED", downloadUrl: `${env.API_ORIGIN}/v1/download/${token}` });
@@ -312,17 +343,12 @@ const captureOrder = async (request, env, catalog, storage, paypal, orderId, now
   if (isPending && (!capture || capture.status === "PENDING")) return pendingPayment(request, env, orderId);
   if (!capture) throw new HttpError(502, "Captured payment did not match the order.");
   if (capture.status === "PENDING") {
-    await env.ORDERS.prepare(
-      "UPDATE marketplace_orders SET status = 'PENDING', paypal_capture_id = ?, updated_at = ? WHERE paypal_order_id = ? AND status IN ('CREATED', 'APPROVED')",
-    ).bind(capture.id, new Date(now()).toISOString(), orderId).run();
+    const stored = await recordCapture(env, orderId, capture.id, "PENDING", new Date(now()).toISOString()).first();
+    if (stored?.status !== "PENDING") throw new HttpError(409, "Order is no longer pending.");
     return pendingPayment(request, env, orderId);
   }
   if (["DECLINED", "FAILED"].includes(capture.status)) {
-    await env.ORDERS.prepare(
-      `UPDATE marketplace_orders SET status = 'DENIED', paypal_capture_id = ?, updated_at = ?
-       WHERE paypal_order_id = ? AND status IN ('CREATED', 'APPROVED', 'PENDING')
-       AND (paypal_capture_id IS NULL OR paypal_capture_id = ?)`,
-    ).bind(capture.id, new Date(now()).toISOString(), orderId, capture.id).run();
+    await recordCapture(env, orderId, capture.id, "DENIED", new Date(now()).toISOString()).run();
     throw new HttpError(409, "PayPal did not complete this payment.");
   }
   if (isPending && ["REFUNDED", "PARTIALLY_REFUNDED"].includes(capture.status)) {
@@ -366,8 +392,8 @@ const recoverPurchase = async (request, env, catalog, storage, paypal, now) => {
   if (capture?.status !== "COMPLETED") throw new HttpError(404, "Purchase could not be verified.");
   const product = readPurchasedRelease(catalog, order.product_id, order.product_version);
   await storage.inspect(product);
-  const completedOrder = order.status === "COMPLETED" && order.paypal_capture_id === capture.id
-    ? order
+  const completedOrder = order.status === "COMPLETED"
+    ? await confirmExistingOrder(env, order)
     : await recordCompletedOrder(env, order, capture, now);
   if (!completedOrder) throw new HttpError(404, "Purchase could not be verified.");
   if (completedOrder !== order) console.info("marketplace_order_reconciled", { productId: order.product_id, orderId: body.orderId });
@@ -387,14 +413,43 @@ const webhookCaptureId = (event) => {
   if (typeof parent?.href !== "string") return undefined;
   return parent.href.match(/^https:\/\/api(?:-m)?(?:\.sandbox)?\.paypal\.com\/v2\/payments\/captures\/([A-Za-z0-9-]{10,64})\/?$/u)?.[1];
 };
-const disputeCaptureId = (event) => event.resource?.disputed_transactions?.find(
-  (transaction) => typeof transaction?.seller_transaction_id === "string",
-)?.seller_transaction_id;
+
+// A resolved dispute still needs manual reconciliation before access can resume.
+const captureRestrictions = new Map([
+  ["PAYMENT.CAPTURE.REFUNDED", "REFUNDED"],
+  ["PAYMENT.CAPTURE.REVERSED", "REVERSED"],
+  ["PAYMENT.CAPTURE.DENIED", "DENIED"],
+  ["PAYMENT.CAPTURE.DECLINED", "DENIED"],
+  ["CUSTOMER.DISPUTE.CREATED", "DISPUTED"],
+  ["CUSTOMER.DISPUTE.UPDATED", "DISPUTED"],
+  ["CUSTOMER.DISPUTE.RESOLVED", "DISPUTED"],
+]);
+
+const captureIdsForHold = (event, status) => {
+  const transactions = event.resource?.disputed_transactions;
+  const ids = status === "DISPUTED"
+    ? (Array.isArray(transactions) ? transactions.map((item) => item?.seller_transaction_id) : [])
+    : [webhookCaptureId(event)];
+  return new Set(ids.filter((id) => typeof id === "string" && paypalOrderPattern.test(id)));
+};
+
+const holdCapture = (db, captureId, status, eventId, timestamp) => [
+  db.prepare(
+    `INSERT INTO marketplace_capture_holds (paypal_capture_id, status, event_id)
+     VALUES (?, ?, ?)
+     ON CONFLICT(paypal_capture_id) DO UPDATE SET status = excluded.status, event_id = excluded.event_id
+     WHERE marketplace_capture_holds.status = 'DISPUTED' AND excluded.status <> 'DISPUTED'`,
+  ).bind(captureId, status, eventId),
+  db.prepare(
+    `UPDATE marketplace_orders SET status = ?, updated_at = ? WHERE paypal_capture_id = ?
+     AND status IN ('COMPLETED', 'PENDING', 'DISPUTED')`,
+  ).bind(status, timestamp, captureId),
+];
 
 const processWebhook = async (request, env, paypal, now) => {
   const rawEvent = await readBodyText(request);
   const event = parseBody(rawEvent);
-  if (typeof event.id !== "string" || event.id.length > 127 || typeof event.event_type !== "string") {
+  if (typeof event.id !== "string" || !event.id || event.id.length > 127 || typeof event.event_type !== "string") {
     throw new HttpError(400, "Webhook event is invalid.");
   }
   const verification = await paypal.verifyWebhook(env, request.headers, rawEvent);
@@ -406,45 +461,41 @@ const processWebhook = async (request, env, paypal, now) => {
   if (existing) return json(request, env, { received: true, duplicate: true });
 
   const timestamp = new Date(now()).toISOString();
+  const writes = [
+    env.ORDERS.prepare(
+      "INSERT INTO marketplace_webhook_events (event_id, event_type, processed_at) VALUES (?, ?, ?) ON CONFLICT(event_id) DO NOTHING",
+    ).bind(event.id, event.event_type, timestamp),
+  ];
   if (["PAYMENT.CAPTURE.PENDING", "PAYMENT.CAPTURE.COMPLETED"].includes(event.event_type)) {
     const orderId = webhookOrderId(event);
     const order = paypalOrderPattern.test(orderId ?? "") ? await findOrder(env, orderId) : null;
     const amount = event.resource?.amount;
     if (order
+      && typeof event.resource?.id === "string"
+      && paypalOrderPattern.test(event.resource.id)
       && amount?.currency_code === order.currency
       && amount?.value === order.amount
       && event.resource?.payee?.merchant_id === env.PAYPAL_MERCHANT_ID
       && (!event.resource?.custom_id || event.resource.custom_id === `${order.product_id}@${order.product_version}`)) {
       const status = event.event_type === "PAYMENT.CAPTURE.COMPLETED" ? "COMPLETED" : "PENDING";
-      const mutableStates = status === "COMPLETED"
-        ? "('CREATED', 'APPROVED', 'PENDING', 'COMPLETED')"
-        : "('CREATED', 'APPROVED', 'PENDING')";
-      await env.ORDERS.prepare(
-        `UPDATE marketplace_orders SET status = ?, paypal_capture_id = ?, updated_at = ? WHERE paypal_order_id = ? AND status IN ${mutableStates}`,
-      ).bind(status, event.resource.id, timestamp, orderId).run();
+      writes.push(recordCapture(env, orderId, event.resource.id, status, timestamp));
     }
-  } else if (["PAYMENT.CAPTURE.REFUNDED", "PAYMENT.CAPTURE.REVERSED", "PAYMENT.CAPTURE.DENIED"].includes(event.event_type)) {
-    const status = event.event_type === "PAYMENT.CAPTURE.REFUNDED"
-      ? "REFUNDED"
-      : event.event_type === "PAYMENT.CAPTURE.REVERSED" ? "REVERSED" : "DENIED";
-    const captureId = webhookCaptureId(event);
-    if (paypalOrderPattern.test(captureId ?? "")) {
-      await env.ORDERS.prepare(
-        "UPDATE marketplace_orders SET status = ?, updated_at = ? WHERE paypal_capture_id = ?",
-      ).bind(status, timestamp, captureId).run();
-    }
-  } else if (["CUSTOMER.DISPUTE.CREATED", "CUSTOMER.DISPUTE.UPDATED", "CUSTOMER.DISPUTE.RESOLVED"].includes(event.event_type)) {
-    const captureId = disputeCaptureId(event);
-    if (paypalOrderPattern.test(captureId ?? "")) {
-      await env.ORDERS.prepare(
-        "UPDATE marketplace_orders SET status = ?, updated_at = ? WHERE paypal_capture_id = ? AND status IN ('COMPLETED', 'DISPUTED')",
-      ).bind("DISPUTED", timestamp, captureId).run();
+  } else {
+    const status = captureRestrictions.get(event.event_type);
+    if (status) {
+      const captures = captureIdsForHold(event, status);
+      if (!captures.size) {
+        console.error("marketplace_webhook_unmatched", { eventId: event.id, eventType: event.event_type });
+        throw new HttpError(422, "The payment notice has no matching capture reference.");
+      }
+      for (const captureId of captures) {
+        writes.push(...holdCapture(env.ORDERS, captureId, status, event.id, timestamp));
+      }
     }
   }
 
-  await env.ORDERS.prepare(
-    "INSERT INTO marketplace_webhook_events (event_id, event_type, processed_at) VALUES (?, ?, ?)",
-  ).bind(event.id, event.event_type, timestamp).run();
+  // The delivery receipt and its effects must either all succeed or all be retried.
+  await env.ORDERS.batch(writes);
   console.info("marketplace_webhook_processed", { eventId: event.id, eventType: event.event_type });
   return json(request, env, { received: true });
 };
