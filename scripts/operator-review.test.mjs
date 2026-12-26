@@ -7,7 +7,7 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { reviewTime, reviewRenewals, compareActivation, interviewDraft, workflows, decisions, frequency, roles } =
+const { reviewTime, reviewRenewals, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("activation compares rates even when more members finish the step", () => {
@@ -125,20 +125,33 @@ test("the activation follow-up asks for a decision and omits the operator's coun
 
 test("a conditional monthly budget asks for a measurable result and review date", () => {
   const draft = interviewDraft("owner", "renewal", "weekly", "budget");
-  assert.match(draft, /US\$59.*would budget.*if the trial/);
+  assert.match(draft, /US\$59.*budget it if the trial works/);
   assert.match(draft, /measure before paying/);
   assert.match(draft, /When would I review/);
   for (const answer of Object.keys(decisions).filter(key => key !== "budget")) {
-    assert.doesNotMatch(interviewDraft("owner", "renewal", "weekly", answer), /would budget|When would I review/);
+    assert.doesNotMatch(interviewDraft("owner", "renewal", "weekly", answer), /budget it|When would I review/);
   }
 });
 
 test("an unlisted priority or no problem never implies an offer or a buying decision", () => {
-  for (const job of ["other", "none"]) {
+  for (const job of Object.keys(alternatives)) {
+    assert.equal(hasProposal(job), false);
     const draft = interviewDraft("owner", job, "weekly", "discuss");
     assert.ok(draft.includes(roles.owner));
     assert.doesNotMatch(draft, /59|trial|weeks affected|payment and access|keep paying/i);
     assert.equal(draft, interviewDraft("owner", job));
   }
   assert.throws(() => interviewDraft("owner", "access"));
+});
+
+test("setup feedback describes the failure without asking about a subscription", () => {
+  const draft = interviewDraft("planned", "setup");
+  assert.ok(draft.includes(roles.planned));
+  assert.ok(draft.includes(alternatives.setup));
+  assert.match(draft, /Where did setup stop/);
+  for (const job of Object.keys(workflows)) {
+    assert.equal(hasProposal(job), true);
+    assert.throws(() => interviewDraft("owner", job, undefined, "budget"));
+    assert.throws(() => interviewDraft("owner", job, "weekly"));
+  }
 });

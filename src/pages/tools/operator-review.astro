@@ -1,24 +1,32 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { site } from "../../data/site";
+import CopyTextButton from "../../components/CopyTextButton.astro";
+import { releaseSourceUrl, site } from "../../data/site";
 import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/operator-review";
 ---
-<BaseLayout title="Community operator review" path="/tools/operator-review/" description="Check what takes time on your membership site. Get a practical next step and see how much work an optional monthly service would have to save.">
+<BaseLayout title="Community operator review" path="/tools/operator-review/" description="Troubleshoot a first launch, compare signup progress or check the time you spend on renewals, access and site reliability. Your figures stay in your browser.">
   <div class="shell review">
     <header>
       <p class="eyebrow">Free operator check</p>
       <h1>What keeps taking up <span>your time?</span></h1>
-      <p class="lede">Think back to last month. Which task kept coming up? Choose it to get a practical check you can do today.</p>
+      <p class="lede">Choose the task that took the most effort last month. You’ll get a free check you can run today.</p>
     </header>
     <noscript>Enable JavaScript to use the calculator. You can also <a href="/doc/">read the setup guides</a>.</noscript>
-    <div class="work">
+    <div class="work" id="setup">
       <div class="inputs">
-        <label for="job">Which task took the most effort last month?</label>
+        <label for="job">Which task took the most time?</label>
         <select id="job">
           <option value="">Choose a task</option>
           {Object.entries(workflows).map(([key, item]) => <option value={key}>{item.name}</option>)}
           {Object.entries(alternatives).map(([key, name]) => <option value={key}>{name}</option>)}
         </select>
+        <section id="recovery" hidden>
+          <h2>Where did setup stop?</h2>
+          <p><strong>Before the installer opens</strong><br />Check the PHP version for this site against the setup guide. For a fresh upload, check for <code>_install/vendor/autoload.php</code> and <code>_protected/vendor/autoload.php</code>. If either is missing, use the full release ZIP or follow the guide’s Composer steps.</p>
+          <p><strong>After setup or a move</strong><br />Keep the database intact. Restore a missing <code>_constants.php</code> from this site’s backup. Check that the protected folder it points to still contains <code>app/Bootstrap.php</code>.</p>
+          <p><strong>Seeing HTTP 500?</strong><br />Note the time and ask your host for the matching PHP error. Keep logs, file paths and credentials private.</p>
+          <a class="text-link" href={releaseSourceUrl + "/docs/QUICK_START.md"}>Read the setup guide for {site.latestRelease}</a>
+        </section>
         <fieldset id="signup-check" hidden>
           <legend>Compare two signup weeks</legend>
           <p>Choose a step like email confirmation. Pick two signup weeks that ended at least seven days ago. Count each member once and give everyone seven days to finish.</p>
@@ -67,7 +75,15 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
 
     <section class="research" aria-label="Optional research" hidden>
       <p class="eyebrow">Optional research</p>
-      <div class="priced" id="offer" hidden>
+      <div id="recurrence" hidden>
+        <label for="weeks">In how many of the past four weeks did you need to do this?</label>
+        <select id="weeks" aria-describedby="weeks-hint">
+          <option value="">Choose an answer</option>
+          {Object.entries(frequency).map(([key, value]) => <option value={key}>{value}</option>)}
+        </select>
+        <p id="weeks-hint">Choose “Unsure” if you’ve lost track. You can compare costs privately.</p>
+      </div>
+      <div id="offer" hidden>
         <h2>Would you use this every week?</h2>
         <p>I’m exploring <span id="proposal"></span>. You’d set it up yourself, with email support. You can keep using this check for free.</p>
         <p>My proposed price is <strong>US${monthlyPrice} a month for one production site</strong>. I’m considering a 14-day trial without a card, followed by an explicit choice to subscribe. You could cancel online and keep access through the paid period. This is a proposal. There’s nothing to buy here.</p>
@@ -89,32 +105,36 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
         </div>
       </div>
       <h2 id="alternative" hidden></h2>
-      <details>
+      <details id="feedback">
         <summary>Share your experience</summary>
         <div class="response">
           {[
             { id: "role", label: "Your role", options: roles },
-            { id: "weeks", label: "How often did this come up in the past four weeks?", options: frequency },
             { id: "choice", label: "What would you choose at this price?", options: decisions },
           ].map(({id,label,options}) => (
-            <label class:list={[{ priced: id !== "role" }]}>{label}
+            <label>{label}
               <select id={id}>
                 <option value="">Choose an answer</option>
                 {Object.entries(options).map(([key,value]) => <option value={key}>{value}</option>)}
               </select>
             </label>
           ))}
-          <p>Check the draft, then add your experience in your email app. The draft leaves out your figures. Please omit member details and payment references.</p>
-          <pre id="draft" hidden></pre>
-          <a class="button button-small" id="email" data-recipient={site.contactEmail} hidden>Open email draft</a>
-          <small>Alternatively, email your answers to {site.contactEmail}. A reply starts a conversation without committing you to a purchase.</small>
+          <div id="reply" hidden>
+            <p>Check the draft and add your experience in your email app. Leave out member details, payment references and server logs. Calculator figures stay out of the draft.</p>
+            <pre id="draft"></pre>
+            <div class="actions">
+              <a class="button button-secondary button-small" id="email" data-recipient={site.contactEmail}>Open email draft</a>
+              <CopyTextButton value="" label="Copy draft" successMessage="Draft copied. Paste it into your email." />
+            </div>
+            <small>Using webmail? Write to {site.contactEmail} with the subject “pH7Builder operator review”. You decide whether to send it. There’s no commitment to buy.</small>
+          </div>
         </div>
       </details>
     </section>
   </div>
 </BaseLayout>
 <script>
-  import { compareActivation, decisions, frequency, interviewDraft, monthlyPrice, reviewRenewals, reviewTime, roles, workflows, type Priority } from "../../lib/operator-review";
+  import { compareActivation, decisions, frequency, hasProposal, interviewDraft, monthlyPrice, reviewRenewals, reviewTime, roles, workflows, type Priority } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
   const minutes = document.querySelector<HTMLInputElement>("#minutes")!;
   const hourly = document.querySelector<HTMLInputElement>("#hourly")!;
@@ -139,17 +159,30 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   const currency = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
 
   const research = document.querySelector<HTMLElement>(".research")!;
-  const priced = research.querySelectorAll<HTMLElement>(".priced");
+  const recurrence = research.querySelector<HTMLElement>("#recurrence")!;
+  const offer = research.querySelector<HTMLElement>("#offer")!;
+  const feedback = research.querySelector<HTMLDetailsElement>("#feedback")!;
+  const reply = feedback.querySelector<HTMLElement>("#reply")!;
+  const copy = reply.querySelector<HTMLElement>("[data-copy-control]")!;
+  const copyStatus = copy.querySelector<HTMLElement>("[aria-live]")!;
 
   function showDraft() {
-    const ready = Boolean(job.value && role.value && (!Object.hasOwn(workflows, job.value) || (weeks.value && choice.value)));
-    draft.hidden = email.hidden = !ready;
+    const priority = job.value as Priority;
+    const priced = hasProposal(priority);
+    const awaitingFrequency = priced && !weeks.value;
+    offer.hidden = !priced || awaitingFrequency;
+    feedback.hidden = awaitingFrequency;
+    choice.closest("label")!.hidden = !priced;
+    reply.hidden = !job.value || !role.value || awaitingFrequency || (priced && !choice.value);
+    copyStatus.textContent = "";
+    copy.dataset.copyValue = "";
     draft.textContent = "";
     email.removeAttribute("href");
-    if (!ready) return;
-    const body = interviewDraft(role.value as keyof typeof roles, job.value as Priority,
+    if (reply.hidden) return;
+    const body = interviewDraft(role.value as keyof typeof roles, priority,
       weeks.value as keyof typeof frequency, choice.value as keyof typeof decisions);
     draft.textContent = body;
+    copy.dataset.copyValue = body;
     email.href = `mailto:${email.dataset.recipient}?subject=pH7Builder%20operator%20review&body=${encodeURIComponent(body)}`;
   }
 
@@ -251,21 +284,23 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   }
 
   function showTask() {
-    const item = workflows[job.value as keyof typeof workflows];
+    const priority = job.value as Priority;
+    const item = hasProposal(priority) ? workflows[priority] : undefined;
     const alternative = document.querySelector<HTMLElement>("#alternative")!;
     research.hidden = !job.value;
-    for (const element of priced) element.hidden = !item;
+    recurrence.hidden = !item;
+    document.querySelector<HTMLElement>("#recovery")!.hidden = job.value !== "setup";
     document.querySelector<HTMLElement>(".finding")!.hidden = !item;
     document.querySelector<HTMLElement>("#calculator")!.hidden = !item;
     alternative.hidden = Boolean(item);
-    alternative.textContent = job.value === "other"
-      ? "What needed your attention instead?"
-      : "What’s working well for you?";
+    alternative.textContent = job.value === "setup"
+      ? "What happened when you tried to open the site?"
+      : job.value === "none" ? "What’s working well for you?" : "What needed your attention instead?";
     signupCheck.hidden = job.value !== "signup";
     for (const count of counts) count.value = "";
     showActivation();
-    remaining.value = contribution.value = eligible.value = weeks.value = choice.value = "";
-    research.querySelector("details")!.open = false;
+    remaining.value = contribution.value = eligible.value = weeks.value = role.value = choice.value = "";
+    feedback.open = false;
     showDraft();
     if (!item) return;
     document.querySelector("#question")!.textContent = item.question;
@@ -285,7 +320,11 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     showTask();
     showValue();
   });
-  for (const select of [role, weeks, choice]) select.addEventListener("change", showDraft);
+  for (const select of [weeks, role]) select.addEventListener("change", () => {
+    choice.value = "";
+    showDraft();
+  });
+  choice.addEventListener("change", showDraft);
   document.querySelector("#example")!.addEventListener("click", () => {
     showingExample = true;
     if (job.value === "signup") {
@@ -302,13 +341,14 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   });
   document.querySelector("#clear")!.addEventListener("click", () => {
     showingExample = false;
-    minutes.value = hourly.value = role.value = "";
+    minutes.value = hourly.value = "";
     job.selectedIndex = 0;
     showTask();
     showValue();
     job.focus({ preventScroll: true });
     job.scrollIntoView({ block: "nearest" });
   });
+  if (location.hash === "#setup") job.value = "setup";
   showTask();
   showValue();
 </script>
@@ -328,8 +368,14 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   select, input { scroll-margin-block: 6rem; display: block; font-size: 1rem; width: 100%; min-height: 3rem; background: var(--paper-strong); padding: .6rem; border: 1px solid var(--line-dark); border-radius: .4rem; margin: .45rem 0 1.1rem; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   .pair label { display: flex; flex-direction: column; justify-content: space-between; }
-  .inputs p, small { font-size: .93rem; color: var(--ink-soft); }
+  .inputs p, #recurrence p, small { font-size: .93rem; color: var(--ink-soft); }
   .actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+  #setup { scroll-margin-top: 7rem; }
+  #recovery code { overflow-wrap: anywhere; }
+  #recurrence select { margin-bottom: .45rem; }
+  #reply .actions { align-items: flex-start; gap: .75rem; }
+  #reply :global([data-copy-control]) { min-width: 0; margin-top: 0; }
+  #reply :global([aria-live]) { min-height: 0; }
   .text-link { background: none; border: none; text-decoration: underline; }
   small { display: block; margin-top: 1rem; }
   #signup-check { min-width: 0; padding: 0; border: 0; margin: 0 0 1rem; border-bottom: 1px solid var(--line); }
@@ -346,7 +392,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   .threshold:empty, [hidden] { display: none; }
   .threshold { border-left: 4px solid var(--lime-dark); padding-left: 1rem; font-weight: bold; }
   summary { cursor: pointer; font-weight: 800; padding: .8rem 0; }
-  .response, #renewal-check, #follow-up { max-width: 39rem; }
+  .response, #recurrence, #renewal-check, #follow-up { max-width: 39rem; }
   pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--paper-strong); border: 1px solid var(--line); }
   @media(max-width: 760px) { .work { grid-template-columns: 1fr; } .finding { margin-right: .5rem; } }
   @media(max-width: 470px) { .pair { grid-template-columns: 1fr; gap: 0; } }

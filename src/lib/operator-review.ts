@@ -43,8 +43,9 @@ export function compareActivation(previousSignups: number, previousDone: number,
 }
 
 export const alternatives = {
-  other: "Something else took more effort",
-  none: "I had no recurring problem",
+  setup: "Installing or moving my site",
+  other: "Another task",
+  none: "No recurring problem",
 } as const;
 
 export type Workflow = keyof typeof workflows;
@@ -90,12 +91,12 @@ export function reviewRenewals(contribution: number, time?: ReturnType<typeof re
 }
 
 export const decisions = {
-  budget: "I would budget this amount each month if the trial delivers the result below.",
-  discuss: "I would consider paying this price and would like to discuss a trial.",
-  once: "I would prefer a one-time purchase.",
-  free: "I would keep doing this myself.",
-  declined: "I wouldn’t buy this service.",
-  unsure: "I need more information before deciding.",
+  budget: "I’d budget it if the trial works.",
+  discuss: "I’d like to discuss a trial.",
+  once: "I’d prefer a one-time fee.",
+  free: "I’d do the work myself.",
+  declined: "I wouldn’t buy this.",
+  unsure: "I’d need more details.",
 } as const;
 
 export const frequency = {
@@ -107,21 +108,31 @@ export const frequency = {
 } as const;
 
 export const roles = {
-  owner: "I run a live site and decide what to buy.",
+  owner: "I set a live site’s budget.",
   team: "I help run a live site.",
-  planned: "I am planning a community.",
+  planned: "I’m planning a site.",
 } as const;
+
+export function hasProposal(priority: Priority): priority is Workflow {
+  return Object.hasOwn(workflows, priority);
+}
+
+const followUp = {
+  setup: "Where did setup stop? What did I try next? ",
+  other: "What took the most time last month? ",
+  none: "What already works well for me? ",
+} satisfies Record<keyof typeof alternatives, string>;
 
 // Only predefined answers belong in the optional draft. Never include calculator inputs.
 export function interviewDraft(role: keyof typeof roles, workflow: Priority,
   weeks?: keyof typeof frequency, decision?: keyof typeof decisions) {
-  if (workflow === "other" || workflow === "none") {
+  if (!hasProposal(workflow)) {
     return [
       "pH7Builder operator review",
       roles[role],
       alternatives[workflow],
       "",
-      workflow === "other" ? "What took the most time last month? " : "What already works well for me? ",
+      followUp[workflow],
     ].join("\n");
   }
   if (!weeks || !decision) throw new Error("Choose a frequency and a price response.");
