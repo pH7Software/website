@@ -2,26 +2,29 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { nextPatchRelease } from "./marketplace-update-fixture.mjs";
 import { releaseNeeded, verifyDeployedReleases } from "./marketplace-release-plan.mjs";
 import { syncPackage } from "./sync-marketplace-packages.mjs";
 import { verifyReleaseTransition } from "./verify-marketplace-transition.mjs";
 import { validateProductManifest } from "../src/lib/marketplace.mjs";
 
-const product = JSON.parse(await readFile(new URL("../marketplace/catalog/community-events-mini.json", import.meta.url), "utf8"));
+const listing = JSON.parse(await readFile(new URL("../marketplace/catalog/community-events-mini.json", import.meta.url), "utf8"));
+const product = {
+  ...listing,
+  verification: { ...listing.verification, status: "verified", verifiedAt: listing.updatedAt },
+  purchasable: true,
+};
 const bytes = Buffer.from("a verified release");
 const archive = { ...product.package, sha256: createHash("sha256").update(bytes).digest("hex"), sizeBytes: bytes.length };
-const next = {
-  ...product,
-  version: "1.0.1",
-  changelog: [{ version: "1.0.1", date: product.updatedAt, items: ["Test release."] }, ...product.changelog],
-  package: { ...archive, filename: `${product.id}-1.0.1.zip`, artifactKey: `${product.id}/1.0.1/${product.id}-1.0.1.zip` },
-  releaseSource: { commit: "a".repeat(40), runId: 1, runAttempt: 1 },
-  previousPackages: [{ version: product.version, package: product.package }],
-};
+const next = nextPatchRelease(product);
+next.changelog = [{ version: next.version, date: product.updatedAt, items: ["Test release."] }, ...product.changelog];
+next.package.sha256 = archive.sha256;
+next.package.sizeBytes = archive.sizeBytes;
+next.releaseSource = { commit: "a".repeat(40), runId: 1, runAttempt: 1 };
 
 test("a reviewed release advances the catalogue while preserving purchased packages", () => {
   verifyReleaseTransition([product], [next]);
-  assert.throws(() => verifyReleaseTransition([product], [{ ...next, previousPackages: [] }]), /retain/);
+  assert.throws(() => verifyReleaseTransition([product], [{ ...next, previousPackages: product.previousPackages ?? [] }]), /retain/);
   assert.throws(() => verifyReleaseTransition([product], [{ ...product, package: archive }]), /immutable/);
   assert.throws(() => verifyReleaseTransition([product], [{ ...next, releaseSource: undefined }]), /private package run/);
 });
