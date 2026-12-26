@@ -53,3 +53,13 @@ test("operator choices stay distinct and the draft excludes cost inputs", () => 
     }
   }
 });
+
+test("an unlisted priority or no problem never implies an offer or a buying decision", () => {
+  for (const job of ["other", "none"]) {
+    const draft = interviewDraft("owner", job, "weekly", "discuss");
+    assert.ok(draft.includes(roles.owner));
+    assert.doesNotMatch(draft, /59|trial|weeks affected|payment and access|keep paying/i);
+    assert.equal(draft, interviewDraft("owner", job));
+  }
+  assert.throws(() => interviewDraft("owner", "access"));
+});

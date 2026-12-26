@@ -29,7 +29,13 @@ export const workflows = {
   },
 } as const;
 
+export const alternatives = {
+  other: "Something else took more effort",
+  none: "I had no recurring problem",
+} as const;
+
 export type Workflow = keyof typeof workflows;
+export type Priority = Workflow | keyof typeof alternatives;
 export const monthlyPrice = 59;
 
 export function reviewTime(minutes: number, hourlyValue: number) {
@@ -75,8 +81,18 @@ export const roles = {
 } as const;
 
 // Only predefined answers belong in the optional draft. Never include calculator inputs.
-export function interviewDraft(role: keyof typeof roles, workflow: Workflow,
-  weeks: keyof typeof frequency, decision: keyof typeof decisions) {
+export function interviewDraft(role: keyof typeof roles, workflow: Priority,
+  weeks?: keyof typeof frequency, decision?: keyof typeof decisions) {
+  if (workflow === "other" || workflow === "none") {
+    return [
+      "pH7Builder operator review",
+      roles[role],
+      alternatives[workflow],
+      "",
+      workflow === "other" ? "What took the most time last month? " : "What already works well for me? ",
+    ].join("\n");
+  }
+  if (!weeks || !decision) throw new Error("Choose a frequency and a price response.");
   return [
     "pH7Builder operator review",
     roles[role],

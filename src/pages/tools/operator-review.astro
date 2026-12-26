@@ -1,61 +1,68 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { site } from "../../data/site";
-import { decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/operator-review";
+import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/operator-review";
 ---
 <BaseLayout title="Community operator review" path="/tools/operator-review/" description="Check what takes time on your membership site. Get a practical next step and see how much work an optional monthly service would have to save.">
   <div class="shell review">
     <header>
       <p class="eyebrow">Free operator check</p>
       <h1>What keeps taking up <span>your time?</span></h1>
-      <p class="lede">Pick a job you did last month. Get one thing to check today and a way to measure whether it helped.</p>
+      <p class="lede">Think back to last month. Which task kept coming up? Choose it to get a practical check you can do today.</p>
     </header>
     <noscript>Enable JavaScript to use the calculator. You can also <a href="/doc/">read the setup guides</a>.</noscript>
     <div class="work">
       <div class="inputs">
-        <label for="job">Which task took the most effort?</label>
+        <label for="job">Which task took the most effort last month?</label>
         <select id="job">
+          <option value="">Choose a task</option>
           {Object.entries(workflows).map(([key, item]) => <option value={key}>{item.name}</option>)}
+          {Object.entries(alternatives).map(([key, name]) => <option value={key}>{name}</option>)}
         </select>
-        <div class="pair">
-          <label>Minutes last month
-            <input type="number" min="0" max="44640" required step="1" id="minutes" placeholder="e.g. 120" />
-          </label>
-          <label>One hour of your time (US$)
-            <input type="number" min="0" max="100000" required step="0.01" id="hourly" placeholder="e.g. 40" />
-          </label>
+        <div id="calculator" hidden>
+          <div class="pair">
+            <label>Minutes last month
+              <input type="number" min="0" max="44640" required step="1" id="minutes" placeholder="e.g. 120" />
+            </label>
+            <label>One hour of your time (US$)
+              <input type="number" min="0" max="100000" required step="0.01" id="hourly" placeholder="e.g. 40" />
+            </label>
+          </div>
+          <p>Include time spent checking records and following up. Leave the estimates blank if you’re unsure.</p>
+          <div class="actions">
+            <button class="button button-secondary button-small" type="button" id="example">Try sample numbers</button>
+            <button class="text-link" id="clear" type="button">Clear</button>
+          </div>
+          <small>Figures stay in this tab. No uploads, member details or sign-in.</small>
         </div>
-        <p>Include time spent checking records and following up. Leave the estimates blank if you’re unsure.</p>
-        <div class="actions">
-          <button class="button button-secondary button-small" type="button" id="example">Try sample numbers</button>
-          <button class="text-link" id="clear" type="button">Clear</button>
-        </div>
-        <small>Figures stay in this tab. No uploads, member details or sign-in.</small>
       </div>
 
-      <section class="finding" aria-live="polite" aria-atomic="true">
+      <section class="finding" aria-live="polite" aria-atomic="true" hidden>
         <p class="eyebrow">Your next check</p>
-        <h2 id="question">{workflows.access.question}</h2>
-        <p id="action">{workflows.access.action}</p>
+        <h2 id="question">Choose a task to start</h2>
+        <p id="action"></p>
         <strong>How to measure it</strong>
-        <p id="measure">{workflows.access.measure}</p>
+        <p id="measure"></p>
         <p id="estimate">Enter both figures to estimate the monthly cost of your time.</p>
       </section>
     </div>
 
-    <section class="research" aria-labelledby="research-heading" hidden>
-      <p class="eyebrow">Optional research · pH7Builder Growth Engine</p>
-      <h2 id="research-heading">Would you use this every week?</h2>
-      <p>I’m exploring <span id="proposal"></span>. You can keep using this check for free.</p>
-      <p>My proposed price is <strong>US${monthlyPrice} a month for one production site</strong>. I’m considering a 14-day trial without a card, followed by an explicit choice to subscribe. You could cancel online and keep access through the paid period. This is a proposal. There’s nothing to buy here.</p>
-      <p id="threshold" class="threshold" role="status"></p>
-      <div id="renewal-check" hidden>
-        <label for="contribution">How much do you keep per renewal? (US$)
-          <input id="contribution" type="number" min="0" max="100000" step="0.01" placeholder="e.g. 20" aria-describedby="renewal-hint" />
-        </label>
-        <p id="renewal-hint">Optional. Subtract fees and the extra cost of serving that member. Leave out the value of your time.</p>
-        <p id="renewal-result" class="threshold" role="status"></p>
+    <section class="research" aria-label="Optional research" hidden>
+      <p class="eyebrow">Optional research</p>
+      <div class="priced" id="offer" hidden>
+        <h2>Would you use this every week?</h2>
+        <p>I’m exploring <span id="proposal"></span>. You can keep using this check for free.</p>
+        <p>My proposed price is <strong>US${monthlyPrice} a month for one production site</strong>. I’m considering a 14-day trial without a card, followed by an explicit choice to subscribe. You could cancel online and keep access through the paid period. This is a proposal. There’s nothing to buy here.</p>
+        <p id="threshold" class="threshold" role="status"></p>
+        <div id="renewal-check" hidden>
+          <label for="contribution">How much do you keep per renewal? (US$)
+            <input id="contribution" type="number" min="0" max="100000" step="0.01" placeholder="e.g. 20" aria-describedby="renewal-hint" />
+          </label>
+          <p id="renewal-hint">Optional. Subtract fees and the extra cost of serving that member. Leave out the value of your time.</p>
+          <p id="renewal-result" class="threshold" role="status"></p>
+        </div>
       </div>
+      <h2 id="alternative" hidden></h2>
       <details>
         <summary>Share your experience</summary>
         <div class="response">
@@ -64,7 +71,7 @@ import { decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/
             { id: "weeks", label: "How often did this come up in the past four weeks?", options: frequency },
             { id: "choice", label: "What would you choose at this price?", options: decisions },
           ].map(({id,label,options}) => (
-            <label>{label}
+            <label class:list={[{ priced: id !== "role" }]}>{label}
               <select id={id}>
                 <option value="">Choose an answer</option>
                 {Object.entries(options).map(([key,value]) => <option value={key}>{value}</option>)}
@@ -81,7 +88,7 @@ import { decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/
   </div>
 </BaseLayout>
 <script>
-  import { decisions, frequency, interviewDraft, monthlyPrice, renewalsToBreakEven, reviewTime, roles, workflows, type Workflow } from "../../lib/operator-review";
+  import { decisions, frequency, interviewDraft, monthlyPrice, renewalsToBreakEven, reviewTime, roles, workflows, type Priority } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
   const minutes = document.querySelector<HTMLInputElement>("#minutes")!;
   const hourly = document.querySelector<HTMLInputElement>("#hourly")!;
@@ -98,13 +105,16 @@ import { decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/
   let showingExample = false;
   const currency = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
 
+  const research = document.querySelector<HTMLElement>(".research")!;
+  const priced = research.querySelectorAll<HTMLElement>(".priced");
+
   function showDraft() {
-    const ready = Boolean(role.value && weeks.value && choice.value);
+    const ready = Boolean(job.value && role.value && (!Object.hasOwn(workflows, job.value) || (weeks.value && choice.value)));
     draft.hidden = email.hidden = !ready;
     draft.textContent = "";
     email.removeAttribute("href");
     if (!ready) return;
-    const body = interviewDraft(role.value as keyof typeof roles, job.value as Workflow,
+    const body = interviewDraft(role.value as keyof typeof roles, job.value as Priority,
       weeks.value as keyof typeof frequency, choice.value as keyof typeof decisions);
     draft.textContent = body;
     email.href = `mailto:${email.dataset.recipient}?subject=pH7Builder%20operator%20review&body=${encodeURIComponent(body)}`;
@@ -144,17 +154,26 @@ import { decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/
   }
 
   function showTask() {
-    const item = workflows[job.value as Workflow];
+    const item = workflows[job.value as keyof typeof workflows];
+    const alternative = document.querySelector<HTMLElement>("#alternative")!;
+    research.hidden = !job.value;
+    for (const element of priced) element.hidden = !item;
+    document.querySelector<HTMLElement>(".finding")!.hidden = !item;
+    document.querySelector<HTMLElement>("#calculator")!.hidden = !item;
+    alternative.hidden = Boolean(item);
+    alternative.textContent = job.value === "other"
+      ? "What needed your attention instead?"
+      : "What’s working well for you?";
+    contribution.value = weeks.value = choice.value = "";
+    showRenewals();
+    research.querySelector("details")!.open = false;
+    showDraft();
+    if (!item) return;
     document.querySelector("#question")!.textContent = item.question;
     document.querySelector("#action")!.textContent = item.action;
     document.querySelector("#measure")!.textContent = item.measure;
     document.querySelector("#proposal")!.textContent = item.proposal;
     renewalCheck.hidden = job.value !== "renewal";
-    contribution.value = "";
-    showRenewals();
-    weeks.value = choice.value = "";
-    document.querySelector("details")!.open = false;
-    showDraft();
   }
 
   contribution.addEventListener("input", showRenewals);
@@ -186,15 +205,16 @@ import { decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/
   });
   showTask();
   showValue();
-  document.querySelector<HTMLElement>(".research")!.hidden = false;
 </script>
 
 <style>
+  .review [hidden] { display: none; }
   .review { max-width: 66rem; padding-block: clamp(2.5rem, 6vw, 5rem); }
   header { margin-bottom: 2rem; }
   h1 { font-size: clamp(2.55rem, 6vw, 4.8rem); margin-bottom: 1rem; }
   h1 span { text-decoration: underline var(--coral) .08em; text-underline-offset: .1em; }
   h2 { font-size: clamp(1.7rem, 3vw, 2.45rem); margin-bottom: 1rem; }
+  .work:has(.finding[hidden]) { grid-template-columns: minmax(0, 39rem); }
   .work { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 4vw, 3rem); align-items: center; }
   .inputs, .finding, label, .response { min-width: 0; }
   .finding { border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper-strong); box-shadow: var(--shadow); padding: clamp(1rem, 3vw, 2rem); }
