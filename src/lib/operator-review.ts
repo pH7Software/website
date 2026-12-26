@@ -1,0 +1,80 @@
+export const workflows = {
+  access: {
+    name: "Payment and access",
+    question: "Did a paying member have to ask for access?",
+    action: "Compare one settled payment with the plan and access dates on your site. Check for refunds and manual changes before adjusting access. A pending checkout alone tells you very little.",
+    measure: "Time the review and count confirmed access corrections separately from new sales.",
+    proposal: "a weekly list of new payment and access discrepancies, with resolved cases kept out of the next review",
+  },
+  signup: {
+    name: "New member activation",
+    question: "Did new members get stuck after signing up?",
+    action: "Try registration with a staging account on a phone. Check the confirmation email and the first profile step. Fix a broken step before sending more reminders.",
+    measure: "Compare two groups of new members after each has had seven days to complete the same step.",
+    proposal: "a weekly comparison of signup groups that highlights where new members stop and tracks the next change you try",
+  },
+  renewal: {
+    name: "Membership renewals",
+    question: "Did you have to chase a renewal?",
+    action: "Check the plan expiry date against a verified renewal. Exclude cancellations and members who have already renewed before considering a reminder.",
+    measure: "Record confirmed renewals against memberships due in the same period. Separate scheduled renewals from payments you helped recover.",
+    proposal: "a weekly renewal review showing upcoming expiries, confirmed renewals and cases that still need a decision",
+  },
+  operations: {
+    name: "Site reliability",
+    question: "Did a scheduled task stop running?",
+    action: "Check when the task last finished successfully against its scheduled time. Review the job log for partial deliveries before rerunning it.",
+    measure: "Record missed runs, time to detection and minutes spent restoring the task.",
+    proposal: "a weekly operations report with missed jobs, repeat alerts grouped together and a record of fixes",
+  },
+} as const;
+
+export type Workflow = keyof typeof workflows;
+export const monthlyPrice = 59;
+
+export function reviewTime(minutes: number, hourlyValue: number) {
+  if (![minutes, hourlyValue].every(Number.isFinite) || !Number.isInteger(minutes)
+    || minutes < 0 || minutes > 44640 || hourlyValue < 0 || hourlyValue > 100000) {
+    throw new RangeError("Invalid time or hourly value");
+  }
+  const hourlyCents = Math.round(hourlyValue * 100);
+  const value = minutes * hourlyCents / 6000;
+  const requiredMinutes = hourlyCents > 0 ? Math.ceil(monthlyPrice * 6000 / hourlyCents) : null;
+  return { value, requiredMinutes, canCover: requiredMinutes !== null && minutes >= requiredMinutes };
+}
+
+export const decisions = {
+  discuss: "I would consider paying this price and would like to discuss a trial.",
+  once: "I would prefer a one-time purchase.",
+  free: "I would keep doing this myself.",
+  unsure: "I need more information before deciding.",
+} as const;
+
+export const frequency = {
+  none: "No incidents",
+  once: "One week",
+  repeat: "Two or three weeks",
+  weekly: "All four weeks",
+  unknown: "Unsure",
+} as const;
+
+export const roles = {
+  owner: "I run a live site and decide what to buy.",
+  team: "I help run a live site.",
+  planned: "I am planning a community.",
+} as const;
+
+// Only predefined answers belong in the optional draft. Never include calculator inputs.
+export function interviewDraft(role: keyof typeof roles, workflow: Workflow,
+  weeks: keyof typeof frequency, decision: keyof typeof decisions) {
+  return [
+    "pH7Builder operator review",
+    roles[role],
+    "Priority: " + workflows[workflow].name,
+    "Weeks affected in the last four: " + frequency[weeks],
+    "At US$" + monthlyPrice + " per month for one production site: " + decisions[decision],
+    "",
+    "What happened last time and how did I handle it? ",
+    "What would have to improve for me to keep paying? ",
+  ].join("\n");
+}

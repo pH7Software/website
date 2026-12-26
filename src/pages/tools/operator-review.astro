@@ -1,0 +1,190 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { site } from "../../data/site";
+import { decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/operator-review";
+---
+<BaseLayout title="Community operator review" path="/tools/operator-review/" description="Check what takes time on your membership site. Get a practical next step and see how much work an optional monthly service would have to save.">
+  <div class="shell review">
+    <header>
+      <p class="eyebrow">Free operator check</p>
+      <h1>What keeps taking up <span>your time?</span></h1>
+      <p class="lede">Pick a job you did last month. Get one thing to check today and a way to measure whether it helped.</p>
+    </header>
+    <noscript>Enable JavaScript to use the calculator. You can also <a href="/doc/">read the setup guides</a>.</noscript>
+    <div class="work">
+      <div class="inputs">
+        <label for="job">Which task took the most effort?</label>
+        <select id="job">
+          {Object.entries(workflows).map(([key, item]) => <option value={key}>{item.name}</option>)}
+        </select>
+        <div class="pair">
+          <label>Minutes last month
+            <input type="number" min="0" max="44640" required step="1" id="minutes" placeholder="e.g. 120" />
+          </label>
+          <label>One hour of your time (US$)
+            <input type="number" min="0" max="100000" required step="0.01" id="hourly" placeholder="e.g. 40" />
+          </label>
+        </div>
+        <p>Include time spent checking records and following up. Leave the estimates blank if you’re unsure.</p>
+        <div class="actions">
+          <button class="button button-secondary button-small" type="button" id="example">Try sample numbers</button>
+          <button class="text-link" id="clear" type="button">Clear</button>
+        </div>
+        <small>Figures stay in this tab. No uploads, member details or sign-in.</small>
+      </div>
+
+      <section class="finding" aria-live="polite" aria-atomic="true">
+        <p class="eyebrow">Your next check</p>
+        <h2 id="question">{workflows.access.question}</h2>
+        <p id="action">{workflows.access.action}</p>
+        <strong>How to measure it</strong>
+        <p id="measure">{workflows.access.measure}</p>
+        <p id="estimate">Enter both figures to estimate the monthly cost of your time.</p>
+      </section>
+    </div>
+
+    <section class="research" aria-labelledby="research-heading" hidden>
+      <p class="eyebrow">Optional research · pH7Builder Growth Engine</p>
+      <h2 id="research-heading">Would you use this every week?</h2>
+      <p>I’m exploring <span id="proposal"></span>. You can keep using this check for free.</p>
+      <p>My proposed price is <strong>US${monthlyPrice} a month for one production site</strong>. I’m considering a 14-day trial without a card, followed by an explicit choice to subscribe. You could cancel online and keep access through the paid period. This is a proposal. There’s nothing to buy here.</p>
+      <p id="threshold" class="threshold" role="status"></p>
+      <details>
+        <summary>Share your experience</summary>
+        <div class="response">
+          {[
+            { id: "role", label: "Your role", options: roles },
+            { id: "weeks", label: "How often did this come up in the past four weeks?", options: frequency },
+            { id: "choice", label: "What would you choose at this price?", options: decisions },
+          ].map(({id,label,options}) => (
+            <label>{label}
+              <select id={id}>
+                <option value="">Choose an answer</option>
+                {Object.entries(options).map(([key,value]) => <option value={key}>{value}</option>)}
+              </select>
+            </label>
+          ))}
+          <p>Review the draft below. It omits your numbers. Leave out member details and payment references. Your email address is shared only if you send the message.</p>
+          <pre id="draft" hidden></pre>
+          <a class="button button-small" id="email" data-recipient={site.contactEmail} hidden>Open email draft</a>
+          <small>Alternatively, email your answers to {site.contactEmail}. A reply starts a conversation without committing you to a purchase.</small>
+        </div>
+      </details>
+    </section>
+  </div>
+</BaseLayout>
+<script>
+  import { decisions, frequency, interviewDraft, monthlyPrice, reviewTime, roles, workflows, type Workflow } from "../../lib/operator-review";
+  const job = document.querySelector<HTMLSelectElement>("#job")!;
+  const minutes = document.querySelector<HTMLInputElement>("#minutes")!;
+  const hourly = document.querySelector<HTMLInputElement>("#hourly")!;
+  const role = document.querySelector<HTMLSelectElement>("#role")!;
+  const weeks = document.querySelector<HTMLSelectElement>("#weeks")!;
+  const choice = document.querySelector<HTMLSelectElement>("#choice")!;
+  const draft = document.querySelector<HTMLElement>("#draft")!;
+  const email = document.querySelector<HTMLAnchorElement>("#email")!;
+  const estimate = document.querySelector<HTMLElement>("#estimate")!;
+  const threshold = document.querySelector<HTMLElement>("#threshold")!;
+  let showingExample = false;
+  const currency = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
+
+  function showDraft() {
+    const ready = Boolean(role.value && weeks.value && choice.value);
+    draft.hidden = email.hidden = !ready;
+    draft.textContent = "";
+    email.removeAttribute("href");
+    if (!ready) return;
+    const body = interviewDraft(role.value as keyof typeof roles, job.value as Workflow,
+      weeks.value as keyof typeof frequency, choice.value as keyof typeof decisions);
+    draft.textContent = body;
+    email.href = `mailto:${email.dataset.recipient}?subject=pH7Builder%20operator%20review&body=${encodeURIComponent(body)}`;
+  }
+
+  function showValue() {
+    threshold.textContent = "";
+    if ([minutes, hourly].some(input => input.validity.badInput || (input.value !== "" && !input.validity.valid))) {
+      estimate.textContent = "Use 0–44,640 whole minutes and an hourly value from $0 to $100,000 with up to two decimal places.";
+      return;
+    }
+    if (!minutes.value || !hourly.value) {
+      estimate.textContent = "Enter both figures to estimate the monthly cost of your time.";
+      return;
+    }
+    const result = reviewTime(minutes.valueAsNumber, hourly.valueAsNumber);
+    estimate.textContent = `${showingExample ? "Sample · " : ""}Estimated time cost: ${currency.format(result.value)} last month. This is the value of all time spent, before any savings.`;
+    threshold.textContent = result.canCover
+      ? `At your hourly rate, you’d need to save at least ${result.requiredMinutes} whole minutes each month to cover US$${monthlyPrice}. Include the time it takes to review the report.`
+      : "Even saving all of this time would fall short of the price. Stick with the free check if time is your only cost.";
+  }
+
+  function showTask() {
+    const item = workflows[job.value as Workflow];
+    document.querySelector("#question")!.textContent = item.question;
+    document.querySelector("#action")!.textContent = item.action;
+    document.querySelector("#measure")!.textContent = item.measure;
+    document.querySelector("#proposal")!.textContent = item.proposal;
+    weeks.value = choice.value = "";
+    document.querySelector("details")!.open = false;
+    showDraft();
+  }
+
+  job.addEventListener("change", () => {
+    showingExample = false;
+    minutes.value = hourly.value = "";
+    showTask();
+    showValue();
+  });
+  for (const input of [minutes, hourly]) input.addEventListener("input", () => {
+    showingExample = false;
+    showValue();
+  });
+  for (const select of [role, weeks, choice]) select.addEventListener("change", showDraft);
+  document.querySelector("#example")!.addEventListener("click", () => {
+    showingExample = true;
+    minutes.value = "120";
+    hourly.value = "40";
+    showValue();
+  });
+  document.querySelector("#clear")!.addEventListener("click", () => {
+    showingExample = false;
+    minutes.value = hourly.value = role.value = "";
+    job.selectedIndex = 0;
+    showTask();
+    showValue();
+    job.focus({ preventScroll: true });
+    job.scrollIntoView({ block: "nearest" });
+  });
+  showTask();
+  showValue();
+  document.querySelector<HTMLElement>(".research")!.hidden = false;
+</script>
+
+<style>
+  .review { max-width: 66rem; padding-block: clamp(2.5rem, 6vw, 5rem); }
+  header { margin-bottom: 2rem; }
+  h1 { font-size: clamp(2.55rem, 6vw, 4.8rem); margin-bottom: 1rem; }
+  h1 span { text-decoration: underline var(--coral) .08em; text-underline-offset: .1em; }
+  h2 { font-size: clamp(1.7rem, 3vw, 2.45rem); margin-bottom: 1rem; }
+  .work { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 4vw, 3rem); align-items: center; }
+  .inputs, .finding, label, .response { min-width: 0; }
+  .finding { border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper-strong); box-shadow: var(--shadow); padding: clamp(1rem, 3vw, 2rem); }
+  label { display: block; font-weight: 750; font-size: .95rem; }
+  select, input { scroll-margin-block: 6rem; display: block; font-size: 1rem; width: 100%; min-height: 3rem; background: var(--paper-strong); padding: .6rem; border: 1px solid var(--line-dark); border-radius: .4rem; margin: .45rem 0 1.1rem; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .pair label { display: flex; flex-direction: column; justify-content: space-between; }
+  .inputs p, small { font-size: .93rem; color: var(--ink-soft); }
+  .actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .text-link { background: none; border: none; text-decoration: underline; }
+  small { display: block; margin-top: 1rem; }
+  #estimate { background: var(--blue-soft); padding: .9rem; border-radius: .5rem; margin: 0; font-weight: 650; }
+  .research { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 2rem; }
+  .research p { max-width: 72ch; }
+  .threshold:empty, [hidden] { display: none; }
+  .threshold { border-left: 4px solid var(--lime-dark); padding-left: 1rem; font-weight: bold; }
+  summary { cursor: pointer; font-weight: 800; padding: .8rem 0; }
+  .response { max-width: 39rem; }
+  pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--paper-strong); border: 1px solid var(--line); }
+  @media(max-width: 760px) { .work { grid-template-columns: 1fr; } .finding { margin-right: .5rem; } }
+  @media(max-width: 470px) { .pair { grid-template-columns: 1fr; gap: 0; } }
+  @media print { .inputs, details, .research { display: none; } .work { display: block; } .finding { box-shadow: none; } }
+</style>
