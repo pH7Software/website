@@ -272,7 +272,8 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
     if (await exists(productPage)) {
       const html = await readFile(productPage, "utf8");
       const eligible = product.verification.status === "verified" && product.purchasable;
-      if (html.includes('data-marketplace-checkout="eligible"') !== eligible) {
+      if (html.includes('data-marketplace-checkout="eligible"') !== eligible
+        || /<button\b[^>]*type="button"[^>]*data-checkout-refresh\b[^>]*hidden/.test(html) !== eligible) {
         failures.add(`Marketplace product page checkout does not match release state: ${product.id}`);
       }
       const previewAttribute = product.id === "community-events-mini" ? "data-event-preview"
