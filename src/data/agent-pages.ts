@@ -89,7 +89,8 @@ The prompt covers environment inspection, stable-release selection, installation
 - The idea is not submitted to pH7Builder.
 - The tool does not call an AI model.
 - The visitor can choose Codex, Claude Code, Cursor or another capable coding agent.
-- The visitor can copy the exact preview or download both files.
+- Visitors can copy or download each file separately.
+- Visitors can reopen an original YAML blueprint on another device. The browser restores the brief locally and generates a fresh prompt.
 
 An implementation agent should have terminal and filesystem access. The generated prompt is not itself an application, and a local application is not automatically ready for production.`,
   },
