@@ -171,6 +171,48 @@ delivery_definition:
 `;
 };
 
+// Only reopen files produced by this workbench. Read the JSON values we write
+// and verify the whole export before replacing a visitor's current idea.
+export const reopenBuildBlueprint = (source: string, eventsUrl = ""): Required<BuildPromptInput> | null => {
+  const blueprint = source.replace(/\r\n?/g, "\n").trimEnd();
+  const lines = blueprint.split("\n");
+  const readField = (key: string) => {
+    const prefix = `  ${key}: `;
+    const line = lines.find((line) => line.startsWith(prefix));
+    return line ? JSON.parse(line.slice(prefix.length)) : undefined;
+  };
+
+  try {
+    const idea = readField("idea");
+    const preferredAgent = readField("preferred_agent");
+    const preset = readField("preset");
+    const agent = buildAgents.find(({ label }) => label === preferredAgent);
+    const design = buildDesigns.find(({ id }) => id === preset);
+    const palette = readField("palette");
+    const designNotes = readField("custom_notes") ?? "";
+    if (!agent || !design || typeof idea !== "string" || typeof designNotes !== "string" || typeof palette?.accent !== "string") {
+      return null;
+    }
+
+    const input = {
+      idea,
+      agentId: agent.id,
+      designId: design.id,
+      brandAccent: palette.accentInk === design.palette.accentInk ? "" : palette.accent,
+      designNotes,
+      communityEventsUrl: lines.includes("optional_add_ons:") ? eventsUrl : "",
+    };
+    // Rebuild against today's release, keeping the original brief.
+    const updated = blueprint.replace(
+      /^  published_version_at_generation: "[\d.]+"$/m,
+      `  published_version_at_generation: "${site.latestRelease}"`,
+    );
+    return generateBuildBlueprint(input).trimEnd() === updated ? input : null;
+  } catch {
+    return null;
+  }
+};
+
 export const generateBuildPrompt = (input: BuildPromptInput): string => {
   const idea = normalizeMultiline(input.idea, maximumIdeaLength) || fallbackIdea;
   const agent = resolveAgent(input.agentId);
