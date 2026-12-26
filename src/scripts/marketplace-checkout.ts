@@ -160,6 +160,10 @@ const checkReturnedPayment = async () => {
     }
 
     if (download && delivery) {
+      const filename = delivery.querySelector<HTMLElement>("[data-package-filename]");
+      const guide = delivery.querySelector<HTMLAnchorElement>("[data-installation-for]");
+      if (filename) filename.textContent = capture.filename ?? "";
+      if (guide) guide.hidden = !capture.filename || guide.dataset.installationFor !== capture.filename;
       download.href = capture.downloadUrl;
       delivery.hidden = false;
     }
