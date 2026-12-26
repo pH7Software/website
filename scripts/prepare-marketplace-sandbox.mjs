@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { productManifests } from "../marketplace/catalog/index.mjs";
 import { writeMarketplaceWorkerConfig } from "./render-marketplace-worker-config.mjs";
+import { sandboxUpdate } from "./sandbox-update.mjs";
 import { createKvClient, syncPackage } from "./sync-marketplace-packages.mjs";
 
 const sandboxName = "ph7builder-marketplace-api-sandbox";
@@ -75,10 +76,12 @@ const verifyGate = async (enabled) => {
 
 await writeConfig(false);
 if (mode === "open") {
-  const candidates = productManifests.filter((product) => product.verification.status === "candidate");
-  if (!candidates.length) throw new Error("No reviewed candidate packages to test.");
   const run = JSON.parse(execFileSync("gh", ["api", `repos/${repository}/actions/workflows/verify-products.yml/runs?branch=main&status=success&per_page=1`, "--jq", ".workflow_runs[0]"], { encoding: "utf8" }));
   if (run.head_branch !== "main" || run.conclusion !== "success" || !/^[a-f0-9]{40}$/u.test(run.head_sha)) throw new Error("No successful private main release run.");
+  const candidates = process.env.SANDBOX_UPDATE
+    ? [sandboxUpdate(productManifests, JSON.parse(process.env.SANDBOX_UPDATE), run)]
+    : productManifests.filter((product) => product.verification.status === "candidate");
+  if (!candidates.length) throw new Error("Select a reviewed update or a new candidate package for the Sandbox.");
   const directory = await mkdtemp(join(tmpdir(), "sandbox-marketplace-"));
   try {
     execFileSync("gh", ["run", "download", String(run.id), "--repo", repository, "--name", `marketplace-packages-${run.head_sha}-${run.run_attempt}`, "--dir", directory], { stdio: "pipe" });
@@ -88,9 +91,14 @@ if (mode === "open") {
       const descriptor = JSON.parse(await readFile(join(directory, archive.filename.replace(/\.zip$/, ".json")), "utf8"));
       const bytes = await readFile(join(directory, archive.filename));
       if (descriptor.productId !== product.id || descriptor.version !== product.version || descriptor.sourceCommit !== run.head_sha
-        || descriptor.package.artifactKey !== archive.artifactKey || descriptor.package.sha256 !== archive.sha256
+        || descriptor.package.filename !== archive.filename || descriptor.package.artifactKey !== archive.artifactKey
+        || descriptor.package.sha256 !== archive.sha256
         || descriptor.package.sizeBytes !== archive.sizeBytes || bytes.length !== archive.sizeBytes
         || createHash("sha256").update(bytes).digest("hex") !== archive.sha256) throw new Error(`Private archive does not match ${product.id}.`);
+      for (const previous of product.previousPackages ?? []) {
+        // A buyer's original ZIP must already be recoverable in the isolated namespace.
+        await syncPackage({ ...storage, archive: previous.package });
+      }
       await syncPackage({ ...storage, archive, load: async () => bytes });
       const sandboxProduct = { ...product, purchasable: true, verification: { ...product.verification, status: "verified", verifiedAt: new Date().toISOString().slice(0, 10) } };
       await writeFile(new URL(`../marketplace/catalog/${product.id}.json`, import.meta.url), JSON.stringify(sandboxProduct, null, 2) + "\n");

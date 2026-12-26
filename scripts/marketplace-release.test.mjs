@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { nextPatchRelease } from "./marketplace-update-fixture.mjs";
 import { releaseNeeded, verifyDeployedReleases } from "./marketplace-release-plan.mjs";
+import { sandboxUpdate } from "./sandbox-update.mjs";
 import { syncPackage } from "./sync-marketplace-packages.mjs";
 import { verifyReleaseTransition } from "./verify-marketplace-transition.mjs";
 import { validateProductManifest } from "../src/lib/marketplace.mjs";
@@ -27,6 +28,49 @@ test("a reviewed release advances the catalogue while preserving purchased packa
   assert.throws(() => verifyReleaseTransition([product], [{ ...next, previousPackages: product.previousPackages ?? [] }]), /retain/);
   assert.throws(() => verifyReleaseTransition([product], [{ ...product, package: archive }]), /immutable/);
   assert.throws(() => verifyReleaseTransition([product], [{ ...next, releaseSource: undefined }]), /private package run/);
+});
+
+const run = { head_sha: next.releaseSource.commit, id: 1, run_attempt: 1 };
+const descriptor = { productId: next.id, version: next.version, sourceCommit: run.head_sha, package: next.package };
+
+test("Sandbox update keeps the public offer and every prior purchase intact", () => {
+  const original = structuredClone(product);
+  const rehearsal = sandboxUpdate([product], {
+    ...descriptor, pricing: { minimum: 0 }, previousPackages: [], id: "wrong", purchasable: false,
+  }, run);
+  assert.deepEqual(product, original);
+  assert.equal(rehearsal.version, next.version);
+  assert.deepEqual(rehearsal.package, next.package);
+  assert.deepEqual(rehearsal.previousPackages, next.previousPackages);
+  assert.deepEqual(rehearsal.pricing, product.pricing);
+  assert.deepEqual(rehearsal.releaseSource, next.releaseSource);
+  assert.equal(rehearsal.purchasable, true);
+  assert.equal(rehearsal.id, product.id);
+
+  const future = nextPatchRelease(rehearsal);
+  const later = sandboxUpdate([rehearsal], { ...descriptor, version: future.version, package: future.package }, run);
+  assert.deepEqual(later.previousPackages, future.previousPackages);
+});
+
+test("Sandbox rejects unlisted, paused, retired, stale or mismatched release descriptors", () => {
+  assert.throws(() => sandboxUpdate([product], descriptor, { ...run, run_attempt: 0 }), /release source/);
+  assert.throws(() => sandboxUpdate([product], null, run), /currently purchasable/);
+  const unrelated = { ...descriptor, productId: "other" };
+  assert.throws(() => sandboxUpdate([product], unrelated, run), /currently purchasable/);
+  for (const status of ["candidate", "retired", "verified"]) {
+    const closed = { ...product, purchasable: false, verification: { ...product.verification, status } };
+    assert.throws(() => sandboxUpdate([closed], descriptor, run), /currently purchasable/);
+  }
+  const olderFilename = `${product.id}-0.9.0.zip`;
+  const olderPackage = { ...next.package, filename: olderFilename, artifactKey: `${product.id}/0.9.0/${olderFilename}` };
+  for (const change of [
+    { sourceCommit: "b".repeat(40) }, { version: product.version, package: product.package },
+    { version: "0.9.0", package: olderPackage },
+    { version: "../archive" }, { package: { ...next.package, sizeBytes: 0 } },
+    { package: { ...next.package, filename: "../archive.zip" } },
+    { package: { ...next.package, artifactKey: product.package.artifactKey } },
+    { package: { ...next.package, sha256: "invalid" } },
+  ]) assert.throws(() => sandboxUpdate([product], { ...descriptor, ...change }, run));
 });
 
 test("release upload is verified and idempotent", async () => {

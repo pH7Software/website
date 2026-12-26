@@ -29,6 +29,10 @@ on:
         type: choice
         options: [verify, sandbox, sandbox-open, sandbox-close, production]
         default: verify
+      sandbox_update:
+        description: For sandbox-open only, paste the reviewed private package descriptor JSON to rehearse one listed module update
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -133,6 +137,7 @@ jobs:
           PRODUCTION_D1_ID: ${{ vars.MARKETPLACE_D1_DATABASE_ID }}
           PRODUCTION_KV_ID: ${{ vars.MARKETPLACE_KV_NAMESPACE_ID }}
           SANDBOX_REHEARSAL_TOKEN: ${{ secrets.MARKETPLACE_SANDBOX_REHEARSAL_TOKEN }}
+          SANDBOX_UPDATE: ${{ inputs.target == 'sandbox-open' && inputs.sandbox_update || '' }}
           SANDBOX_MODE: ${{ inputs.target == 'sandbox-open' && 'open' || 'close' }}
         run: node scripts/prepare-marketplace-sandbox.mjs "$SANDBOX_MODE"
 
