@@ -20,6 +20,11 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
           {Object.entries(workflows).map(([key, item]) => <option value={key}>{item.name}</option>)}
           {Object.entries(alternatives).map(([key, name]) => <option value={key}>{name}</option>)}
         </select>
+        <section id="membership" hidden>
+          <h2>Test a new account</h2>
+          <p>On a private test site with memberships enabled, sign up through the public form. Activate the account and compare its starting plan with your signup offer.</p>
+          <p>Send a message to another test account you control. Switch accounts and open the inbox. If checkout appears, stop before paying.</p>
+        </section>
         <section id="brand" hidden>
           <h2>Make a header logo</h2>
           <p>Choose one or two letters or digits. Your design stays in your browser.</p>
@@ -85,6 +90,25 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
           <small>Figures stay in this tab. No uploads, member details or sign-in.</small>
         </div>
       </div>
+
+      <section id="permissions" class="finding" hidden>
+        <p class="eyebrow">pH7Builder {site.latestRelease}</p>
+        <h2>What happened?</h2>
+        <p>In <strong>Admin → Billing → Memberships List</strong>, find each account’s group. Check that it’s active and hasn’t expired.</p>
+        <details>
+          <summary>A paid plan appears at signup</summary>
+          <p>Check <strong>Admin → Settings → General → Registration → Default Membership Group</strong>. Compare its price and permissions with your offer. A plan name alone can’t confirm a payment.</p>
+        </details>
+        <details>
+          <summary>Checkout opens when I write</summary>
+          <p>Open <strong>Edit</strong> for the sender’s group and check <strong>Send Mails</strong>. Compare it with what you promised free members.</p>
+        </details>
+        <details>
+          <summary>Checkout opens at the inbox</summary>
+          <p>Open <strong>Edit</strong> for the recipient’s group and check <strong>Read Mails</strong>. Permission to send messages is separate.</p>
+        </details>
+        <p>If the plan and both permissions match your offer, leave the settings as they are.</p>
+      </section>
 
       <section id="design" class="finding" hidden>
         <p class="eyebrow">Included in pH7Builder {site.latestRelease}</p>
@@ -358,6 +382,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
 
   const extraQuestions: Partial<Record<Priority, string>> = {
     setup: "What happened when you tried to open the site?",
+    membership: "How did the test compare with your offer?",
     brand: "What would you still like to change?",
     none: "What’s working well for you?",
     other: "What needed your attention instead?",
@@ -370,6 +395,8 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     research.hidden = !job.value;
     recurrence.hidden = !item;
     document.querySelector<HTMLElement>("#recovery")!.hidden = job.value !== "setup";
+    document.querySelector<HTMLElement>("#membership")!.hidden = priority !== "membership";
+    document.querySelector<HTMLElement>("#permissions")!.hidden = priority !== "membership";
     document.querySelector<HTMLElement>("#brand")!.hidden = priority !== "brand";
     document.querySelector<HTMLElement>("#design")!.hidden = priority !== "brand";
     document.querySelector<HTMLElement>("#results")!.hidden = !item;
@@ -431,8 +458,8 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     job.focus({ preventScroll: true });
     job.scrollIntoView({ block: "nearest" });
   });
-  if (location.hash === "#setup") job.value = "setup";
-  if (location.hash === "#brand") job.value = "brand";
+  const shortcut = location.hash.slice(1);
+  if (["setup", "brand", "membership"].includes(shortcut)) job.value = shortcut;
   showTask();
   showValue();
 </script>
@@ -455,7 +482,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   .inputs p, #recurrence p, small { font-size: .93rem; color: var(--ink-soft); }
   .actions { display: flex; gap: 1rem; flex-wrap: wrap; }
   #setup { scroll-margin-top: 7rem; }
-  #brand { scroll-margin-top: 16rem; }
+  #membership, #brand { scroll-margin-top: 16rem; }
   .icon-strip {
     display: flex;
     align-items: center;

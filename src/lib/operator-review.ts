@@ -1,6 +1,6 @@
 export const workflows = {
   access: {
-    name: "Payment and access",
+    name: "Access after payment",
     question: "Did a paying member have to ask for access?",
     action: "Compare one settled payment with the plan and access dates on your site. Check for refunds and manual changes before adjusting access. A pending checkout alone tells you very little.",
     measure: "Time the review and count confirmed access corrections separately from new sales.",
@@ -44,6 +44,7 @@ export function compareActivation(previousSignups: number, previousDone: number,
 
 export const alternatives = {
   setup: "Installing or moving my site",
+  membership: "Access before payment",
   brand: "Changing my site’s look",
   other: "Another task",
   none: "No recurring problem",
@@ -120,6 +121,7 @@ export function hasProposal(priority: Priority): priority is Workflow {
 
 const followUp = {
   setup: "Where did setup stop? What did I try next? ",
+  membership: "What did I expect a new member to be able to do? What happened instead? ",
   brand: "What did I want to change? What still needed work after trying the settings? ",
   other: "What took the most time last month? ",
   none: "What already works well for me? ",
