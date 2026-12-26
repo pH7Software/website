@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { productManifests } from "../marketplace/catalog/index.mjs";
 import { writeMarketplaceWorkerConfig } from "./render-marketplace-worker-config.mjs";
 import { createKvClient, syncPackage } from "./sync-marketplace-packages.mjs";
+import { verifyMarketplaceDatabase } from "./verify-marketplace-database.mjs";
 
 const sandboxName = "ph7builder-marketplace-api-sandbox";
 const sandboxOrigin = "https://marketplace-sandbox-api.ph7builder.com";
@@ -46,6 +47,9 @@ const configPath = await writeMarketplaceWorkerConfig({ values: {
   MARKETPLACE_PAYPAL_MERCHANT_ID: value("PAYPAL_MERCHANT_ID"),
 } });
 const config = JSON.parse(await readFile(configPath, "utf8"));
+// A failed readiness check must never prevent closing a rehearsal.
+if (mode === "open") await verifyMarketplaceDatabase(config);
+
 // The isolated Worker may still have a previous local test origin. Reset it
 // to the reviewed template before enabling the token-protected rehearsal.
 config.d1_databases[0].database_name = "ph7builder-marketplace-sandbox";

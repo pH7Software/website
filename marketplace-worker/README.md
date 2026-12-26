@@ -64,7 +64,8 @@ Use separate resources and PayPal apps for each environment.
 
 1. Copy `wrangler.jsonc.example` to the untracked deployment configuration and
    set the Worker name and host for the target environment.
-2. Create the D1 database and apply `migrations/0001_orders.sql`.
+2. Create the D1 database and apply `migrations/0001_orders.sql`, followed
+   by [the capture holds migration](migrations/0002_capture_holds.sql).
 3. Create a private Workers KV namespace and bind it as `PACKAGES`. Upload only
    packages no larger than 25 MiB that match the public manifest key, byte size
    and SHA-256 checksum. Store this metadata with each value:
@@ -77,7 +78,7 @@ Use separate resources and PayPal apps for each environment.
    PayPal app. Check the sandbox app's webhook destinations before test orders.
    Subscribe to
    `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.REFUNDED`,
-   `PAYMENT.CAPTURE.REVERSED`, `PAYMENT.CAPTURE.DENIED`,
+   `PAYMENT.CAPTURE.REVERSED`, `PAYMENT.CAPTURE.DECLINED`, `PAYMENT.CAPTURE.DENIED`,
    `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED`, and
    `CUSTOMER.DISPUTE.RESOLVED`.
 7. Add the matching app's `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` and
@@ -93,6 +94,36 @@ means PayPal rejected the token request. Check that the deployed client ID
 and secret come from the same Sandbox app. A `create_order` failure happens
 after authentication, so use its status and error code to investigate the
 order request instead. Logs omit the PayPal response body and credentials.
+
+## Upgrading an existing orders database
+
+Apply `migrations/0002_capture_holds.sql` to the matching D1 database **before**
+releasing this Worker. The release workflow leaves the database to the owner.
+The migration adds an empty table. Running it again preserves existing data.
+Verify it on an isolated database with the Worker tests from the repository root:
+
+```sh
+node --test scripts/marketplace-worker.test.mjs
+```
+
+A verified refund, reversal, denial or dispute can arrive before the checkout
+response. The Worker stores only the PayPal capture ID, the reason to pause
+delivery and the event ID. D1 commits the hold, order changes and receipt together.
+Retries check the same capture, including when the buyer uses purchase recovery.
+A later completion cannot clear a hold. A dispute resolution still requires a
+human decision. A refund takes precedence over a dispute.
+
+If the schema is missing, order creation and capture stop before those PayPal
+calls. Apply the missing migration and check the original order before retrying.
+A failed webhook transaction leaves no receipt so the provider can redeliver.
+For `marketplace_webhook_unmatched`, look up the verified event ID in the
+matching PayPal environment and check its capture link before reconciliation.
+Keep raw events, buyer emails and download links out of logs and support tickets.
+
+The migration cannot reconstruct an earlier unmatched event from a receipt alone.
+Review historic refunds, reversals and disputes against existing deliveries before
+approving a release. Pause purchases during a rollback and keep the hold table.
+An older Worker cannot honour holds received before a capture was linked.
 
 ## Activation sequence
 
@@ -113,6 +144,17 @@ order request instead. Logs omit the PayPal response body and credentials.
    accepting a real payment, issuing a real refund or enabling live checkout.
 
 ## GitHub Actions deployment
+
+Before uploading packages or deploying the Worker, the release workflow checks
+the `ORDERS` binding in the generated configuration. It runs a read-only query
+with `LIMIT 0` against that database. A missing table or column stops the release.
+The check also runs before opening a private Sandbox rehearsal. Closing one
+remains available if the check fails.
+
+The deployment token needs [D1 Read](https://developers.cloudflare.com/api/d1/methods/query/)
+on the matching account. On failure, check the target binding, read permission
+and both migrations. Retry the release once the check passes. The check cannot
+apply a migration or confirm that earlier payment notices were reconciled.
 
 `Deploy marketplace Worker` verifies source on relevant pushes. Deployments
 can be dispatched from `main` with an explicit target. The Pages workflow also

@@ -132,6 +132,17 @@ event first can invalidate verification even when its data appears unchanged.
 The Worker logs event identifiers and state changes, never credentials or payer
 details. A browser redirect alone cannot grant a package.
 
+## Payment notices that arrive early
+
+The Worker keeps a verified restriction against the PayPal capture even when
+the order is still waiting for its first capture ID. Checkout, recovery and
+later completion notices all respect that restriction. A notice involving more
+than one disputed transaction covers each identified seller capture. Download
+eligibility is checked again after the private archive loads.
+
+Follow the [D1 upgrade sequence](../marketplace-worker/README.md#upgrading-an-existing-orders-database)
+before releasing this Worker. Existing installations require migration 0002.
+
 ## Activation checklist
 
 1. Verify the private product release and reproduce its ZIP checksum.
