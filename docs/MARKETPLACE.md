@@ -120,7 +120,9 @@ contributions support maintenance; they never unlock hidden product behaviour.
    fields, the receipt still offers the download and the guide inside the ZIP.
    The optional SSH command uses only the purchased release. It prepares a
    first installation with `module:stage` in pH7Builder 20.2.0 and later.
-   Follow the ZIP’s update instructions for an existing installation.
+   For an existing installation, point buyers to the [update check](https://ph7builder.com/marketplace/support/#existing-module).
+   Recovery returns the purchased version. An update needs instructions for
+   the exact installed and target versions. Removing a module can erase data.
 5. A verified refund, reversal, denial or dispute webhook revokes future
    downloads. Dispute resolution does not automatically restore access because
    a verified financial outcome must be reconciled first.
