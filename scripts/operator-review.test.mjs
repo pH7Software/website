@@ -11,19 +11,45 @@ const { reviewTime, renewalsToBreakEven, interviewDraft, workflows, decisions, f
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("the check distinguishes time cost from a possible saving", () => {
-  assert.deepEqual(reviewTime(120, 40), {value: 80, requiredMinutes: 89, canCover: true});
+  assert.equal(reviewTime(120, 40).value, 80);
+  assert.equal(reviewTime(120, 40).requiredMinutes, 89);
+  assert.equal(reviewTime(120, 40).savedMinutes, null);
+  assert.equal(reviewTime(120, 40).canCover, true);
   assert.equal(reviewTime(88, 40).canCover, false);
   assert.equal(reviewTime(60, 59).canCover, true);
   assert.equal(reviewTime(60, 58.99).canCover, false);
-  assert.deepEqual(reviewTime(30, 0), {value: 0, requiredMinutes: null, canCover: false});
+  assert.equal(reviewTime(30, 0).requiredMinutes, null);
+  assert.equal(reviewTime(30, 0).canCover, false);
   assert.equal(reviewTime(0, 100).canCover, false);
   assert.equal(reviewTime(44640, 100000).value, 74400000);
 });
 
 test("unusable inputs cannot create a financial result", () => {
-  for (const values of [[NaN, 1], [-1, 5], [1, -2], [0.5, 2], [44641, 3], [10, Infinity], [1, 100001]]) {
+  for (const values of [[NaN, 1], [-1, 5], [1, -2], [0.5, 2], [44641, 3], [10, Infinity], [1, 100001],
+    [1, 0.001], [60, 5, -1], [60, 5, NaN], [60, 5, 0.1], [60, 5, 44641]]) {
     assert.throws(() => reviewTime(...values), RangeError);
   }
+});
+
+test("review effort reduces the value of the proposal and can increase the work", () => {
+  const sample = reviewTime(120, 40, 60);
+  assert.equal(sample.savedMinutes, 60);
+  assert.equal(sample.canCover, false);
+  assert.equal(renewalsToBreakEven(20, sample), 1);
+  assert.equal(renewalsToBreakEven(20, reviewTime(120, 40)), 3);
+  assert.equal(renewalsToBreakEven(20, reviewTime(120, 40, 120)), 3);
+  assert.equal(renewalsToBreakEven(20, reviewTime(120, 40, 180)), 5);
+  assert.equal(renewalsToBreakEven(0, reviewTime(120, 40, 60)), null);
+  assert.equal(renewalsToBreakEven(0, reviewTime(120, 40, 31)), 0);
+  assert.equal(renewalsToBreakEven(20, reviewTime(120, 0, 0)), 3);
+});
+
+test("a fraction of a cent short still needs one real renewal", () => {
+  const close = reviewTime(59, 61.03, 1);
+  assert.equal(close.canCover, false);
+  assert.equal(renewalsToBreakEven(0.01, close), 1);
+  assert.equal(renewalsToBreakEven(0.01, reviewTime(59, 61.04, 1)), 0);
+  assert.equal(renewalsToBreakEven(20, reviewTime(60, 59, 0)), 0);
 });
 
 test("only whole additional renewals can cover the fee", () => {
@@ -40,6 +66,7 @@ test("only whole additional renewals can cover the fee", () => {
 });
 
 test("operator choices stay distinct and the draft excludes cost inputs", () => {
+  assert.match(interviewDraft("owner", "renewal", "repeat", "declined"), /wouldn’t buy.*\n\n.*\nWhat led me/);
   for (const [key, task] of Object.entries(workflows)) {
     for (const [answer, description] of Object.entries(decisions)) {
       const draft = interviewDraft("owner", key, "repeat", answer);

@@ -38,31 +38,42 @@ export type Workflow = keyof typeof workflows;
 export type Priority = Workflow | keyof typeof alternatives;
 export const monthlyPrice = 59;
 
-export function reviewTime(minutes: number, hourlyValue: number) {
-  if (![minutes, hourlyValue].every(Number.isFinite) || !Number.isInteger(minutes)
-    || minutes < 0 || minutes > 44640 || hourlyValue < 0 || hourlyValue > 100000) {
-    throw new RangeError("Invalid time or hourly value");
-  }
-  const hourlyCents = Math.round(hourlyValue * 100);
-  const value = minutes * hourlyCents / 6000;
-  const requiredMinutes = hourlyCents > 0 ? Math.ceil(monthlyPrice * 6000 / hourlyCents) : null;
-  return { value, requiredMinutes, canCover: requiredMinutes !== null && minutes >= requiredMinutes };
+function validMinutes(value: number) {
+  return Number.isInteger(value) && value >= 0 && value <= 44640;
 }
 
-// Compare the full fee with additional renewals alone. Scheduled renewals are the baseline.
-export function renewalsToBreakEven(contribution: number) {
+export function reviewTime(minutes: number, hourlyValue: number, remaining?: number) {
+  const hourlyCents = Math.round(hourlyValue * 100);
+  if (!validMinutes(minutes) || (remaining !== undefined && !validMinutes(remaining))
+    || !Number.isFinite(hourlyValue) || hourlyValue < 0 || hourlyValue > 100000 || hourlyCents / 100 !== hourlyValue) {
+    throw new RangeError("Invalid time or hourly value");
+  }
+  const value = minutes * hourlyCents / 6000;
+  const requiredMinutes = hourlyCents > 0 ? Math.ceil(monthlyPrice * 6000 / hourlyCents) : null;
+  const savedMinutes = remaining === undefined ? null : minutes - remaining;
+  const canCover = requiredMinutes !== null && (savedMinutes ?? minutes) >= requiredMinutes;
+  // An unknown saving contributes nothing. Extra review work increases the hurdle.
+  const gapCentMinutes = Math.max(0, monthlyPrice * 6000 - (savedMinutes ?? 0) * hourlyCents);
+  return { value, requiredMinutes, savedMinutes, canCover, gapCentMinutes };
+}
+
+// Keep the gap in sixtieths of a cent so rounding time to cents cannot erase a shortfall.
+export function renewalsToBreakEven(contribution: number, time?: ReturnType<typeof reviewTime>) {
   const cents = Math.round(contribution * 100);
   if (!Number.isFinite(contribution) || contribution < 0 || contribution > 100000
     || cents / 100 !== contribution) {
     throw new RangeError("Use a non-negative contribution in whole cents");
   }
-  return cents > 0 ? Math.ceil(monthlyPrice * 100 / cents) : null;
+  const gap = time?.gapCentMinutes ?? monthlyPrice * 6000;
+  if (gap === 0) return 0;
+  return cents > 0 ? Math.ceil(gap / (60 * cents)) : null;
 }
 
 export const decisions = {
   discuss: "I would consider paying this price and would like to discuss a trial.",
   once: "I would prefer a one-time purchase.",
   free: "I would keep doing this myself.",
+  declined: "I wouldn’t buy this service.",
   unsure: "I need more information before deciding.",
 } as const;
 
@@ -101,6 +112,6 @@ export function interviewDraft(role: keyof typeof roles, workflow: Priority,
     "At US$" + monthlyPrice + " per month for one production site: " + decisions[decision],
     "",
     "What happened last time and how did I handle it? ",
-    "What would have to improve for me to keep paying? ",
+    decision === "discuss" ? "What result would justify paying each month? " : "What led me to that choice? ",
   ].join("\n");
 }

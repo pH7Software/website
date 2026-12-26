@@ -51,14 +51,19 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
       <p class="eyebrow">Optional research</p>
       <div class="priced" id="offer" hidden>
         <h2>Would you use this every week?</h2>
-        <p>I’m exploring <span id="proposal"></span>. You can keep using this check for free.</p>
+        <p>I’m exploring <span id="proposal"></span>. You’d set it up yourself, with email support. You can keep using this check for free.</p>
         <p>My proposed price is <strong>US${monthlyPrice} a month for one production site</strong>. I’m considering a 14-day trial without a card, followed by an explicit choice to subscribe. You could cancel online and keep access through the paid period. This is a proposal. There’s nothing to buy here.</p>
+        <div id="follow-up" hidden>
+          <label for="remaining">Minutes you’d still spend each month</label>
+          <input id="remaining" type="number" min="0" max="44640" step="1" aria-describedby="time-hint" />
+          <p id="time-hint">Optional. Include checking the report, handling false alarms and doing the work it flags. Leave blank if unsure.</p>
+        </div>
         <p id="threshold" class="threshold" role="status"></p>
         <div id="renewal-check" hidden>
           <label for="contribution">How much do you keep per renewal? (US$)
             <input id="contribution" type="number" min="0" max="100000" step="0.01" placeholder="e.g. 20" aria-describedby="renewal-hint" />
           </label>
-          <p id="renewal-hint">Optional. Subtract fees and the extra cost of serving that member. Leave out the value of your time.</p>
+          <p id="renewal-hint">Optional. Subtract fees and the extra cost of serving that member. Count only renewals you’d otherwise miss. Exclude scheduled payments, plan changes and your time.</p>
           <p id="renewal-result" class="threshold" role="status"></p>
         </div>
       </div>
@@ -92,6 +97,8 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   const job = document.querySelector<HTMLSelectElement>("#job")!;
   const minutes = document.querySelector<HTMLInputElement>("#minutes")!;
   const hourly = document.querySelector<HTMLInputElement>("#hourly")!;
+  const followUp = document.querySelector<HTMLElement>("#follow-up")!;
+  const remaining = document.querySelector<HTMLInputElement>("#remaining")!;
   const role = document.querySelector<HTMLSelectElement>("#role")!;
   const weeks = document.querySelector<HTMLSelectElement>("#weeks")!;
   const choice = document.querySelector<HTMLSelectElement>("#choice")!;
@@ -122,35 +129,61 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
 
   function showValue() {
     threshold.textContent = "";
+    renewalResult.textContent = "";
+    followUp.hidden = !minutes.validity.valid || !hourly.validity.valid;
+    const sample = showingExample ? "Sample · " : "";
     if ([minutes, hourly].some(input => input.validity.badInput || (input.value !== "" && !input.validity.valid))) {
       estimate.textContent = "Use 0–44,640 whole minutes and an hourly value from $0 to $100,000 with up to two decimal places.";
       return;
     }
     if (!minutes.value || !hourly.value) {
       estimate.textContent = "Enter both figures to estimate the monthly cost of your time.";
+      showRenewals();
       return;
     }
-    const result = reviewTime(minutes.valueAsNumber, hourly.valueAsNumber);
-    estimate.textContent = `${showingExample ? "Sample · " : ""}Estimated time cost: ${currency.format(result.value)} last month. This is the value of all time spent, before any savings.`;
-    threshold.textContent = result.canCover
-      ? `At your hourly rate, you’d need to save at least ${result.requiredMinutes} whole minutes each month to cover US$${monthlyPrice}. Include the time it takes to review the report.`
-      : "Even saving all of this time would fall short of the price. Stick with the free check if time is your only cost.";
+    const result = reviewTime(minutes.valueAsNumber, hourly.valueAsNumber,
+      remaining.validity.valid && remaining.value ? remaining.valueAsNumber : undefined);
+    estimate.textContent = `${sample}Time spent last month was worth ${currency.format(result.value)} before any savings.`
+      + (showingExample ? " Choose Clear to start with your own figures." : "");
+    if (!remaining.validity.valid) {
+      threshold.textContent = "Use 0–44,640 whole minutes for the work you’d still do.";
+      return;
+    }
+    const saved = result.savedMinutes;
+    if (saved === null) {
+      threshold.textContent = sample + (result.canCover
+        ? `You’d need to save at least ${result.requiredMinutes} whole minutes each month to cover US$${monthlyPrice}.`
+        : "Even saving all this time would fall short. Stick with the free check if time is your only cost.");
+    } else {
+      const amount = Math.abs(saved) === 1 ? "1 minute" : Math.abs(saved) + " minutes";
+      const difference = saved < 0 ? `${amount} of extra work` : `${amount} saved`;
+      const shortfall = currency.format(Math.ceil(result.gapCentMinutes / 60) / 100);
+      threshold.textContent = `${sample}${difference} per month. ` + (result.canCover
+        ? "That would cover the fee in time alone. Check your actual hours before deciding."
+        : `You’d still need ${shortfall} in other benefits to break even, rounded up to the cent.`);
+    }
+    showRenewals(result);
   }
 
-  function showRenewals() {
-    renewalResult.textContent = "";
+  function showRenewals(time?: ReturnType<typeof reviewTime>) {
+    if (job.value !== "renewal") return;
     if (!contribution.validity.valid) {
       renewalResult.textContent = "Use US$0 to US$100,000 with up to two decimal places.";
       return;
     }
     if (!contribution.value) return;
-    const count = renewalsToBreakEven(contribution.valueAsNumber);
+    const count = renewalsToBreakEven(contribution.valueAsNumber, time);
+    if (count === 0) {
+      renewalResult.textContent = "You wouldn’t need any extra renewals at that time saving.";
+      return;
+    }
     if (count === null) {
-      renewalResult.textContent = "At zero contribution, extra renewals alone cannot cover the monthly fee.";
+      renewalResult.textContent = "At zero contribution, extra renewals cannot close the gap.";
       return;
     }
     const volume = count === 1 ? "one extra renewal" : count.toLocaleString("en-US") + " extra renewals";
-    renewalResult.textContent = `You’d need ${volume} each month to cover US$${monthlyPrice} from renewals alone. Count only payments you would otherwise have missed. Exclude scheduled renewals and plan changes.`;
+    const basis = time?.savedMinutes ? "after accounting for the change in your workload" : "from renewals alone";
+    renewalResult.textContent = `${showingExample ? "Sample · " : ""}You’d need ${volume} each month to cover US$${monthlyPrice} ${basis}.`;
   }
 
   function showTask() {
@@ -164,8 +197,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     alternative.textContent = job.value === "other"
       ? "What needed your attention instead?"
       : "What’s working well for you?";
-    contribution.value = weeks.value = choice.value = "";
-    showRenewals();
+    remaining.value = contribution.value = weeks.value = choice.value = "";
     research.querySelector("details")!.open = false;
     showDraft();
     if (!item) return;
@@ -176,15 +208,11 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     renewalCheck.hidden = job.value !== "renewal";
   }
 
-  contribution.addEventListener("input", showRenewals);
+  for (const input of [minutes, hourly, remaining, contribution]) input.addEventListener("input", showValue);
   job.addEventListener("change", () => {
     showingExample = false;
     minutes.value = hourly.value = "";
     showTask();
-    showValue();
-  });
-  for (const input of [minutes, hourly]) input.addEventListener("input", () => {
-    showingExample = false;
     showValue();
   });
   for (const select of [role, weeks, choice]) select.addEventListener("change", showDraft);
@@ -192,6 +220,8 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     showingExample = true;
     minutes.value = "120";
     hourly.value = "40";
+    remaining.value = "60";
+    contribution.value = job.value === "renewal" ? "20" : "";
     showValue();
   });
   document.querySelector("#clear")!.addEventListener("click", () => {
@@ -232,7 +262,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   .threshold:empty, [hidden] { display: none; }
   .threshold { border-left: 4px solid var(--lime-dark); padding-left: 1rem; font-weight: bold; }
   summary { cursor: pointer; font-weight: 800; padding: .8rem 0; }
-  .response, #renewal-check { max-width: 39rem; }
+  .response, #renewal-check, #follow-up { max-width: 39rem; }
   pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--paper-strong); border: 1px solid var(--line); }
   @media(max-width: 760px) { .work { grid-template-columns: 1fr; } .finding { margin-right: .5rem; } }
   @media(max-width: 470px) { .pair { grid-template-columns: 1fr; gap: 0; } }
