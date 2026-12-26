@@ -520,6 +520,7 @@ test("retry verifies a pending PayPal capture and delivers it even without a web
   const pending = await mismatch.json();
   assert.equal(pending.downloadUrl, undefined);
   assert.equal(pending.filename, undefined);
+  assert.equal(pending.sha256, undefined);
   assert.equal(env.ORDERS.orders[0].status, "PENDING");
 
   client.state.remoteCaptureId = "CAPTURE123456";
@@ -575,7 +576,9 @@ test("completed capture grants an expiring link to the manifest package only", a
   assert.equal(unrelatedCheckout.status, 404);
   const receipt = await retry("capture-idempotency-key-1234");
   assert.equal(receipt.status, 200);
-  assert.equal((await receipt.json()).filename, product.package.filename);
+  const retried = await receipt.json();
+  assert.equal(retried.filename, product.package.filename);
+  assert.equal(retried.sha256, product.package.sha256);
   assert.equal(client.state.captureCalls, 1);
   const download = await worker.fetch(new Request(downloadUrl), env);
   assert.equal(download.status, 200);
@@ -614,6 +617,7 @@ test("a release update preserves existing checkout, download and purchase recove
   assert.equal(capture.status, 200);
   const captured = await capture.json();
   assert.equal(captured.filename, product.package.filename);
+  assert.equal(captured.sha256, product.package.sha256);
   const download = await worker.fetch(new Request(captured.downloadUrl), env);
   assert.equal(download.status, 200);
   assert.equal(download.headers.get("X-Package-SHA256"), product.package.sha256);
@@ -627,6 +631,7 @@ test("a release update preserves existing checkout, download and purchase recove
   assert.equal(recovery.status, 200);
   const receipt = await recovery.json();
   assert.equal(receipt.filename, product.package.filename);
+  assert.equal(receipt.sha256, product.package.sha256);
   const recovered = await worker.fetch(new Request(receipt.downloadUrl), env);
   assert.equal(recovered.status, 200);
   assert.equal(await recovered.text(), "package");
@@ -965,7 +970,10 @@ test("every catalogue product supports isolated payment, exact delivery and reco
       method: "POST", headers: { "Idempotency-Key": "capture-catalogue-order-1234" },
     }), env);
     assert.equal(capture.status, 200, release.id);
-    const download = await worker.fetch(new Request((await capture.json()).downloadUrl), env);
+    const purchase = await capture.json();
+    assert.equal(purchase.filename, release.package.filename);
+    assert.equal(purchase.sha256, release.package.sha256);
+    const download = await worker.fetch(new Request(purchase.downloadUrl), env);
     assert.equal(download.status, 200);
     assert.equal(download.headers.get("Content-Disposition"), `attachment; filename="${release.package.filename}"`);
     assert.equal(download.headers.get("X-Package-SHA256"), release.package.sha256);
@@ -975,7 +983,10 @@ test("every catalogue product supports isolated payment, exact delivery and reco
       body: JSON.stringify({ orderId: "ORDER123456789", email: "buyer@example.com" }),
     }), env);
     assert.equal(recovery.status, 200, release.id);
-    const recovered = await worker.fetch(new Request((await recovery.json()).downloadUrl), env);
+    const receipt = await recovery.json();
+    assert.equal(receipt.filename, purchase.filename);
+    assert.equal(receipt.sha256, purchase.sha256);
+    const recovered = await worker.fetch(new Request(receipt.downloadUrl), env);
     assert.equal(recovered.headers.get("X-Package-SHA256"), release.package.sha256);
     assert.deepEqual(Buffer.from(await recovered.arrayBuffer()), packageBytes.get(release.id));
     assert.equal(client.state.captureCalls, 1);

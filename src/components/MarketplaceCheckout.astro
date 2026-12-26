@@ -1,4 +1,5 @@
 ---
+import MarketplacePackage from "./MarketplacePackage.astro";
 import type { MarketplaceProduct } from "../data/marketplace";
 import { marketplace } from "../data/marketplace";
 import { contributionLabel, contributionMessage, formatUsd, maximumContribution } from "../lib/marketplace.mjs";
@@ -126,11 +127,12 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
     <h2 id="checkout-receipt-title" data-checkout-receipt-title tabindex="-1">Your {product.name} purchase</h2>
     <p data-checkout-receipt-status role="status">Checking your PayPal payment…</p>
     <div class="checkout-delivery" data-checkout-delivery hidden>
-      <p><strong data-package-filename></strong> Use the installation guide inside your ZIP.</p>
-      <div class="checkout-result-actions">
-        <a class="button button-small" data-checkout-download>Download verified package</a>
-        <a href="#installation-title" data-installation-for={product.package.filename} hidden>Installation steps</a>
-      </div>
+      <MarketplacePackage>
+        <div class="checkout-result-actions">
+          <a class="button button-small" data-checkout-download>Download verified package</a>
+          <a href="#installation-title" data-installation-for={product.package.filename} hidden>Installation steps</a>
+        </div>
+      </MarketplacePackage>
     </div>
     <div class="checkout-receipt-tools">
       <div class="checkout-result-actions" data-checkout-order-tools hidden>

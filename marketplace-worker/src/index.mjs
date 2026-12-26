@@ -128,7 +128,11 @@ const downloadDetails = async (order, product, env, now) => {
     productVersion: order.product_version,
     exp: now() + downloadLifetimeMs,
   }, env.DOWNLOAD_SIGNING_SECRET);
-  return { downloadUrl: `${env.API_ORIGIN}/v1/download/${token}`, filename: product.package.filename };
+  return {
+    downloadUrl: `${env.API_ORIGIN}/v1/download/${token}`,
+    filename: product.package.filename,
+    sha256: product.package.sha256,
+  };
 };
 
 const orderCapture = (response) => response.purchase_units?.[0]?.payments?.captures?.[0];

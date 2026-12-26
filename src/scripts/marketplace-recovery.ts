@@ -1,6 +1,7 @@
+import { showPurchasedPackage } from "./marketplace-package";
 import { orderIdPattern, recoveryOrderStorageKey } from "./purchase-recovery-handoff";
 
-type RecoveryResponse = { downloadUrl?: string; filename?: string; error?: string };
+type RecoveryResponse = { downloadUrl?: string; filename?: string; sha256?: string; error?: string };
 
 const form = document.querySelector<HTMLFormElement>("[data-purchase-recovery]");
 const statusMessage = form?.querySelector<HTMLElement>("[data-recovery-status]");
@@ -53,8 +54,7 @@ form?.addEventListener("submit", async (event) => {
     }
 
     if (result && download) {
-      const filename = result.querySelector<HTMLElement>("[data-package-filename]");
-      if (filename) filename.textContent = body.filename ?? "";
+      showPurchasedPackage(result, body);
       download.href = body.downloadUrl;
       result.hidden = false;
     }
