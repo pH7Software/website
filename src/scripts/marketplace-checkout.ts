@@ -41,6 +41,7 @@ const amountLabel = panel?.querySelector<HTMLElement>("[data-checkout-amount-lab
 const amountNote = panel?.querySelector<HTMLElement>("[data-checkout-amount-note]");
 const checkoutPaused = panel?.querySelector<HTMLElement>("[data-checkout-paused]");
 const checkoutAvailability = panel?.querySelector<HTMLElement>("[data-checkout-availability]");
+const refreshAvailability = panel?.querySelector<HTMLButtonElement>("[data-checkout-refresh]");
 const submit = form?.querySelector<HTMLButtonElement>("[data-checkout-submit]");
 const apiOrigin = panel?.dataset.apiOrigin;
 const checkoutEligible = panel?.dataset.marketplaceCheckout === "eligible";
@@ -53,6 +54,7 @@ const checkoutKeyPattern = /^[a-f0-9-]{36}$/u;
 const isPayPalReturn = new URLSearchParams(window.location.search).get("checkout") === "return";
 let environment: MarketplaceApiConfig["environment"] | undefined;
 let checkoutReady = false;
+let checkingAvailability = false;
 let preparingCheckout = false;
 let returnedCheckout: PendingCheckout | null = null;
 let returnedStorageKey = checkoutStorageKey;
@@ -236,6 +238,34 @@ const handlePayPalReturn = async () => {
 
 retry?.addEventListener("click", checkReturnedPayment);
 
+async function checkAvailability() {
+  if (!apiOrigin || !checkoutEligible || isPayPalReturn || checkoutReady || checkingAvailability) return;
+  checkingAvailability = true;
+  refreshAvailability?.setAttribute("aria-disabled", "true");
+  if (checkoutAvailability) checkoutAvailability.textContent = "Checking PayPal availability…";
+  try {
+    const config: MarketplaceApiConfig = await requestJson(`${apiOrigin}/v1/config`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+    const ready = isMarketplaceCheckoutReady(config, sandboxAllowed);
+    if (ready) environment = config.environment;
+    setCheckoutReady(ready);
+  } catch {
+    setCheckoutReady(false);
+    if (checkoutAvailability) checkoutAvailability.textContent = "Couldn’t reach PayPal checkout. Check your connection and try again.";
+  } finally {
+    checkingAvailability = false;
+    refreshAvailability?.removeAttribute("aria-disabled");
+    if (refreshAvailability) {
+      if (checkoutReady && document.activeElement === refreshAvailability) {
+        (submit?.disabled ? customAmount : submit)?.focus();
+      }
+      refreshAvailability.hidden = checkoutReady;
+    }
+  }
+}
+
 if (isPayPalReturn) {
   if (offer) offer.hidden = true;
   if (result) result.hidden = false;
@@ -254,14 +284,10 @@ if (isPayPalReturn) {
     } catch {
       showStatus("Checkout could not be restored in this browser. Use purchase recovery for a completed payment.");
     }
-    const config: MarketplaceApiConfig = await requestJson(`${apiOrigin}/v1/config`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
-    });
-    const ready = isMarketplaceCheckoutReady(config, sandboxAllowed);
-    if (ready) environment = config.environment;
-    setCheckoutReady(ready);
-  })().catch(() => setCheckoutReady(false));
+    await checkAvailability();
+  })();
+  refreshAvailability?.addEventListener("click", checkAvailability);
+  window.addEventListener("online", checkAvailability);
 }
 
 form?.addEventListener("change", updateAmount);

@@ -101,6 +101,9 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
           <strong data-checkout-availability>{checkoutEligible ? "Checking PayPal availability…" : "Checkout is currently paused."}</strong>
           <span>No payment can start yet. Try the amounts above to preview the exact total.</span>
         </div>
+        {checkoutEligible && (
+          <button class="button button-small" type="button" data-checkout-refresh hidden>Check PayPal again</button>
+        )}
         <ol class="release-steps">
           <li><span>1</span><strong>Choose</strong><small>Preview a contribution</small></li>
           <li><span>2</span><strong>Review</strong><small>See the exact total</small></li>
@@ -261,6 +264,7 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
     background: var(--yellow);
   }
   .checkout-paused > div { display: grid; gap: 0.2rem; }
+  .checkout-paused > button { justify-self: start; }
   .checkout-paused > a { width: fit-content; font-weight: 800; }
   .release-steps {
     display: grid;

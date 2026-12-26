@@ -11,7 +11,8 @@ const product = {
 const page = `<div class="checkout-panel" data-marketplace-checkout="eligible" data-sandbox-allowed="false"
   data-product-id="events" data-product-version="1.0.0" data-minimum="9" data-suggested="29" data-api-origin="${api}">
   <form class="contribution-form"><input name="contribution" value="9"><input name="contribution" value="29" checked>
-  <button type="submit" data-checkout-submit hidden disabled>PayPal</button></form></div>`;
+  <button type="submit" data-checkout-submit hidden disabled>PayPal</button></form>
+  <button type="button" data-checkout-refresh hidden>Check again</button></div>`;
 const config = { enabled: true, environment: "production", clientId: "public-demo-identifier" };
 const recovery = `<form data-purchase-recovery data-api-origin="${api}"><input name="orderId"><input name="email"><button type="submit">Recover</button><a data-recovery-download></a></form>`;
 
@@ -46,6 +47,7 @@ test("a 200 page must still offer the exact reviewed release and amounts", () =>
     const changed = page.replace(new RegExp(`data-${field}="[^"]+"`), `data-${field}="${value}"`);
     assert.throws(() => checkModulePage(product, changed), new RegExp("data-" + field));
   }
+  assert.throws(() => checkModulePage(product, page.replace("data-checkout-refresh", "hidden")), /retry button/);
   assert.throws(() => checkModulePage(product, page.replace("checked", "")), /preselected/);
   assert.throws(() => checkModulePage(product, page.replace('value="9"', 'value="19"')), /USD 9 option/);
   for (const html of [

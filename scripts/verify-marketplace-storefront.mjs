@@ -13,15 +13,17 @@ export function checkModulePage(product, html, sandboxAllowed = false) {
   const panels = html.match(/<div\b[^>]*\bdata-marketplace-checkout="[^"]*"[^>]*>/g) ?? [];
   const forms = html.match(/<form\b[^>]*class="contribution-form"[^>]*>[\s\S]*?<\/form>/g) ?? [];
   const submit = html.match(/<button\b[^>]*\sdata-checkout-submit(?:\s|>)/g) ?? [];
+  const refresh = html.match(/<button\b[^>]*type="button"[^>]*data-checkout-refresh\b[^>]*hidden/g) ?? [];
   const eligible = product.verification.status === "verified" && product.purchasable;
   if (!eligible) {
-    if (panels.length || forms.length || submit.length) throw new Error("Checkout present for a preview or paused module.");
+    if (panels.length || forms.length || submit.length || refresh.length) throw new Error("Checkout present for a preview or paused module.");
     return;
   }
 
   if (panels.length !== 1 || forms.length !== 1 || submit.length !== 1 || !forms[0].includes(submit[0])) {
     throw new Error("Expected one checkout panel with a contribution form and PayPal submit button.");
   }
+  if (refresh.length !== 1) throw new Error("Expected the retry button for a temporary checkout outage.");
   const expected = {
     "marketplace-checkout": "eligible",
     "product-id": product.id,
