@@ -4,8 +4,11 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { productManifests } from "../marketplace/catalog/index.mjs";
 import { buildMapAreas } from "../src/data/build-map.ts";
+import marketplace from "../marketplace/config.json" with { type: "json" };
+import { checkModulePage } from "./verify-marketplace-storefront.mjs";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
+const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.environment === "sandbox";
 const productionOrigin = "https://ph7builder.com";
 const failures = new Set();
 const correctLicence = "https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/20.x/LICENSE.md";
@@ -272,8 +275,10 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
     if (await exists(productPage)) {
       const html = await readFile(productPage, "utf8");
       const eligible = product.verification.status === "verified" && product.purchasable;
-      if (html.includes('data-marketplace-checkout="eligible"') !== eligible) {
-        failures.add(`Marketplace product page checkout does not match release state: ${product.id}`);
+      try {
+        checkModulePage(product, html, sandboxAllowed);
+      } catch (error) {
+        failures.add(`${route} ${error.message}`);
       }
       const previewAttribute = product.id === "community-events-mini" ? "data-event-preview"
         : product.id === "community-polls" ? "data-poll-preview"
@@ -284,6 +289,8 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
       if (!html.includes(`${product.installation.target}config/config.ini`) || !html.includes('id="installation-title"')) {
         failures.add(`Marketplace installation guide is missing the expected module folder: ${product.id}`);
       }
+    } else {
+      failures.add(`Missing Marketplace module page: ${route}`);
     }
   }
 }

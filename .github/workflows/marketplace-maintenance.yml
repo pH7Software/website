@@ -14,23 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Check live marketplace and purchase recovery pages
-        run: |
-          curl --fail --silent --show-error --max-time 15 --retry 2 \
-            --output /dev/null https://ph7builder.com/marketplace/
-          curl --fail --silent --show-error --max-time 15 --retry 2 \
-            --output /dev/null https://ph7builder.com/marketplace/recover/
-
-      - name: Check public production PayPal availability
-        run: |
-          config="$(curl --fail --silent --show-error --max-time 15 --retry 2 \
-            --header 'Origin: https://ph7builder.com' \
-            https://marketplace-api.ph7builder.com/v1/config)"
-          if ! jq -e '.enabled == true and .environment == "production" and
-            (.clientId | type == "string" and length > 0)' <<< "$config" >/dev/null; then
-            echo '::error::The marketplace is not reporting an enabled production PayPal checkout.'
-            exit 1
-          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Check each live checkout page, production PayPal configuration and recovery form
+        run: node scripts/verify-marketplace-storefront.mjs
 
   release-sync:
     runs-on: ubuntu-latest

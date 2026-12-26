@@ -158,12 +158,16 @@ and delivery independently for each request.
 
 ## Maintenance
 
-The daily storefront job checks the public catalogue and recovery page and
-expects the Worker to report enabled production checkout. It makes read-only
-requests. A passing run confirms storefront availability. A separate daily release-sync
-job compares every verified product version, checksum, purchase status and
-minimum price with the deployed Worker, including packages published before
-automated releases. Until the
+The hourly storefront check runs `node scripts/verify-marketplace-storefront.mjs`.
+It reads the public catalogue, each listed module page, purchase recovery form
+and production PayPal configuration. An error names the module path and the
+missing or outdated checkout details. Check the deployed Pages build against
+the reviewed manifest first. Preview and paused modules must keep checkout closed.
+The check uses public GET requests only. It cannot confirm payment or delivery.
+
+The hourly release-sync job compares the deployed Worker with the reviewed
+version, checksum, purchase status and minimum price of every verified module.
+This includes packages published before automated releases. Until the
 production release environment is configured, unavailable release status or
 drift generates a workflow warning. Once automatic releases are enabled it
 fails the maintenance run. A production deployment must always pass the exact
