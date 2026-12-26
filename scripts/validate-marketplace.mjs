@@ -82,4 +82,7 @@ const counts = validated.reduce((result, product) => {
   result[product.verification.status] = (result[product.verification.status] ?? 0) + 1;
   return result;
 }, {});
-console.log(`Marketplace verified (${validated.length} manifests: ${Object.entries(counts).map(([status, count]) => `${count} ${status}`).join(", ")}; checkout ${config.checkout.enabled ? "enabled" : "disabled"}).`);
+const countsByStatus = Object.entries(counts).map(([status, count]) => `${count} ${status}`).join(", ");
+const sandboxEnabled = config.checkout.enabled && config.checkout.environment === "sandbox";
+console.log(`Marketplace verified (${validated.length} manifests: ${countsByStatus}).`);
+console.log(`Sandbox opt-in: ${sandboxEnabled ? "on" : "off"}. The Worker controls production checkout.`);
