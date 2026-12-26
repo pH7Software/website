@@ -58,18 +58,26 @@ export function reviewTime(minutes: number, hourlyValue: number, remaining?: num
 }
 
 // Keep the gap in sixtieths of a cent so rounding time to cents cannot erase a shortfall.
-export function renewalsToBreakEven(contribution: number, time?: ReturnType<typeof reviewTime>) {
+export function reviewRenewals(contribution: number, time?: ReturnType<typeof reviewTime>, eligible?: number) {
   const cents = Math.round(contribution * 100);
   if (!Number.isFinite(contribution) || contribution < 0 || contribution > 100000
     || cents / 100 !== contribution) {
     throw new RangeError("Use a non-negative contribution in whole cents");
   }
+  if (eligible !== undefined && (!Number.isSafeInteger(eligible) || eligible < 0)) {
+    throw new RangeError("Use a whole number of eligible renewals");
+  }
   const gap = time?.gapCentMinutes ?? monthlyPrice * 6000;
-  if (gap === 0) return 0;
-  return cents > 0 ? Math.ceil(gap / (60 * cents)) : null;
+  const needed = gap === 0 ? 0 : cents > 0 ? Math.ceil(gap / (60 * cents)) : null;
+  // Subtract only when the entire pool falls short, keeping the product within the original gap.
+  const shortfall = eligible !== undefined && (needed === null || eligible < needed)
+    ? Math.ceil((gap - eligible * cents * 60) / 60)
+    : 0;
+  return { needed, shortfall };
 }
 
 export const decisions = {
+  budget: "I would budget this amount each month if the trial delivers the result below.",
   discuss: "I would consider paying this price and would like to discuss a trial.",
   once: "I would prefer a one-time purchase.",
   free: "I would keep doing this myself.",
@@ -104,7 +112,7 @@ export function interviewDraft(role: keyof typeof roles, workflow: Priority,
     ].join("\n");
   }
   if (!weeks || !decision) throw new Error("Choose a frequency and a price response.");
-  return [
+  const lines = [
     "pH7Builder operator review",
     roles[role],
     "Priority: " + workflows[workflow].name,
@@ -112,6 +120,11 @@ export function interviewDraft(role: keyof typeof roles, workflow: Priority,
     "At US$" + monthlyPrice + " per month for one production site: " + decisions[decision],
     "",
     "What happened last time and how did I handle it? ",
-    decision === "discuss" ? "What result would justify paying each month? " : "What led me to that choice? ",
-  ].join("\n");
+  ];
+  if (decision === "budget") {
+    lines.push("What would I need to measure before paying? ", "When would I review the result? ");
+  } else {
+    lines.push(decision === "discuss" ? "What result would justify paying each month? " : "What led me to that choice? ");
+  }
+  return lines.join("\n");
 }

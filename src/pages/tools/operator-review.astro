@@ -63,7 +63,10 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
           <label for="contribution">How much do you keep per renewal? (US$)
             <input id="contribution" type="number" min="0" max="100000" step="0.01" placeholder="e.g. 20" aria-describedby="renewal-hint" />
           </label>
-          <p id="renewal-hint">Optional. Subtract fees and the extra cost of serving that member. Count only renewals you’d otherwise miss. Exclude scheduled payments, plan changes and your time.</p>
+          <p id="renewal-hint">Subtract fees and the extra cost of serving a member. Account for your time separately.</p>
+          <label for="eligible">Missed renewals you could follow up on last month</label>
+          <input id="eligible" type="number" min="0" step="1" aria-describedby="eligible-hint" />
+          <p id="eligible-hint">Count each opportunity once. Exclude cancellations, automatic payments and members who already renewed. Leave blank if unsure.</p>
           <p id="renewal-result" class="threshold" role="status"></p>
         </div>
       </div>
@@ -83,7 +86,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
               </select>
             </label>
           ))}
-          <p>Review the draft below. It omits your numbers. Leave out member details and payment references. Your email address is shared only if you send the message.</p>
+          <p>Check the draft, then add your experience in your email app. The draft leaves out your figures. Please omit member details and payment references.</p>
           <pre id="draft" hidden></pre>
           <a class="button button-small" id="email" data-recipient={site.contactEmail} hidden>Open email draft</a>
           <small>Alternatively, email your answers to {site.contactEmail}. A reply starts a conversation without committing you to a purchase.</small>
@@ -93,7 +96,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   </div>
 </BaseLayout>
 <script>
-  import { decisions, frequency, interviewDraft, monthlyPrice, renewalsToBreakEven, reviewTime, roles, workflows, type Priority } from "../../lib/operator-review";
+  import { decisions, frequency, interviewDraft, monthlyPrice, reviewRenewals, reviewTime, roles, workflows, type Priority } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
   const minutes = document.querySelector<HTMLInputElement>("#minutes")!;
   const hourly = document.querySelector<HTMLInputElement>("#hourly")!;
@@ -108,6 +111,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   const threshold = document.querySelector<HTMLElement>("#threshold")!;
   const renewalCheck = document.querySelector<HTMLElement>("#renewal-check")!;
   const contribution = document.querySelector<HTMLInputElement>("#contribution")!;
+  const eligible = document.querySelector<HTMLInputElement>("#eligible")!;
   const renewalResult = document.querySelector<HTMLElement>("#renewal-result")!;
   let showingExample = false;
   const currency = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
@@ -171,19 +175,34 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
       renewalResult.textContent = "Use US$0 to US$100,000 with up to two decimal places.";
       return;
     }
-    if (!contribution.value) return;
-    const count = renewalsToBreakEven(contribution.valueAsNumber, time);
-    if (count === 0) {
-      renewalResult.textContent = "You wouldn’t need any extra renewals at that time saving.";
+    if (!contribution.value) {
+      if (eligible.value) renewalResult.textContent = "Enter the amount you keep per renewal to check the fee.";
       return;
     }
-    if (count === null) {
-      renewalResult.textContent = "At zero contribution, extra renewals cannot close the gap.";
+    const pool = eligible.value === "" ? undefined : eligible.valueAsNumber;
+    if (!eligible.validity.valid || (pool !== undefined && !Number.isSafeInteger(pool))) {
+      renewalResult.textContent = "Enter a whole number of renewals, starting at zero.";
       return;
     }
-    const volume = count === 1 ? "one extra renewal" : count.toLocaleString("en-US") + " extra renewals";
-    const basis = time?.savedMinutes ? "after accounting for the change in your workload" : "from renewals alone";
-    renewalResult.textContent = `${showingExample ? "Sample · " : ""}You’d need ${volume} each month to cover US$${monthlyPrice} ${basis}.`;
+    const { needed, shortfall } = reviewRenewals(contribution.valueAsNumber, time, pool);
+    const sample = showingExample ? "Sample · " : "";
+    if (needed === 0) {
+      renewalResult.textContent = sample + "Your estimated time saving covers the fee on its own.";
+    } else if (needed === null) {
+      renewalResult.textContent = sample + "At zero contribution, extra renewals cannot close the gap.";
+    } else if (shortfall > 0) {
+      const limit = pool === 0 ? "No missed renewals to recover." : "Even recovering all of them would fall short.";
+      renewalResult.textContent = sample + limit + " You’d still need " + currency.format(shortfall / 100)
+        + " in other benefits that month. Use the free check if renewals are your only reason to pay.";
+    } else {
+      const target = needed.toLocaleString("en-US");
+      const basis = time?.savedMinutes ? "after accounting for your workload" : "from renewals alone";
+      const volume = pool === undefined
+        ? target + (needed === 1 ? " extra renewal" : " extra renewals")
+        : target + " of " + pool.toLocaleString("en-US");
+      renewalResult.textContent = sample + `To cover US$${monthlyPrice} ${basis}, you’d need to recover ${volume}.`
+        + (pool === needed ? " That requires every eligible member to renew." : " Only count renewals you’d otherwise lose.");
+    }
   }
 
   function showTask() {
@@ -197,7 +216,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     alternative.textContent = job.value === "other"
       ? "What needed your attention instead?"
       : "What’s working well for you?";
-    remaining.value = contribution.value = weeks.value = choice.value = "";
+    remaining.value = contribution.value = eligible.value = weeks.value = choice.value = "";
     research.querySelector("details")!.open = false;
     showDraft();
     if (!item) return;
@@ -208,7 +227,9 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     renewalCheck.hidden = job.value !== "renewal";
   }
 
-  for (const input of [minutes, hourly, remaining, contribution]) input.addEventListener("input", showValue);
+  for (const input of [minutes, hourly, remaining, contribution, eligible]) {
+    input.addEventListener("input", showValue);
+  }
   job.addEventListener("change", () => {
     showingExample = false;
     minutes.value = hourly.value = "";
@@ -222,6 +243,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     hourly.value = "40";
     remaining.value = "60";
     contribution.value = job.value === "renewal" ? "20" : "";
+    eligible.value = job.value === "renewal" ? "4" : "";
     showValue();
   });
   document.querySelector("#clear")!.addEventListener("click", () => {

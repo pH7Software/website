@@ -7,7 +7,7 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { reviewTime, renewalsToBreakEven, interviewDraft, workflows, decisions, frequency, roles } =
+const { reviewTime, reviewRenewals, interviewDraft, workflows, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("the check distinguishes time cost from a possible saving", () => {
@@ -35,33 +35,48 @@ test("review effort reduces the value of the proposal and can increase the work"
   const sample = reviewTime(120, 40, 60);
   assert.equal(sample.savedMinutes, 60);
   assert.equal(sample.canCover, false);
-  assert.equal(renewalsToBreakEven(20, sample), 1);
-  assert.equal(renewalsToBreakEven(20, reviewTime(120, 40)), 3);
-  assert.equal(renewalsToBreakEven(20, reviewTime(120, 40, 120)), 3);
-  assert.equal(renewalsToBreakEven(20, reviewTime(120, 40, 180)), 5);
-  assert.equal(renewalsToBreakEven(0, reviewTime(120, 40, 60)), null);
-  assert.equal(renewalsToBreakEven(0, reviewTime(120, 40, 31)), 0);
-  assert.equal(renewalsToBreakEven(20, reviewTime(120, 0, 0)), 3);
+  assert.equal(reviewRenewals(20, sample).needed, 1);
+  assert.equal(reviewRenewals(20, reviewTime(120, 40)).needed, 3);
+  assert.equal(reviewRenewals(20, reviewTime(120, 40, 120)).needed, 3);
+  assert.equal(reviewRenewals(20, reviewTime(120, 40, 180)).needed, 5);
+  assert.equal(reviewRenewals(0, reviewTime(120, 40, 60)).needed, null);
+  assert.equal(reviewRenewals(0, reviewTime(120, 40, 31)).needed, 0);
+  assert.equal(reviewRenewals(20, reviewTime(120, 0, 0)).needed, 3);
 });
 
 test("a fraction of a cent short still needs one real renewal", () => {
   const close = reviewTime(59, 61.03, 1);
   assert.equal(close.canCover, false);
-  assert.equal(renewalsToBreakEven(0.01, close), 1);
-  assert.equal(renewalsToBreakEven(0.01, reviewTime(59, 61.04, 1)), 0);
-  assert.equal(renewalsToBreakEven(20, reviewTime(60, 59, 0)), 0);
+  assert.equal(reviewRenewals(0.01, close).needed, 1);
+  assert.equal(reviewRenewals(0.01, reviewTime(59, 61.04, 1)).needed, 0);
+  assert.equal(reviewRenewals(20, reviewTime(60, 59, 0)).needed, 0);
 });
 
 test("only whole additional renewals can cover the fee", () => {
-  assert.equal(renewalsToBreakEven(20), 3);
-  assert.equal(renewalsToBreakEven(29.49), 3);
-  assert.equal(renewalsToBreakEven(29.50), 2);
-  assert.equal(renewalsToBreakEven(59), 1);
-  assert.equal(renewalsToBreakEven(100000), 1);
-  assert.equal(renewalsToBreakEven(0.01), 5900);
-  assert.equal(renewalsToBreakEven(0), null);
+  assert.equal(reviewRenewals(20).needed, 3);
+  assert.equal(reviewRenewals(29.49).needed, 3);
+  assert.equal(reviewRenewals(29.50).needed, 2);
+  assert.equal(reviewRenewals(59).needed, 1);
+  assert.equal(reviewRenewals(100000).needed, 1);
+  assert.equal(reviewRenewals(0.01).needed, 5900);
+  assert.equal(reviewRenewals(0).needed, null);
   for (const value of [-1, NaN, Infinity, 100001, 1.001]) {
-    assert.throws(() => renewalsToBreakEven(value), RangeError);
+    assert.throws(() => reviewRenewals(value), RangeError);
+  }
+});
+
+test("the available renewals bound what the operator could cover", () => {
+  assert.deepEqual(reviewRenewals(20), {needed: 3, shortfall: 0});
+  assert.deepEqual(reviewRenewals(20, undefined, 0), {needed: 3, shortfall: 5900});
+  assert.deepEqual(reviewRenewals(20, undefined, 2), {needed: 3, shortfall: 1900});
+  assert.deepEqual(reviewRenewals(29.50, undefined, 2), {needed: 2, shortfall: 0});
+  assert.deepEqual(reviewRenewals(20, reviewTime(120, 40, 180), 4), {needed: 5, shortfall: 1900});
+  assert.deepEqual(reviewRenewals(20, reviewTime(120, 40, 60), 0), {needed: 1, shortfall: 1900});
+  assert.deepEqual(reviewRenewals(20, reviewTime(120, 40, 60), 1), {needed: 1, shortfall: 0});
+  assert.deepEqual(reviewRenewals(0, reviewTime(120, 40, 31), 0), {needed: 0, shortfall: 0});
+  assert.deepEqual(reviewRenewals(0.01, reviewTime(59, 61.03, 1), 0), {needed: 1, shortfall: 1});
+  for (const value of [-1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => reviewRenewals(20, undefined, value), RangeError);
   }
 });
 
@@ -78,6 +93,16 @@ test("operator choices stay distinct and the draft excludes cost inputs", () => 
       assert.deepEqual(draft.match(/\$[0-9.]+/g), ["$59"]);
       assert.doesNotMatch(draft, /minutes|hourly|@/i);
     }
+  }
+});
+
+test("a conditional monthly budget asks for a measurable result and review date", () => {
+  const draft = interviewDraft("owner", "renewal", "weekly", "budget");
+  assert.match(draft, /US\$59.*would budget.*if the trial/);
+  assert.match(draft, /measure before paying/);
+  assert.match(draft, /When would I review/);
+  for (const answer of Object.keys(decisions).filter(key => key !== "budget")) {
+    assert.doesNotMatch(interviewDraft("owner", "renewal", "weekly", answer), /would budget|When would I review/);
   }
 });
 
