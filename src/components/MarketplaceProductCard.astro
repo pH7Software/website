@@ -28,7 +28,12 @@ const titleId = `module-${product.id}`;
   <div class="marketplace-card-footer">
     <div class="card-price">
       {canPurchase ? (
-        <><strong>{formatUsd(product.pricing.minimum)}</strong><span> USD minimum</span></>
+        <>
+          <span><strong>{formatUsd(product.pricing.minimum)}</strong> USD minimum</span>
+          {product.pricing.suggested > product.pricing.minimum && (
+            <span>{formatUsd(product.pricing.suggested)} suggested</span>
+          )}
+        </>
       ) : (
         <strong>{availability.label}</strong>
       )}
@@ -75,9 +80,9 @@ const titleId = `module-${product.id}`;
   .card-compatibility { margin: auto 0 1rem; color: var(--ink-soft); font-size: .8rem; line-height: 1.5; }
   .card-compatibility span { margin-inline: .15rem; }
   .marketplace-card-footer { border-top: 1px solid var(--line); padding-top: 1rem; }
-  .card-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem; }
-  .card-price strong { font-size: 1.35rem; line-height: 1.2; }
-  .card-price span { color: var(--ink-soft); font-size: .75rem; }
+  .card-price { display: grid; gap: .15rem; }
+  .card-price strong { color: var(--ink); font-size: 1.35rem; line-height: 1.2; }
+  .card-price span { color: var(--ink-soft); font-size: .82rem; line-height: 1.35; }
   .card-action { min-height: 2.75rem; border-width: 1px; box-shadow: none; border-radius: .55rem; white-space: nowrap; }
   .card-action:hover { box-shadow: 2px 2px 0 var(--ink); transform: none; }
   @media (max-width: 360px) { .card-action { width: 100%; } }
