@@ -43,6 +43,16 @@ export function reviewTime(minutes: number, hourlyValue: number) {
   return { value, requiredMinutes, canCover: requiredMinutes !== null && minutes >= requiredMinutes };
 }
 
+// Compare the full fee with additional renewals alone. Scheduled renewals are the baseline.
+export function renewalsToBreakEven(contribution: number) {
+  const cents = Math.round(contribution * 100);
+  if (!Number.isFinite(contribution) || contribution < 0 || contribution > 100000
+    || cents / 100 !== contribution) {
+    throw new RangeError("Use a non-negative contribution in whole cents");
+  }
+  return cents > 0 ? Math.ceil(monthlyPrice * 100 / cents) : null;
+}
+
 export const decisions = {
   discuss: "I would consider paying this price and would like to discuss a trial.",
   once: "I would prefer a one-time purchase.",

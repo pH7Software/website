@@ -7,7 +7,7 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { reviewTime, interviewDraft, workflows, decisions, frequency, roles } =
+const { reviewTime, renewalsToBreakEven, interviewDraft, workflows, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("the check distinguishes time cost from a possible saving", () => {
@@ -23,6 +23,19 @@ test("the check distinguishes time cost from a possible saving", () => {
 test("unusable inputs cannot create a financial result", () => {
   for (const values of [[NaN, 1], [-1, 5], [1, -2], [0.5, 2], [44641, 3], [10, Infinity], [1, 100001]]) {
     assert.throws(() => reviewTime(...values), RangeError);
+  }
+});
+
+test("only whole additional renewals can cover the fee", () => {
+  assert.equal(renewalsToBreakEven(20), 3);
+  assert.equal(renewalsToBreakEven(29.49), 3);
+  assert.equal(renewalsToBreakEven(29.50), 2);
+  assert.equal(renewalsToBreakEven(59), 1);
+  assert.equal(renewalsToBreakEven(100000), 1);
+  assert.equal(renewalsToBreakEven(0.01), 5900);
+  assert.equal(renewalsToBreakEven(0), null);
+  for (const value of [-1, NaN, Infinity, 100001, 1.001]) {
+    assert.throws(() => renewalsToBreakEven(value), RangeError);
   }
 });
 

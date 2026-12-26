@@ -49,6 +49,13 @@ import { decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/
       <p>I’m exploring <span id="proposal"></span>. You can keep using this check for free.</p>
       <p>My proposed price is <strong>US${monthlyPrice} a month for one production site</strong>. I’m considering a 14-day trial without a card, followed by an explicit choice to subscribe. You could cancel online and keep access through the paid period. This is a proposal. There’s nothing to buy here.</p>
       <p id="threshold" class="threshold" role="status"></p>
+      <div id="renewal-check" hidden>
+        <label for="contribution">How much do you keep per renewal? (US$)
+          <input id="contribution" type="number" min="0" max="100000" step="0.01" placeholder="e.g. 20" aria-describedby="renewal-hint" />
+        </label>
+        <p id="renewal-hint">Optional. Subtract fees and the extra cost of serving that member. Leave out the value of your time.</p>
+        <p id="renewal-result" class="threshold" role="status"></p>
+      </div>
       <details>
         <summary>Share your experience</summary>
         <div class="response">
@@ -74,7 +81,7 @@ import { decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/
   </div>
 </BaseLayout>
 <script>
-  import { decisions, frequency, interviewDraft, monthlyPrice, reviewTime, roles, workflows, type Workflow } from "../../lib/operator-review";
+  import { decisions, frequency, interviewDraft, monthlyPrice, renewalsToBreakEven, reviewTime, roles, workflows, type Workflow } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
   const minutes = document.querySelector<HTMLInputElement>("#minutes")!;
   const hourly = document.querySelector<HTMLInputElement>("#hourly")!;
@@ -85,6 +92,9 @@ import { decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/
   const email = document.querySelector<HTMLAnchorElement>("#email")!;
   const estimate = document.querySelector<HTMLElement>("#estimate")!;
   const threshold = document.querySelector<HTMLElement>("#threshold")!;
+  const renewalCheck = document.querySelector<HTMLElement>("#renewal-check")!;
+  const contribution = document.querySelector<HTMLInputElement>("#contribution")!;
+  const renewalResult = document.querySelector<HTMLElement>("#renewal-result")!;
   let showingExample = false;
   const currency = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
 
@@ -117,17 +127,37 @@ import { decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/
       : "Even saving all of this time would fall short of the price. Stick with the free check if time is your only cost.";
   }
 
+  function showRenewals() {
+    renewalResult.textContent = "";
+    if (!contribution.validity.valid) {
+      renewalResult.textContent = "Use US$0 to US$100,000 with up to two decimal places.";
+      return;
+    }
+    if (!contribution.value) return;
+    const count = renewalsToBreakEven(contribution.valueAsNumber);
+    if (count === null) {
+      renewalResult.textContent = "At zero contribution, extra renewals alone cannot cover the monthly fee.";
+      return;
+    }
+    const volume = count === 1 ? "one extra renewal" : count.toLocaleString("en-US") + " extra renewals";
+    renewalResult.textContent = `You’d need ${volume} each month to cover US$${monthlyPrice} from renewals alone. Count only payments you would otherwise have missed. Exclude scheduled renewals and plan changes.`;
+  }
+
   function showTask() {
     const item = workflows[job.value as Workflow];
     document.querySelector("#question")!.textContent = item.question;
     document.querySelector("#action")!.textContent = item.action;
     document.querySelector("#measure")!.textContent = item.measure;
     document.querySelector("#proposal")!.textContent = item.proposal;
+    renewalCheck.hidden = job.value !== "renewal";
+    contribution.value = "";
+    showRenewals();
     weeks.value = choice.value = "";
     document.querySelector("details")!.open = false;
     showDraft();
   }
 
+  contribution.addEventListener("input", showRenewals);
   job.addEventListener("change", () => {
     showingExample = false;
     minutes.value = hourly.value = "";
@@ -182,7 +212,7 @@ import { decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/
   .threshold:empty, [hidden] { display: none; }
   .threshold { border-left: 4px solid var(--lime-dark); padding-left: 1rem; font-weight: bold; }
   summary { cursor: pointer; font-weight: 800; padding: .8rem 0; }
-  .response { max-width: 39rem; }
+  .response, #renewal-check { max-width: 39rem; }
   pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--paper-strong); border: 1px solid var(--line); }
   @media(max-width: 760px) { .work { grid-template-columns: 1fr; } .finding { margin-right: .5rem; } }
   @media(max-width: 470px) { .pair { grid-template-columns: 1fr; gap: 0; } }
