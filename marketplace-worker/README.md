@@ -145,6 +145,17 @@ An older Worker cannot honour holds received before a capture was linked.
 
 ## GitHub Actions deployment
 
+Before uploading packages or deploying the Worker, the release workflow checks
+the `ORDERS` binding in the generated configuration. It runs a read-only query
+with `LIMIT 0` against that database. A missing table or column stops the release.
+The check also runs before opening a private Sandbox rehearsal. Closing one
+remains available if the check fails.
+
+The deployment token needs [D1 Read](https://developers.cloudflare.com/api/d1/methods/query/)
+on the matching account. On failure, check the target binding, read permission
+and both migrations. Retry the release once the check passes. The check cannot
+apply a migration or confirm that earlier payment notices were reconciled.
+
 `Deploy marketplace Worker` verifies source on relevant pushes. Deployments
 can be dispatched from `main` with an explicit target. The Pages workflow also
 invokes the production deployment automatically for approved module updates.

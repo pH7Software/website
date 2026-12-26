@@ -56,6 +56,7 @@ const requiredWorkerFiles = [
   "marketplace-worker/README.md",
   ".github/workflows/deploy-marketplace-worker.yml",
   "scripts/render-marketplace-worker-config.mjs",
+  "scripts/verify-marketplace-database.mjs",
 ];
 for (const relative of requiredWorkerFiles) {
   await readFile(path.join(root, relative), "utf8");
