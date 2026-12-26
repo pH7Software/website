@@ -1,0 +1,161 @@
+export const workflows = {
+  access: {
+    name: "Access after payment",
+    question: "Did a paying member have to ask for access?",
+    action: "Compare one settled payment with the plan and access dates on your site. Check for refunds and manual changes before adjusting access. A pending checkout alone tells you very little.",
+    measure: "Time the review and count confirmed access corrections separately from new sales.",
+    proposal: "a weekly list of new payment and access discrepancies, with resolved cases kept out of the next review",
+  },
+  signup: {
+    name: "New member activation",
+    question: "Did new members get stuck after signing up?",
+    action: "Try registration with a staging account on a phone. Check the confirmation email and the first profile step. Fix a broken step before sending more reminders.",
+    measure: "Check that both groups came from similar sources. A change in the rate alone can’t tell you what caused it.",
+    proposal: "a weekly comparison of signup groups that highlights where new members stop and tracks the next change you try",
+  },
+  renewal: {
+    name: "Membership renewals",
+    question: "Did you have to chase a renewal?",
+    action: "Check the plan expiry date against a verified renewal. Exclude cancellations and members who have already renewed before considering a reminder.",
+    measure: "Record confirmed renewals against memberships due in the same period. Separate scheduled renewals from payments you helped recover.",
+    proposal: "a weekly renewal review showing upcoming expiries, confirmed renewals and cases that still need a decision",
+  },
+  operations: {
+    name: "Site reliability",
+    question: "Did a scheduled task stop running?",
+    action: "Check when the task last finished successfully against its scheduled time. Review the job log for partial deliveries before rerunning it.",
+    measure: "Record missed runs, time to detection and minutes spent restoring the task.",
+    proposal: "a weekly operations report with missed jobs, repeat alerts grouped together and a record of fixes",
+  },
+} as const;
+
+export function compareActivation(previousSignups: number, previousDone: number, recentSignups: number, recentDone: number) {
+  const completionRate = (signups: number, completed: number) => {
+    if (!Number.isSafeInteger(signups) || !Number.isSafeInteger(completed)
+      || signups < 1 || completed < 0 || completed > signups) {
+      throw new RangeError("Use a non-empty group and count each member who finished at most once.");
+    }
+    return completed / signups * 100;
+  };
+  const previous = completionRate(previousSignups, previousDone);
+  const recent = completionRate(recentSignups, recentDone);
+  return { previous, recent, change: recent - previous, unfinished: recentSignups - recentDone };
+}
+
+export const alternatives = {
+  setup: "Installing or moving my site",
+  membership: "Access before payment",
+  brand: "Changing my site’s look",
+  other: "Another task",
+  none: "No recurring problem",
+} as const;
+
+export type Workflow = keyof typeof workflows;
+export type Priority = Workflow | keyof typeof alternatives;
+export const monthlyPrice = 59;
+
+function validMinutes(value: number) {
+  return Number.isInteger(value) && value >= 0 && value <= 44640;
+}
+
+export function reviewTime(minutes: number, hourlyValue: number, remaining?: number) {
+  const hourlyCents = Math.round(hourlyValue * 100);
+  if (!validMinutes(minutes) || (remaining !== undefined && !validMinutes(remaining))
+    || !Number.isFinite(hourlyValue) || hourlyValue < 0 || hourlyValue > 100000 || hourlyCents / 100 !== hourlyValue) {
+    throw new RangeError("Invalid time or hourly value");
+  }
+  const value = minutes * hourlyCents / 6000;
+  const requiredMinutes = hourlyCents > 0 ? Math.ceil(monthlyPrice * 6000 / hourlyCents) : null;
+  const savedMinutes = remaining === undefined ? null : minutes - remaining;
+  const canCover = requiredMinutes !== null && (savedMinutes ?? minutes) >= requiredMinutes;
+  // An unknown saving contributes nothing. Extra review work increases the hurdle.
+  const gapCentMinutes = Math.max(0, monthlyPrice * 6000 - (savedMinutes ?? 0) * hourlyCents);
+  return { value, requiredMinutes, savedMinutes, canCover, gapCentMinutes };
+}
+
+// Keep the gap in sixtieths of a cent so rounding time to cents cannot erase a shortfall.
+export function reviewRenewals(contribution: number, time?: ReturnType<typeof reviewTime>, eligible?: number) {
+  const cents = Math.round(contribution * 100);
+  if (!Number.isFinite(contribution) || contribution < 0 || contribution > 100000
+    || cents / 100 !== contribution) {
+    throw new RangeError("Use a non-negative contribution in whole cents");
+  }
+  if (eligible !== undefined && (!Number.isSafeInteger(eligible) || eligible < 0)) {
+    throw new RangeError("Use a whole number of eligible renewals");
+  }
+  const gap = time?.gapCentMinutes ?? monthlyPrice * 6000;
+  const needed = gap === 0 ? 0 : cents > 0 ? Math.ceil(gap / (60 * cents)) : null;
+  // Subtract only when the entire pool falls short, keeping the product within the original gap.
+  const shortfall = eligible !== undefined && (needed === null || eligible < needed)
+    ? Math.ceil((gap - eligible * cents * 60) / 60)
+    : 0;
+  return { needed, shortfall };
+}
+
+export const decisions = {
+  budget: "I’d budget it if the trial works.",
+  discuss: "I’d like to discuss a trial.",
+  once: "I’d prefer a one-time fee.",
+  free: "I’d do the work myself.",
+  declined: "I wouldn’t buy this.",
+  unsure: "I’d need more details.",
+} as const;
+
+export const frequency = {
+  none: "No incidents",
+  once: "One week",
+  repeat: "Two or three weeks",
+  weekly: "All four weeks",
+  unknown: "Unsure",
+} as const;
+
+export const roles = {
+  owner: "I set a live site’s budget.",
+  team: "I help run a live site.",
+  planned: "I’m planning a site.",
+} as const;
+
+export function hasProposal(priority: Priority): priority is Workflow {
+  return Object.hasOwn(workflows, priority);
+}
+
+const followUp = {
+  setup: "Where did setup stop? What did I try next? ",
+  membership: "What did I expect a new member to be able to do? What happened instead? ",
+  brand: "What did I want to change? What still needed work after trying the settings? ",
+  other: "What took the most time last month? ",
+  none: "What already works well for me? ",
+} satisfies Record<keyof typeof alternatives, string>;
+
+// Only predefined answers belong in the optional draft. Never include calculator inputs.
+export function interviewDraft(role: keyof typeof roles, workflow: Priority,
+  weeks?: keyof typeof frequency, decision?: keyof typeof decisions) {
+  if (!hasProposal(workflow)) {
+    return [
+      "pH7Builder operator review",
+      roles[role],
+      alternatives[workflow],
+      "",
+      followUp[workflow],
+    ].join("\n");
+  }
+  if (!weeks || !decision) throw new Error("Choose a frequency and a price response.");
+  const lines = [
+    "pH7Builder operator review",
+    roles[role],
+    "Priority: " + workflows[workflow].name,
+    "Weeks affected in the last four: " + frequency[weeks],
+    "At US$" + monthlyPrice + " per month for one production site: " + decisions[decision],
+    "",
+    "What happened last time and how did I handle it? ",
+  ];
+  if (workflow === "signup") {
+    lines.push("Which step did I check and what did I decide to do next? ");
+  }
+  if (decision === "budget") {
+    lines.push("What would I need to measure before paying? ", "When would I review the result? ");
+  } else {
+    lines.push(decision === "discuss" ? "What result would justify paying each month? " : "What led me to that choice? ");
+  }
+  return lines.join("\n");
+}

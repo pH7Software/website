@@ -58,6 +58,7 @@ const requiredFiles = [
   "services/migration/index.md",
   "social-dating-features/index.html",
   "dating-startup-by-step/index.html",
+  "tools/operator-review/index.html",
   "tools/dating-site-launch-checklist/index.html",
   "tools/dating-site-launch-checklist/index.md",
   "vibe-coders/index.html",
@@ -241,7 +242,7 @@ if (await exists(path.join(dist, "robots.txt"))) {
 
 if (await exists(path.join(dist, "sitemap.xml"))) {
   const sitemap = await readFile(path.join(dist, "sitemap.xml"), "utf8");
-  for (const route of ["/", "/build/", "/ai-builders/", "/doc/", "/marketplace/", "/marketplace/community-events-mini/", "/services/", "/services/ai-prototype-to-production/", "/services/migration/", "/changelog/", "/social-dating-features/", "/dating-startup-by-step/", "/tools/dating-site-launch-checklist/"]) {
+  for (const route of ["/", "/build/", "/ai-builders/", "/doc/", "/marketplace/", "/marketplace/community-events-mini/", "/services/", "/services/ai-prototype-to-production/", "/services/migration/", "/changelog/", "/social-dating-features/", "/dating-startup-by-step/", "/tools/dating-site-launch-checklist/", "/tools/operator-review/"]) {
     if (!sitemap.includes(`<loc>${productionOrigin}${route}</loc>`)) failures.add(`Sitemap is missing: ${route}`);
   }
   const urls = (sitemap.match(/<url>/g) ?? []).length;

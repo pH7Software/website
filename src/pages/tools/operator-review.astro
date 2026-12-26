@@ -1,0 +1,532 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CopyTextButton from "../../components/CopyTextButton.astro";
+import { releaseSourceUrl, site } from "../../data/site";
+import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/operator-review";
+---
+<BaseLayout title="Community operator review" path="/tools/operator-review/" description="Troubleshoot a first launch, compare signup progress or check the time you spend on renewals, access and site reliability. Your figures stay in your browser.">
+  <div class="shell review">
+    <header>
+      <p class="eyebrow">Free operator check</p>
+      <h1>What keeps taking up <span>your time?</span></h1>
+      <p class="lede">Choose the task that took the most effort last month. You’ll get a free check you can run today.</p>
+    </header>
+    <noscript>Enable JavaScript to use the calculator. You can also <a href="/doc/">read the setup guides</a>.</noscript>
+    <div class="work" id="setup">
+      <div class="inputs">
+        <label for="job">Which task took the most time?</label>
+        <select id="job">
+          <option value="">Choose a task</option>
+          {Object.entries(workflows).map(([key, item]) => <option value={key}>{item.name}</option>)}
+          {Object.entries(alternatives).map(([key, name]) => <option value={key}>{name}</option>)}
+        </select>
+        <section id="membership" hidden>
+          <h2>Test a new account</h2>
+          <p>Join through the public form on a private test site. After activation, open <strong>Settings → Membership Details</strong>. Compare the plan and expiry with your signup offer.</p>
+          <p>By default, a second signup from the same IP must wait a day. Create a second test member you control in the admin panel under <strong>User/Admin → Users → Add User</strong>.</p>
+          <p>As the first member, go to <strong>Messages → Compose</strong>. Send a test message to the second username. Sign in as the recipient and open <strong>Messages → Inbox</strong>. Swap roles and repeat. Stop at any upgrade prompt.</p>
+        </section>
+        <section id="brand" hidden>
+          <h2>Make a header logo</h2>
+          <p>Choose one or two letters or digits. Your design stays in your browser.</p>
+          <div class="pair">
+            <label>Initials
+              <input id="initials" value="BC" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="icon-hint" />
+            </label>
+            <label>Colour
+              <select id="palette">
+                <option value="#18132d" data-ink="#ffffff">Midnight</option>
+                <option value="#5d4dff" data-ink="#ffffff">Iris</option>
+                <option value="#ff6d85" data-ink="#18132d">Coral</option>
+                <option value="#c9f45b" data-ink="#18132d">Lime</option>
+              </select>
+            </label>
+          </div>
+          <div class="icon-strip">
+            <canvas width="47" height="45" aria-hidden="true"></canvas>
+            <span>47 × 45 px</span>
+            <a class="button button-small" download="logo.png" hidden>Save PNG</a>
+          </div>
+          <small id="icon-hint" role="status"></small>
+        </section>
+        <section id="recovery" hidden>
+          <h2>Where did setup stop?</h2>
+          <p><strong>Before the installer opens</strong><br />Check the PHP version for this site against the setup guide. For a fresh upload, check for <code>_install/vendor/autoload.php</code> and <code>_protected/vendor/autoload.php</code>. If either is missing, use the full release ZIP or follow the guide’s Composer steps.</p>
+          <p><strong>After setup or a move</strong><br />Keep the database intact. Restore a missing <code>_constants.php</code> from this site’s backup. Check that the protected folder it points to still contains <code>app/Bootstrap.php</code>.</p>
+          <p><strong>Seeing HTTP 500?</strong><br />Note the time and ask your host for the matching PHP error. Keep logs, file paths and credentials private.</p>
+          <a class="text-link" href={releaseSourceUrl + "/docs/QUICK_START.md"}>Read the setup guide for {site.latestRelease}</a>
+        </section>
+        <fieldset id="signup-check" hidden>
+          <legend>Compare two signup weeks</legend>
+          <p>Choose a step like email confirmation. Pick two signup weeks that ended at least seven days ago. Count each member once and give everyone seven days to finish.</p>
+          <div class="pair">
+            {["Earlier week", "Later week"].map((period) => (
+              <div>
+                <strong>{period}</strong>
+                <label>Signups
+                  <input type="number" inputmode="numeric" min="1" max={Number.MAX_SAFE_INTEGER} required aria-label={period + " signups"} />
+                </label>
+                <label>Finished in 7 days
+                  <input type="number" inputmode="numeric" min="0" max={Number.MAX_SAFE_INTEGER} required aria-label={period + " finished in 7 days"} />
+                </label>
+              </div>
+            ))}
+          </div>
+          <p id="signup-result" role="status"></p>
+        </fieldset>
+        <div id="calculator" hidden>
+          <div class="pair">
+            <label>Minutes last month
+              <input type="number" min="0" max="44640" required step="1" id="minutes" placeholder="e.g. 120" />
+            </label>
+            <label>One hour of your time (US$)
+              <input type="number" min="0" max="100000" required step="0.01" id="hourly" placeholder="e.g. 40" />
+            </label>
+          </div>
+          <p>Include time spent checking records and following up. Leave the estimates blank if you’re unsure.</p>
+          <div class="actions">
+            <button class="button button-secondary button-small" type="button" id="example">Try sample numbers</button>
+            <button class="text-link" id="clear" type="button">Clear</button>
+          </div>
+          <small>Figures stay in this tab. No uploads, member details or sign-in.</small>
+        </div>
+      </div>
+
+      <section id="permissions" class="finding" hidden>
+        <p class="eyebrow">pH7Builder {site.latestRelease}</p>
+        <h2>What happened?</h2>
+        <p>In the admin panel, open <strong>User/Admin → Users → Browse</strong>. Match each member’s group ID to <strong>Billing → Memberships List</strong> to check its price and status.</p>
+        <details>
+          <summary>A paid plan appears at signup</summary>
+          <p>Check <strong>Billing → Default Membership Group</strong>. Compare its price and permissions with your offer. A plan name alone can’t confirm a payment.</p>
+        </details>
+        <details>
+          <summary>I’m asked to upgrade when I write</summary>
+          <p>Open <strong>Edit</strong> for the sender’s group and check <strong>Send Mails</strong>. Compare it with what you promised free members.</p>
+        </details>
+        <details>
+          <summary>I’m asked to upgrade at the inbox</summary>
+          <p>Open <strong>Edit</strong> for the recipient’s group and check <strong>Read Mails</strong>. Permission to send messages is separate.</p>
+        </details>
+        <p>If both accounts do what you promised, leave the settings as they are.</p>
+      </section>
+
+      <section id="design" class="finding" hidden>
+        <p class="eyebrow">Included in pH7Builder {site.latestRelease}</p>
+        <h2>Try the free settings first</h2>
+        <p>On a test site, open <strong>Admin → Settings → General</strong>.</p>
+        <p><strong>General Settings</strong><br />Choose a site name and a default theme. Save and reload before changing the logo.</p>
+        <p><strong>Logo</strong><br />Back up <code>img/logo.png</code> in the active theme. Upload your PNG here and save. This replaces the old file.</p>
+        <p><strong>Design (colors)</strong><br />Set heading and link colours. Check the homepage and signed-in menu on your phone.</p>
+      </section>
+
+      <section id="results" class="finding" aria-live="polite" aria-atomic="true" hidden>
+        <p class="eyebrow">Your next check</p>
+        <h2 id="question">Choose a task to start</h2>
+        <p id="action"></p>
+        <strong>How to measure it</strong>
+        <p id="measure"></p>
+        <p id="estimate">Enter both figures to estimate the monthly cost of your time.</p>
+      </section>
+    </div>
+
+    <section class="research" aria-label="Optional research" hidden>
+      <p class="eyebrow">Optional research</p>
+      <div id="recurrence" hidden>
+        <label for="weeks">In how many of the past four weeks did you need to do this?</label>
+        <select id="weeks" aria-describedby="weeks-hint">
+          <option value="">Choose an answer</option>
+          {Object.entries(frequency).map(([key, value]) => <option value={key}>{value}</option>)}
+        </select>
+        <p id="weeks-hint">Choose “Unsure” if you’ve lost track. You can compare costs privately.</p>
+      </div>
+      <div id="offer" hidden>
+        <h2>Would you use this every week?</h2>
+        <p>I’m exploring <span id="proposal"></span>. You’d set it up yourself, with email support. You can keep using this check for free.</p>
+        <p>My proposed price is <strong>US${monthlyPrice} a month for one production site</strong>. I’m considering a 14-day trial without a card, followed by an explicit choice to subscribe. You could cancel online and keep access through the paid period. This is a proposal. There’s nothing to buy here.</p>
+        <div id="follow-up" hidden>
+          <label for="remaining">Minutes you’d still spend each month</label>
+          <input id="remaining" type="number" min="0" max="44640" step="1" aria-describedby="time-hint" />
+          <p id="time-hint">Optional. Include checking the report, handling false alarms and doing the work it flags. Leave blank if unsure.</p>
+        </div>
+        <p id="threshold" class="threshold" role="status"></p>
+        <div id="renewal-check" hidden>
+          <label for="contribution">How much do you keep per renewal? (US$)
+            <input id="contribution" type="number" min="0" max="100000" step="0.01" placeholder="e.g. 20" aria-describedby="renewal-hint" />
+          </label>
+          <p id="renewal-hint">Subtract fees and the extra cost of serving a member. Account for your time separately.</p>
+          <label for="eligible">Missed renewals you could follow up on last month</label>
+          <input id="eligible" type="number" min="0" step="1" aria-describedby="eligible-hint" />
+          <p id="eligible-hint">Count each opportunity once. Exclude cancellations, automatic payments and members who already renewed. Leave blank if unsure.</p>
+          <p id="renewal-result" class="threshold" role="status"></p>
+        </div>
+      </div>
+      <h2 id="alternative" hidden></h2>
+      <details id="feedback">
+        <summary>Share your experience</summary>
+        <div class="response">
+          {[
+            { id: "role", label: "Your role", options: roles },
+            { id: "choice", label: "What would you choose at this price?", options: decisions },
+          ].map(({id,label,options}) => (
+            <label>{label}
+              <select id={id}>
+                <option value="">Choose an answer</option>
+                {Object.entries(options).map(([key,value]) => <option value={key}>{value}</option>)}
+              </select>
+            </label>
+          ))}
+          <div id="reply" hidden>
+            <p>Check the draft and add your experience in your email app. Leave out member details, payment references and server logs. Calculator figures stay out of the draft.</p>
+            <pre id="draft"></pre>
+            <div class="actions">
+              <a class="button button-secondary button-small" id="email" data-recipient={site.contactEmail}>Open email draft</a>
+              <CopyTextButton value="" label="Copy draft" successMessage="Draft copied. Paste it into your email." />
+            </div>
+            <small>Using webmail? Write to {site.contactEmail} with the subject “pH7Builder operator review”. You decide whether to send it. There’s no commitment to buy.</small>
+          </div>
+        </div>
+      </details>
+    </section>
+  </div>
+</BaseLayout>
+<script>
+  import { compareActivation, decisions, frequency, hasProposal, interviewDraft, monthlyPrice, reviewRenewals, reviewTime, roles, workflows, type Priority } from "../../lib/operator-review";
+  const job = document.querySelector<HTMLSelectElement>("#job")!;
+  const minutes = document.querySelector<HTMLInputElement>("#minutes")!;
+  const hourly = document.querySelector<HTMLInputElement>("#hourly")!;
+  const followUp = document.querySelector<HTMLElement>("#follow-up")!;
+  const remaining = document.querySelector<HTMLInputElement>("#remaining")!;
+  const role = document.querySelector<HTMLSelectElement>("#role")!;
+  const weeks = document.querySelector<HTMLSelectElement>("#weeks")!;
+  const choice = document.querySelector<HTMLSelectElement>("#choice")!;
+  const draft = document.querySelector<HTMLElement>("#draft")!;
+  const email = document.querySelector<HTMLAnchorElement>("#email")!;
+  const estimate = document.querySelector<HTMLElement>("#estimate")!;
+  const threshold = document.querySelector<HTMLElement>("#threshold")!;
+  const renewalCheck = document.querySelector<HTMLElement>("#renewal-check")!;
+  const contribution = document.querySelector<HTMLInputElement>("#contribution")!;
+  const eligible = document.querySelector<HTMLInputElement>("#eligible")!;
+  const renewalResult = document.querySelector<HTMLElement>("#renewal-result")!;
+  const signupCheck = document.querySelector<HTMLFieldSetElement>("#signup-check")!;
+  const counts = Array.from(signupCheck.querySelectorAll("input"));
+  const signupResult = document.querySelector<HTMLElement>("#signup-result")!;
+  const percent = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+  let showingExample = false;
+  const currency = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
+
+  const research = document.querySelector<HTMLElement>(".research")!;
+  const recurrence = research.querySelector<HTMLElement>("#recurrence")!;
+  const offer = research.querySelector<HTMLElement>("#offer")!;
+  const feedback = research.querySelector<HTMLDetailsElement>("#feedback")!;
+  const reply = feedback.querySelector<HTMLElement>("#reply")!;
+  const copy = reply.querySelector<HTMLElement>("[data-copy-control]")!;
+  const copyStatus = copy.querySelector<HTMLElement>("[aria-live]")!;
+
+  function showDraft() {
+    const priority = job.value as Priority;
+    const priced = hasProposal(priority);
+    const awaitingFrequency = priced && !weeks.value;
+    offer.hidden = !priced || awaitingFrequency;
+    feedback.hidden = awaitingFrequency;
+    choice.closest("label")!.hidden = !priced;
+    reply.hidden = !job.value || !role.value || awaitingFrequency || (priced && !choice.value);
+    copyStatus.textContent = "";
+    copy.dataset.copyValue = "";
+    draft.textContent = "";
+    email.removeAttribute("href");
+    if (reply.hidden) return;
+    const body = interviewDraft(role.value as keyof typeof roles, priority,
+      weeks.value as keyof typeof frequency, choice.value as keyof typeof decisions);
+    draft.textContent = body;
+    copy.dataset.copyValue = body;
+    email.href = `mailto:${email.dataset.recipient}?subject=pH7Builder%20operator%20review&body=${encodeURIComponent(body)}`;
+  }
+
+  function showActivation() {
+    signupResult.textContent = "";
+    if (job.value !== "signup") return;
+    if (counts.some(input => input.validity.badInput || (input.value !== "" && !input.validity.valid))) {
+      signupResult.textContent = "Use whole counts and at least one signup in each week.";
+      return;
+    }
+    if (counts.some(input => !input.value)) return;
+    const [before, first, after, second] = counts.map(input => input.valueAsNumber);
+    if (first > before || second > after) {
+      signupResult.textContent = "Each week’s completions must fit within that week’s signups.";
+      return;
+    }
+    const { previous, recent, change, unfinished } = compareActivation(before, first, after, second);
+    const points = Math.abs(change);
+    const distance = points < 0.1 ? "less than 0.1" : percent.format(points);
+    const movement = change === 0 ? "No change"
+      : `${change < 0 ? "Down" : "Up"} ${distance} percentage ${distance === "1" ? "point" : "points"}`;
+    const sample = showingExample ? "Sample · " : "";
+    signupResult.textContent = sample + `Completion went from ${percent.format(previous)}% to ${percent.format(recent)}%. ${movement}. `
+      + `${unfinished.toLocaleString("en-US")} of ${after.toLocaleString("en-US")} in the later group hadn’t finished by day seven.`;
+  }
+
+  function showValue() {
+    threshold.textContent = "";
+    renewalResult.textContent = "";
+    followUp.hidden = !minutes.validity.valid || !hourly.validity.valid;
+    const sample = showingExample ? "Sample · " : "";
+    if ([minutes, hourly].some(input => input.validity.badInput || (input.value !== "" && !input.validity.valid))) {
+      estimate.textContent = "Use 0–44,640 whole minutes and an hourly value from $0 to $100,000 with up to two decimal places.";
+      return;
+    }
+    if (!minutes.value || !hourly.value) {
+      estimate.textContent = "Enter both figures to estimate the monthly cost of your time.";
+      showRenewals();
+      return;
+    }
+    const result = reviewTime(minutes.valueAsNumber, hourly.valueAsNumber,
+      remaining.validity.valid && remaining.value ? remaining.valueAsNumber : undefined);
+    estimate.textContent = `${sample}Time spent last month was worth ${currency.format(result.value)} before any savings.`
+      + (showingExample ? " Choose Clear to start with your own figures." : "");
+    if (!remaining.validity.valid) {
+      threshold.textContent = "Use 0–44,640 whole minutes for the work you’d still do.";
+      return;
+    }
+    const saved = result.savedMinutes;
+    if (saved === null) {
+      threshold.textContent = sample + (result.canCover
+        ? `You’d need to save at least ${result.requiredMinutes} whole minutes each month to cover US$${monthlyPrice}.`
+        : "Even saving all this time would fall short. Stick with the free check if time is your only cost.");
+    } else {
+      const amount = Math.abs(saved) === 1 ? "1 minute" : Math.abs(saved) + " minutes";
+      const difference = saved < 0 ? `${amount} of extra work` : `${amount} saved`;
+      const shortfall = currency.format(Math.ceil(result.gapCentMinutes / 60) / 100);
+      threshold.textContent = `${sample}${difference} per month. ` + (result.canCover
+        ? "That would cover the fee in time alone. Check your actual hours before deciding."
+        : `You’d still need ${shortfall} in other benefits to break even, rounded up to the cent.`);
+    }
+    showRenewals(result);
+  }
+
+  function showRenewals(time?: ReturnType<typeof reviewTime>) {
+    if (job.value !== "renewal") return;
+    if (!contribution.validity.valid) {
+      renewalResult.textContent = "Use US$0 to US$100,000 with up to two decimal places.";
+      return;
+    }
+    if (!contribution.value) {
+      if (eligible.value) renewalResult.textContent = "Enter the amount you keep per renewal to check the fee.";
+      return;
+    }
+    const pool = eligible.value === "" ? undefined : eligible.valueAsNumber;
+    if (!eligible.validity.valid || (pool !== undefined && !Number.isSafeInteger(pool))) {
+      renewalResult.textContent = "Enter a whole number of renewals, starting at zero.";
+      return;
+    }
+    const { needed, shortfall } = reviewRenewals(contribution.valueAsNumber, time, pool);
+    const sample = showingExample ? "Sample · " : "";
+    if (needed === 0) {
+      renewalResult.textContent = sample + "Your estimated time saving covers the fee on its own.";
+    } else if (needed === null) {
+      renewalResult.textContent = sample + "At zero contribution, extra renewals cannot close the gap.";
+    } else if (shortfall > 0) {
+      const limit = pool === 0 ? "No missed renewals to recover." : "Even recovering all of them would fall short.";
+      renewalResult.textContent = sample + limit + " You’d still need " + currency.format(shortfall / 100)
+        + " in other benefits that month. Use the free check if renewals are your only reason to pay.";
+    } else {
+      const target = needed.toLocaleString("en-US");
+      const basis = time?.savedMinutes ? "after accounting for your workload" : "from renewals alone";
+      const volume = pool === undefined
+        ? target + (needed === 1 ? " extra renewal" : " extra renewals")
+        : target + " of " + pool.toLocaleString("en-US");
+      renewalResult.textContent = sample + `To cover US$${monthlyPrice} ${basis}, you’d need to recover ${volume}.`
+        + (pool === needed ? " That requires every eligible member to renew." : " Only count renewals you’d otherwise lose.");
+    }
+  }
+
+  const letters = document.querySelector<HTMLInputElement>("#initials")!;
+  const palette = document.querySelector<HTMLSelectElement>("#palette")!;
+  const icon = document.querySelector<HTMLCanvasElement>("#brand canvas")!;
+  const saveIcon = document.querySelector<HTMLAnchorElement>("#brand a[download]")!;
+  const iconHint = document.querySelector<HTMLElement>("#icon-hint")!;
+
+  function previewIcon() {
+    const ctx = icon.getContext("2d");
+    const initials = letters.value.trim().normalize();
+    saveIcon.hidden = true;
+    saveIcon.removeAttribute("href");
+    if (!ctx) {
+      iconHint.textContent = "You can use any PNG editor to make a 47 × 45 px icon.";
+      return;
+    }
+    ctx.clearRect(0, 0, icon.width, icon.height);
+    if (!/^[\p{L}\p{Nd}]{1,2}$/u.test(initials)) {
+      iconHint.textContent = "Use one or two letters or digits.";
+      return;
+    }
+    ctx.fillStyle = palette.value;
+    ctx.fillRect(0, 0, icon.width, icon.height);
+    ctx.fillStyle = palette.selectedOptions[0].dataset.ink!;
+    ctx.textAlign = "center";
+    ctx.font = "800 28px system-ui, sans-serif";
+    const { actualBoundingBoxAscent, actualBoundingBoxDescent } = ctx.measureText(initials);
+    const baseline = (icon.height + actualBoundingBoxAscent - actualBoundingBoxDescent) / 2;
+    ctx.fillText(initials, icon.width / 2, baseline, icon.width - 8);
+    const png = icon.toDataURL("image/png");
+    if (!png.startsWith("data:image/png;base64,")) {
+      iconHint.textContent = "Your browser couldn’t export the icon. Use a PNG editor instead.";
+      return;
+    }
+    saveIcon.href = png;
+    saveIcon.hidden = false;
+    iconHint.textContent = "You can use this PNG in the Logo tab.";
+  }
+
+  letters.addEventListener("input", previewIcon);
+  palette.addEventListener("change", previewIcon);
+
+  const extraQuestions: Partial<Record<Priority, string>> = {
+    setup: "What happened when you tried to open the site?",
+    membership: "How did the test compare with your offer?",
+    brand: "What would you still like to change?",
+    none: "What’s working well for you?",
+    other: "What needed your attention instead?",
+  };
+
+  function showTask() {
+    const priority = job.value as Priority;
+    const item = hasProposal(priority) ? workflows[priority] : undefined;
+    const alternative = document.querySelector<HTMLElement>("#alternative")!;
+    research.hidden = !job.value;
+    recurrence.hidden = !item;
+    document.querySelector<HTMLElement>("#recovery")!.hidden = job.value !== "setup";
+    document.querySelector<HTMLElement>("#membership")!.hidden = priority !== "membership";
+    document.querySelector<HTMLElement>("#permissions")!.hidden = priority !== "membership";
+    document.querySelector<HTMLElement>("#brand")!.hidden = priority !== "brand";
+    document.querySelector<HTMLElement>("#design")!.hidden = priority !== "brand";
+    document.querySelector<HTMLElement>("#results")!.hidden = !item;
+    document.querySelector<HTMLElement>("#calculator")!.hidden = !item;
+    alternative.hidden = Boolean(item);
+    if (priority === "brand") previewIcon();
+    alternative.textContent = extraQuestions[priority] ?? "";
+    signupCheck.hidden = job.value !== "signup";
+    for (const count of counts) count.value = "";
+    showActivation();
+    remaining.value = contribution.value = eligible.value = weeks.value = role.value = choice.value = "";
+    feedback.open = false;
+    showDraft();
+    if (!item) return;
+    document.querySelector("#question")!.textContent = item.question;
+    document.querySelector("#action")!.textContent = item.action;
+    document.querySelector("#measure")!.textContent = item.measure;
+    document.querySelector("#proposal")!.textContent = item.proposal;
+    renewalCheck.hidden = job.value !== "renewal";
+  }
+
+  signupCheck.addEventListener("input", showActivation);
+  for (const input of [minutes, hourly, remaining, contribution, eligible]) {
+    input.addEventListener("input", showValue);
+  }
+  job.addEventListener("change", () => {
+    showingExample = false;
+    minutes.value = hourly.value = "";
+    letters.value = letters.defaultValue;
+    palette.selectedIndex = 0;
+    showTask();
+    showValue();
+  });
+  for (const select of [weeks, role]) select.addEventListener("change", () => {
+    choice.value = "";
+    showDraft();
+  });
+  choice.addEventListener("change", showDraft);
+  document.querySelector("#example")!.addEventListener("click", () => {
+    showingExample = true;
+    if (job.value === "signup") {
+      const sample = ["50", "30", "70", "35"];
+      counts.forEach((input, index) => input.value = sample[index]);
+      showActivation();
+    }
+    minutes.value = "120";
+    hourly.value = "40";
+    remaining.value = "60";
+    contribution.value = job.value === "renewal" ? "20" : "";
+    eligible.value = job.value === "renewal" ? "4" : "";
+    showValue();
+  });
+  document.querySelector("#clear")!.addEventListener("click", () => {
+    showingExample = false;
+    minutes.value = hourly.value = "";
+    job.selectedIndex = 0;
+    showTask();
+    showValue();
+    job.focus({ preventScroll: true });
+    job.scrollIntoView({ block: "nearest" });
+  });
+  const shortcut = location.hash.slice(1);
+  if (["setup", "brand", "membership"].includes(shortcut)) job.value = shortcut;
+  showTask();
+  showValue();
+</script>
+
+<style>
+  .review [hidden] { display: none; }
+  .review { max-width: 66rem; padding-block: clamp(2.5rem, 6vw, 5rem); }
+  header { margin-bottom: 2rem; }
+  h1 { font-size: clamp(2.55rem, 6vw, 4.8rem); margin-bottom: 1rem; }
+  h1 span { text-decoration: underline var(--coral) .08em; text-underline-offset: .1em; }
+  h2 { font-size: clamp(1.7rem, 3vw, 2.45rem); margin-bottom: 1rem; }
+  .work:not(:has(.finding:not([hidden]))) { grid-template-columns: minmax(0, 39rem); }
+  .work { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 4vw, 3rem); align-items: center; }
+  .inputs, .finding, label, .response { min-width: 0; }
+  .finding { border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper-strong); box-shadow: var(--shadow); padding: clamp(1rem, 3vw, 2rem); }
+  label { display: block; font-weight: 750; font-size: .95rem; }
+  select, input { scroll-margin-block: 6rem; display: block; font-size: 1rem; width: 100%; min-height: 3rem; background: var(--paper-strong); padding: .6rem; border: 1px solid var(--line-dark); border-radius: .4rem; margin: .45rem 0 1.1rem; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .pair label { display: flex; flex-direction: column; justify-content: space-between; }
+  .inputs p, #recurrence p, small { font-size: .93rem; color: var(--ink-soft); }
+  .actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+  #setup { scroll-margin-top: 7rem; }
+  #membership, #brand { scroll-margin-top: 16rem; }
+  .icon-strip {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    flex-wrap: wrap;
+    background: var(--blue-soft);
+    border: 2px solid var(--ink);
+    padding: 1rem;
+    border-radius: .75rem;
+  }
+  .icon-strip span { font: 700 .9rem var(--mono); }
+  .icon-strip a { margin-inline-start: auto; }
+  #icon-hint { display: block; margin-top: .8rem; }
+  #design code, #recovery code { overflow-wrap: anywhere; }
+  #recurrence select { margin-bottom: .45rem; }
+  #reply .actions { align-items: flex-start; gap: .75rem; }
+  #reply :global([data-copy-control]) { min-width: 0; margin-top: 0; }
+  #reply :global([aria-live]) { min-height: 0; }
+  .text-link { background: none; border: none; text-decoration: underline; }
+  small { display: block; margin-top: 1rem; }
+  #signup-check { min-width: 0; padding: 0; border: 0; margin: 0 0 1rem; border-bottom: 1px solid var(--line); }
+  #signup-check legend { font-weight: 800; padding: 0; }
+  #signup-check .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+  #signup-check label { font-size: .9rem; }
+  #signup-check strong { display: block; margin: .2rem 0 .5rem; }
+  #signup-result:empty { display: none; }
+  #signup-result { margin: 0 0 1rem; color: var(--ink); }
+  #signup-result, #estimate { background: var(--blue-soft); padding: .9rem; border-radius: .5rem; font-weight: 650; }
+  #estimate { margin: 0; }
+  .research { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 2rem; }
+  .research p { max-width: 72ch; }
+  .threshold:empty, [hidden] { display: none; }
+  .threshold { border-left: 4px solid var(--lime-dark); padding-left: 1rem; font-weight: bold; }
+  summary { cursor: pointer; font-weight: 800; padding: .8rem 0; }
+  .response, #recurrence, #renewal-check, #follow-up { max-width: 39rem; }
+  pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--paper-strong); border: 1px solid var(--line); }
+  @media(max-width: 760px) { .work { grid-template-columns: 1fr; } .finding { margin-right: .5rem; } }
+  @media(max-width: 470px) { .pair { grid-template-columns: 1fr; gap: 0; } }
+  @media(max-width: 375px) { .icon-strip a { width: 100%; } }
+  @media print {
+    .inputs > :not(#signup-check), #signup-check > :not(#signup-result), details, .research { display: none; }
+    #signup-check { margin: 0; border: 0; }
+    .work { display: block; }
+    .finding { box-shadow: none; }
+  }
+</style>
