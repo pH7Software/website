@@ -595,7 +595,8 @@ test("a release update preserves existing checkout, download and purchase recove
   const env = environment();
   await createOrder(newWorker(client), env);
 
-  const nextVersion = "1.0.1";
+  const [major, minor, patch] = product.version.split(".");
+  const nextVersion = `${major}.${minor}.${Number(patch) + 1}`;
   const nextFilename = `${product.id}-${nextVersion}.zip`;
   const updated = {
     ...product,
@@ -606,7 +607,7 @@ test("a release update preserves existing checkout, download and purchase recove
       artifactKey: `${product.id}/${nextVersion}/${nextFilename}`,
       sha256: "c".repeat(64),
     },
-    previousPackages: [{ version: product.version, package: product.package }],
+    previousPackages: [...(product.previousPackages ?? []), { version: product.version, package: product.package }],
   };
   const worker = newWorker(client, { catalog: new Map([[updated.id, updated]]) });
   const olderCheckout = await createOrder(worker, env, "idempotency-older-checkout");
@@ -622,7 +623,7 @@ test("a release update preserves existing checkout, download and purchase recove
   const download = await worker.fetch(new Request(captured.downloadUrl), env);
   assert.equal(download.status, 200);
   assert.equal(download.headers.get("X-Package-SHA256"), product.package.sha256);
-  assert.match(download.headers.get("Content-Disposition"), /community-events-mini-1\.0\.0\.zip/);
+  assert.ok(download.headers.get("Content-Disposition").includes(`"${product.package.filename}"`));
 
   const recovery = await worker.fetch(request("/v1/recover", {
     method: "POST",
