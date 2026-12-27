@@ -202,6 +202,25 @@ test("the free outcome and price answer describe separate choices", () => {
   assert.ok(!interviewDraft("owner", "setup", "repeat", "budget", "done").includes("Free check:"));
 });
 
+test("an operator can invite one research reply independently of a price answer", () => {
+  const permission = "You may reply once by email with questions about my experience.";
+  for (const job of [...Object.keys(workflows), ...Object.keys(alternatives)]) {
+    const unpriced = interviewDraft("owner", job, undefined, undefined, "done");
+    const invited = interviewDraft("owner", job, undefined, undefined, "done", true);
+    assert.ok(invited.includes(permission));
+    assert.equal(invited.replace(permission + "\n", ""), unpriced);
+    assert.doesNotMatch(invited, /59|trial|@|hourly|minutes/i);
+  }
+  for (const answer of Object.keys(decisions)) {
+    const priced = interviewDraft("owner", "access", "weekly", answer);
+    assert.doesNotMatch(priced, /reply once/i);
+    assert.equal(interviewDraft("owner", "access", "weekly", answer, undefined, "false"), priced);
+    const invited = interviewDraft("owner", "access", "weekly", answer, "done", true);
+    assert.equal(invited.split(permission).length, 2);
+    assert.ok(invited.includes(decisions[answer]));
+  }
+});
+
 test("the activation follow-up asks for a decision and omits the operator's counts", () => {
   const draft = interviewDraft("owner", "signup", "weekly", "discuss");
   assert.match(draft, /Which step did I check and what did I decide/);

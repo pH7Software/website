@@ -234,23 +234,17 @@ const followUp = {
 
 // Only predefined answers belong in the optional draft. Never include calculator inputs.
 export function interviewDraft(role: keyof typeof roles, workflow: Priority,
-  weeks?: keyof typeof frequency, decision?: keyof typeof decisions, outcome?: keyof typeof outcomes) {
+  weeks?: keyof typeof frequency, decision?: keyof typeof decisions, outcome?: keyof typeof outcomes,
+  allowReply = false) {
+  const lines = ["pH7Builder operator review", roles[role]];
+  if (allowReply === true) lines.push("You may reply once by email with questions about my experience.");
+
   if (!hasProposal(workflow)) {
-    return [
-      "pH7Builder operator review",
-      roles[role],
-      alternatives[workflow],
-      "",
-      followUp[workflow],
-    ].join("\n");
+    return [...lines, alternatives[workflow], "", followUp[workflow]].join("\n");
   }
   if (!outcome && !decision) throw new Error("Choose a result or a price response.");
   if (decision && !weeks) throw new Error("Choose a frequency before answering the price question.");
-  const lines = [
-    "pH7Builder operator review",
-    roles[role],
-    "Priority: " + workflows[workflow].name,
-  ];
+  lines.push("Priority: " + workflows[workflow].name);
   if (outcome) lines.push("Free check: " + outcomes[outcome]);
   if (weeks) lines.push("Weeks affected in the last four: " + frequency[weeks]);
   if (decision) lines.push("At US$" + monthlyPrice + " per month for one production site: " + decisions[decision]);
