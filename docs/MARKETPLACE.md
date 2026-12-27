@@ -158,6 +158,26 @@ and delivery independently for each request.
 
 ## Maintenance
 
+### Before a core or PHP upgrade
+
+Check a proposed stable core version against the catalogue offline. Add a PHP
+version to check both ranges. For example, to rehearse 21.0.0 with PHP 8.6, run
+
+```console
+node scripts/review-marketplace-support.mjs 21.0.0 8.6
+```
+
+Exit code 1 signals invalid input or a gap. Each finding names the exact module
+version to retest. A match only confirms the declared range. Before extending it,
+install the reviewed ZIP, exercise the main task, test upgrades and uninstall
+on staging. If maintenance is no longer viable, propose retirement for owner
+review and preserve downloads for existing buyers.
+
+Release sync and weekly builds check the website’s recommended core version.
+Warnings let the core update proceed while older sites keep their modules.
+
+### Routine checks
+
 The hourly storefront check runs `node scripts/verify-marketplace-storefront.mjs`.
 It reads the public catalogue, each listed module page, purchase recovery form
 and production PayPal configuration. An error names the module path and the

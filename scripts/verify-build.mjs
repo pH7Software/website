@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { formatUsd } from "../src/lib/marketplace.mjs";
+import { supportGaps } from "./review-marketplace-support.mjs";
 import { productManifests } from "../marketplace/catalog/index.mjs";
 import { buildMapAreas } from "../src/data/build-map.ts";
 import marketplace from "../marketplace/config.json" with { type: "json" };
@@ -328,6 +329,13 @@ const siteSource = await readFile(new URL("../src/data/site.ts", import.meta.url
 const currentRelease = siteSource.match(/latestRelease:\s*"([^"]+)"/)?.[1];
 const currentReleaseDate = siteSource.match(/latestReleaseDate:\s*"([^"]+)"/)?.[1];
 if (!currentRelease || !currentReleaseDate) failures.add("Missing release metadata in site.ts");
+
+// An older module can remain useful on supported sites while the core moves on.
+if (currentRelease) {
+  for (const gap of supportGaps(productManifests, currentRelease)) {
+    console.warn(`::warning::${gap} Retest the exact archive before changing its published range.`);
+  }
+}
 
 if (currentRelease && await exists(path.join(dist, "doc/index.html"))) {
   const documentation = await readFile(path.join(dist, "doc/index.html"), "utf8");
