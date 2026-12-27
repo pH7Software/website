@@ -41,9 +41,15 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
               </select>
             </label>
           </div>
+          <label>Where will you use the PNG?
+            <select id="artwork" aria-describedby="icon-hint">
+              <option value="logo">Logo tab · {site.latestRelease}</option>
+              <option value="studio">Smart Design Studio · 20.x dev</option>
+            </select>
+          </label>
           <div class="icon-strip">
             <canvas width="47" height="45" aria-hidden="true"></canvas>
-            <span>47 × 45 px</span>
+            <span id="dimensions">47 × 45 px</span>
             <a class="button button-small" download="logo.png" hidden>Save PNG</a>
           </div>
           <small id="icon-hint" role="status"></small>
@@ -149,12 +155,18 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
       </section>
 
       <section id="design" class="finding" hidden>
-        <p class="eyebrow">Included in pH7Builder {site.latestRelease}</p>
-        <h2>Try the free settings first</h2>
-        <p>On a test site, open <strong>Admin → Settings → General</strong>.</p>
-        <p><strong>General Settings</strong><br />Choose a site name and a default theme. Save and reload before changing the logo.</p>
-        <p><strong>Logo</strong><br />Back up <code>img/logo.png</code> in the active theme. Upload your PNG here and save. This replaces the old file.</p>
-        <p><strong>Design (colors)</strong><br />Set heading and link colours. Check the homepage and signed-in menu on your phone.</p>
+        <h2>Try your design on a test site</h2>
+        <div id="theme-upload">
+          <p class="eyebrow">pH7Builder {site.latestRelease}</p>
+          <p>Open <strong>Admin → Settings → General</strong>. Save your site name and theme first, then reload.</p>
+          <p>Back up <code>img/logo.png</code> in the active theme. The <strong>Logo</strong> tab replaces that file when you save your PNG.</p>
+          <p>Under <strong>Design (colors)</strong>, set heading and link colours. Check the homepage and signed-in menu on your phone.</p>
+        </div>
+        <div id="studio-upload" hidden>
+          <p class="eyebrow">20.x development branch</p>
+          <p>As the site owner, open <strong>Admin → Settings → Smart Design Studio</strong>. Choose the square PNG under <strong>Logo and app icon</strong>.</p>
+          <p>Enter your three button colours if the fields are available. Check the site name beside the icon on the phone preview. Choose <strong>Save draft</strong> to keep the design private until you publish.</p>
+        </div>
         <h3>Newer builds with Primary buttons</h3>
         <p>Use the original administrator account. In <strong>General → Customisation</strong>, select <strong>Use custom colors</strong> under <strong>Primary buttons</strong>. Enter the three colours from your preview, save and check the homepage while signed out.</p>
         <p>On the <a class="text-link" href={site.docsUrl + "/SMART_DESIGN_STUDIO.md"}>20.x development branch</a>, open <strong>General → Visitor headings</strong> for each language. Pair your heading with a signup button, for example “Meet local photographers” and “Join the photo club”. Clear a button label to restore the translated default. These settings came after the 20.2.0 release.</p>
@@ -528,10 +540,13 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
 
   const letters = document.querySelector<HTMLInputElement>("#initials")!;
   const palette = document.querySelector<HTMLSelectElement>("#palette")!;
+  const artwork = document.querySelector<HTMLSelectElement>("#artwork")!;
   const icon = document.querySelector<HTMLCanvasElement>("#brand canvas")!;
   const saveIcon = document.querySelector<HTMLAnchorElement>("#brand a[download]")!;
+  const dimensions = document.querySelector<HTMLElement>("#dimensions")!;
   const iconHint = document.querySelector<HTMLElement>("#icon-hint")!;
-
+  const themeUpload = document.querySelector<HTMLElement>("#theme-upload")!;
+  const studioUpload = document.querySelector<HTMLElement>("#studio-upload")!;
   const kit = document.querySelector<HTMLElement>("#button-kit")!;
 
   function previewPalette() {
@@ -545,15 +560,22 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
   }
 
   function previewIcon() {
+    const studio = artwork.value === "studio";
+    icon.width = studio ? 512 : 47;
+    icon.height = studio ? 512 : 45;
+    dimensions.textContent = `${icon.width} × ${icon.height} px`;
+    saveIcon.download = studio ? "studio-icon.png" : "logo.png";
+    themeUpload.hidden = studio;
+    studioUpload.hidden = !studio;
+
     const ctx = icon.getContext("2d");
     const initials = letters.value.trim().normalize();
     saveIcon.hidden = true;
     saveIcon.removeAttribute("href");
     if (!ctx) {
-      iconHint.textContent = "You can use any PNG editor to make a 47 × 45 px icon.";
+      iconHint.textContent = "Use a PNG editor to create an image at the size shown.";
       return;
     }
-    ctx.clearRect(0, 0, icon.width, icon.height);
     if (!/^[\p{L}\p{Nd}]{1,2}$/u.test(initials)) {
       iconHint.textContent = "Use one or two letters or digits.";
       return;
@@ -562,10 +584,11 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     ctx.fillRect(0, 0, icon.width, icon.height);
     ctx.fillStyle = palette.selectedOptions[0].dataset.ink!;
     ctx.textAlign = "center";
-    ctx.font = "800 28px system-ui, sans-serif";
+    ctx.font = `800 ${studio ? 256 : 28}px system-ui, sans-serif`;
     const { actualBoundingBoxAscent, actualBoundingBoxDescent } = ctx.measureText(initials);
     const baseline = (icon.height + actualBoundingBoxAscent - actualBoundingBoxDescent) / 2;
-    ctx.fillText(initials, icon.width / 2, baseline, icon.width - 8);
+    // Leave room for the circular crop used by some app launchers.
+    ctx.fillText(initials, icon.width / 2, baseline, studio ? 352 : icon.width - 8);
     const png = icon.toDataURL("image/png");
     if (!png.startsWith("data:image/png;base64,")) {
       iconHint.textContent = "Your browser couldn’t export the icon. Use a PNG editor instead.";
@@ -573,9 +596,12 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     }
     saveIcon.href = png;
     saveIcon.hidden = false;
-    iconHint.textContent = "You can use this PNG in the Logo tab.";
+    iconHint.textContent = studio
+      ? "Preview the square icon in Smart Design Studio before publishing."
+      : "Back up your theme’s logo before replacing it.";
   }
 
+  artwork.addEventListener("change", previewIcon);
   letters.addEventListener("input", previewIcon);
   palette.addEventListener("change", previewPalette);
 
@@ -653,6 +679,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     minutes.value = hourly.value = "";
     letters.value = letters.defaultValue;
     palette.selectedIndex = 0;
+    artwork.selectedIndex = 0;
     showTask();
     showValue();
   }
@@ -737,6 +764,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     padding: 1rem;
     border-radius: .75rem;
   }
+  .icon-strip canvas { width: 47px; height: auto; }
   .icon-strip span { font: 700 .9rem var(--mono); }
   .icon-strip a { margin-inline-start: auto; }
   #button-kit { margin-top: 1.4rem; }
