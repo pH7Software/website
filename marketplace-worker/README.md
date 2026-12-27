@@ -130,6 +130,21 @@ PayPal Sandbox mode. It obtains exact candidate archives from the latest
 successful private verification run and enables only token-authenticated
 Sandbox checkout. The public catalogue remains unchanged.
 
+For a first release, leave `sandbox_update` blank to rehearse catalogue
+candidates. For an update, select `sandbox-open` on `main` and paste just the
+reviewed JSON descriptor from the latest successful private main artefact into
+`sandbox_update`. Use `jq -c . module-id-1.0.1.json` on the descriptor. Workflow
+inputs can be visible to other people. Supply only the product ID, version,
+source commit and package metadata. Keep credentials and package contents out.
+
+The rehearsal keeps the listed price and licence for this one update. It checks
+the previous ZIPs in isolated storage before adding the new one. A missing
+older ZIP stops the rehearsal. Restore that exact reviewed version to Sandbox KV
+and try again. Confirm the new receipt downloads the reviewed checksum and an
+earlier Sandbox purchase still recovers its original ZIP. Complete these checks
+before closing the session. Run `sandbox-close` with the update field empty.
+Production activation requires a separate reviewed catalogue change.
+
 Set `MARKETPLACE_SANDBOX_REHEARSAL_TOKEN` to a fresh random 32-byte hex value in
 the protected environment for an open/close session. Close the rehearsal after
 the purchase and refund checks and remove the temporary GitHub secret.

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import test from "node:test";
 import { nextPatchRelease } from "./marketplace-update-fixture.mjs";
+import { sandboxUpdate } from "./sandbox-update.mjs";
 
 import { createMarketplaceWorker } from "../marketplace-worker/src/index.mjs";
 import { createPayPalClient, paypalWebhookVerificationPayload } from "../marketplace-worker/src/paypal.mjs";
@@ -596,8 +597,12 @@ test("a release update preserves existing checkout, download and purchase recove
   const env = environment();
   await createOrder(newWorker(client), env);
 
-  const updated = nextPatchRelease(product);
-  updated.package.sha256 = "c".repeat(64);
+  const patch = nextPatchRelease(product);
+  const run = { head_sha: "a".repeat(40), id: 1, run_attempt: 1 };
+  const updated = sandboxUpdate([product], {
+    productId: product.id, version: patch.version, sourceCommit: run.head_sha,
+    package: { ...patch.package, sha256: "c".repeat(64) },
+  }, run);
   const worker = newWorker(client, { catalog: new Map([[updated.id, updated]]) });
   const olderCheckout = await createOrder(worker, env, "idempotency-older-checkout");
   assert.equal(olderCheckout.status, 404);
