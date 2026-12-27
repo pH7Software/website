@@ -270,14 +270,20 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
       signupResult.textContent = "Each week’s completions must fit within that week’s signups.";
       return;
     }
-    const { previous, recent, change, unfinished } = compareActivation(before, first, after, second);
+    const { previous, recent, change, unfinished, additional } = compareActivation(before, first, after, second);
     const points = Math.abs(change);
     const distance = points < 0.1 ? "less than 0.1" : percent.format(points);
     const movement = change === 0 ? "No change"
       : `${change < 0 ? "Down" : "Up"} ${distance} percentage ${distance === "1" ? "point" : "points"}`;
     const sample = showingExample ? "Sample · " : "";
-    signupResult.textContent = sample + `Completion went from ${percent.format(previous)}% to ${percent.format(recent)}%. ${movement}. `
-      + `${unfinished.toLocaleString("en-US")} of ${after.toLocaleString("en-US")} in the later group hadn’t finished by day seven.`;
+    const rates = percent.format(previous) === percent.format(recent) && change !== 0
+      ? `Both rates round to ${percent.format(recent)}%.`
+      : `Completion went from ${percent.format(previous)}% to ${percent.format(recent)}%.`;
+    const benchmark = additional > 0
+      ? ` To reach the earlier rate, ${(second + additional).toLocaleString("en-US")} would have needed to finish (${additional.toLocaleString("en-US")} more).`
+      : "";
+    signupResult.textContent = sample + `${rates} ${movement}. `
+      + `${unfinished.toLocaleString("en-US")} of ${after.toLocaleString("en-US")} in the later group hadn’t finished by day seven.` + benchmark;
   }
 
   function showValue() {
