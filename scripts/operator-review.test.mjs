@@ -34,9 +34,15 @@ test("the benchmark uses the fewest extra completions that would meet the earlie
   assert.equal(close.additional, 1);
 });
 
-test("an empty group or an impossible count cannot become an activation trend", () => {
+test("a quiet signup week has no rate and cannot create a trend or a target", () => {
+  assert.deepEqual(compareActivation(0, 0, 5, 0), { previous: null, recent: 0, change: null, unfinished: 5, additional: null });
+  assert.deepEqual(compareActivation(5, 2, 0, 0), { previous: 40, recent: null, change: null, unfinished: 0, additional: null });
+  assert.deepEqual(compareActivation(0, 0, 0, 0), { previous: null, recent: null, change: null, unfinished: 0, additional: null });
+});
+
+test("impossible signup counts cannot become an activation trend", () => {
   for (const values of [
-    [0, 0, 10, 2], [5, 1, 0, 0], [10, 11, 15, 3], [1, 1, 2, 3], [8, -1, 5, 3],
+    [0, 1, 10, 2], [5, 1, 0, 1], [-1, 0, 0, 0], [10, 11, 15, 3], [1, 1, 2, 3], [8, -1, 5, 3],
     [5, 1, 6, 1.2], [NaN, 0, 9, 1], [1, 0, Infinity, 0], [Number.MAX_SAFE_INTEGER + 1, 0, 1, 1],
   ]) assert.throws(() => compareActivation(...values), RangeError);
 });
