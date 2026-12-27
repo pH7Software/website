@@ -67,18 +67,22 @@ export function reviewExpiries(due: number, renewed: number, excluded: number, u
 export function compareActivation(previousSignups: number, previousDone: number, recentSignups: number, recentDone: number) {
   const completionRate = (signups: number, completed: number) => {
     if (!Number.isSafeInteger(signups) || !Number.isSafeInteger(completed)
-      || signups < 1 || completed < 0 || completed > signups) {
-      throw new RangeError("Use a non-empty group and count each member who finished at most once.");
+      || signups < 0 || completed < 0 || completed > signups) {
+      throw new RangeError("Use whole counts from zero up to the number of signups.");
     }
-    return completed / signups * 100;
+    return signups === 0 ? null : completed / signups * 100;
   };
   const previous = completionRate(previousSignups, previousDone);
   const recent = completionRate(recentSignups, recentDone);
+  const unfinished = recentSignups - recentDone;
+  if (previous === null || recent === null) {
+    return { previous, recent, change: null, unfinished, additional: null } as const;
+  }
   // Compare counts before rounding. Even 7% of 100 can round up to 8 with Math.ceil().
   const difference = BigInt(recentDone) * BigInt(previousSignups) - BigInt(previousDone) * BigInt(recentSignups);
   const change = Number(difference) * 100 / (previousSignups * recentSignups);
   const additional = difference < 0n ? Number((-difference + BigInt(previousSignups) - 1n) / BigInt(previousSignups)) : 0;
-  return { previous, recent, change, unfinished: recentSignups - recentDone, additional };
+  return { previous, recent, change, unfinished, additional } as const;
 }
 
 export const alternatives = {

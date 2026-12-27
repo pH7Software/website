@@ -94,7 +94,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
         </fieldset>
         <fieldset id="signup-check" class="count-check" hidden>
           <legend>Compare two signup weeks</legend>
-          <p>Pick one step. Compare two full signup weeks that ended at least seven days ago. Give everyone seven days and count each person once.</p>
+          <p>Pick one step. Compare two full signup weeks that ended at least seven days ago. Count each person once. Enter 0 for a confirmed zero. Leave unknown counts blank.</p>
           <details>
             <summary>Where can I find the counts?</summary>
             <p><strong>Email confirmation</strong>Use signup and confirmation dates to count members who confirmed within seven days. If you only have today’s status, leave the fields blank and try the phone check below.</p>
@@ -106,7 +106,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
               <div>
                 <strong>{period}</strong>
                 <label>Signups
-                  <input type="number" inputmode="numeric" min="1" max={Number.MAX_SAFE_INTEGER} required aria-label={period + " signups"} />
+                  <input type="number" inputmode="numeric" min="0" max={Number.MAX_SAFE_INTEGER} required aria-label={period + " signups"} />
                 </label>
                 <label>Finished in 7 days
                   <input type="number" inputmode="numeric" min="0" max={Number.MAX_SAFE_INTEGER} required aria-label={period + " finished in 7 days"} />
@@ -416,7 +416,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     signupResult.textContent = "";
     if (job.value !== "signup") return;
     if (counts.some(input => input.validity.badInput || (input.value !== "" && !input.validity.valid))) {
-      signupResult.textContent = "Use whole counts and at least one signup in each week.";
+      signupResult.textContent = "Use whole counts of zero or more.";
       return;
     }
     if (counts.some(input => !input.value)) return;
@@ -425,12 +425,21 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
       signupResult.textContent = "Each week’s completions must fit within that week’s signups.";
       return;
     }
+    const sample = showingExample ? "Sample · " : "";
     const { previous, recent, change, unfinished, additional } = compareActivation(before, first, after, second);
+    if (change === null) {
+      const earlier = previous === null ? "Earlier week: no signups." : `Earlier week: ${percent.format(previous)}% finished.`;
+      const later = recent === null ? "Later week: no signups." : `Later week: ${percent.format(recent)}% finished.`;
+      const next = recent === null
+        ? "If you expected signups, open your public signup link in a private window and check that the form loads."
+        : "Compare with another full week that had signups.";
+      signupResult.textContent = sample + `${earlier} ${later} ${next}`;
+      return;
+    }
     const points = Math.abs(change);
     const distance = points < 0.1 ? "less than 0.1" : percent.format(points);
     const movement = change === 0 ? "No change"
       : `${change < 0 ? "Down" : "Up"} ${distance} percentage ${distance === "1" ? "point" : "points"}`;
-    const sample = showingExample ? "Sample · " : "";
     const rates = percent.format(previous) === percent.format(recent) && change !== 0
       ? `Both rates round to ${percent.format(recent)}%.`
       : `Completion went from ${percent.format(previous)}% to ${percent.format(recent)}%.`;
