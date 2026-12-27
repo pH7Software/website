@@ -97,7 +97,10 @@ function validMinutes(value: number) {
   return Number.isInteger(value) && value >= 0 && value <= 44640;
 }
 
-export function reviewTime(minutes: number, hourlyValue: number, remaining?: number) {
+type Workload = { earlier: number; later: number };
+export const maxItems = 1_000_000;
+
+export function reviewTime(minutes: number, hourlyValue: number, remaining?: number, workload?: Workload) {
   const hourlyCents = Math.round(hourlyValue * 100);
   if (!validMinutes(minutes) || (remaining !== undefined && !validMinutes(remaining))
     || !Number.isFinite(hourlyValue) || hourlyValue < 0 || hourlyValue > 100000 || hourlyCents / 100 !== hourlyValue) {
@@ -105,10 +108,20 @@ export function reviewTime(minutes: number, hourlyValue: number, remaining?: num
   }
   const value = minutes * hourlyCents / 6000;
   const requiredMinutes = hourlyCents > 0 ? Math.ceil(monthlyPrice * 6000 / hourlyCents) : null;
-  const savedMinutes = remaining === undefined ? null : minutes - remaining;
-  const canCover = requiredMinutes !== null && (savedMinutes ?? minutes) >= requiredMinutes;
-  // An unknown saving contributes nothing. Extra review work increases the hurdle.
-  const gapCentMinutes = Math.max(0, monthlyPrice * 6000 - (savedMinutes ?? 0) * hourlyCents);
+  if (workload && (remaining === undefined || ![workload.earlier, workload.later].every(count =>
+    Number.isInteger(count) && count > 0 && count <= maxItems))) {
+    throw new RangeError("Use two non-empty workloads and both time totals");
+  }
+
+  // Price the later volume at the earlier pace. Keep the ratio exact for the fee and renewal checks.
+  const earlier = BigInt(workload?.earlier ?? 1);
+  const later = BigInt(workload?.later ?? 1);
+  const delta = BigInt(minutes) * later - BigInt(remaining ?? minutes) * earlier;
+  const savedMinutes = remaining === undefined ? null : Number(delta) / Number(earlier);
+  const gap = BigInt(monthlyPrice * 6000) * earlier - delta * BigInt(hourlyCents);
+  // Renewals are priced in whole cents. Round a positive gap up to the next sixtieth of a cent.
+  const gapCentMinutes = gap > 0n ? Number((gap + earlier - 1n) / earlier) : 0;
+  const canCover = savedMinutes === null ? requiredMinutes !== null && minutes >= requiredMinutes : gap <= 0n;
   return { value, requiredMinutes, savedMinutes, canCover, gapCentMinutes };
 }
 

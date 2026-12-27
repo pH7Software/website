@@ -75,6 +75,43 @@ test("review effort reduces the value of the proposal and can increase the work"
   assert.equal(reviewRenewals(20, reviewTime(120, 0, 0)).needed, 3);
 });
 
+test("the later workload can take more time even though each review got faster", () => {
+  const result = reviewTime(120, 40, 150, { earlier: 10, later: 20 });
+  assert.equal(result.savedMinutes, 90);
+  assert.equal(result.canCover, true);
+  assert.equal(reviewRenewals(20, result).needed, 0);
+  const slower = reviewTime(120, 40, 90, { earlier: 20, later: 10 });
+  assert.equal(slower.savedMinutes, -30);
+  assert.equal(slower.gapCentMinutes, 79 * 6000);
+  assert.equal(reviewRenewals(20, slower, 3).shortfall, 1900);
+});
+
+test("a quiet month cannot masquerade as a saving and identical workloads use the same threshold", () => {
+  const same = reviewTime(120, 40, 60, { earlier: 20, later: 10 });
+  assert.equal(same.savedMinutes, 0);
+  assert.equal(reviewRenewals(20, same).needed, 3);
+  assert.deepEqual(reviewTime(201, 19.99, 63, { earlier: 11, later: 11 }), reviewTime(201, 19.99, 63));
+});
+
+test("a fractional minute cannot turn a shortfall into a covered fee", () => {
+  const exact = reviewTime(60, 88.5, 0, { earlier: 3, later: 2 });
+  assert.equal(exact.canCover, true);
+  const close = reviewTime(59, 60, 0, { earlier: 1_000_000, later: 999_999 });
+  assert.equal(close.canCover, false);
+  assert.equal(reviewRenewals(0.01, close, 0).shortfall, 1);
+  assert.equal(reviewRenewals(0.01, close).needed, 1);
+  const large = reviewTime(44640, 100000, 44640, { earlier: 999999, later: 1000000 });
+  assert.equal(large.canCover, true);
+});
+
+test("missing months, zero counts and fractional workloads cannot yield a decision", () => {
+  for (const count of [NaN, Infinity, 0, -1, 0.5, 1_000_001]) {
+    assert.throws(() => reviewTime(60, 40, 10, { earlier: count, later: 1 }), RangeError);
+    assert.throws(() => reviewTime(60, 40, 10, { earlier: 1, later: count }), RangeError);
+  }
+  assert.throws(() => reviewTime(60, 40, undefined, { earlier: 3, later: 1 }), RangeError);
+});
+
 test("a fraction of a cent short still needs one real renewal", () => {
   const close = reviewTime(59, 61.03, 1);
   assert.equal(close.canCover, false);
