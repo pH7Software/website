@@ -7,7 +7,7 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { brandPalettes, scheduleChecks, reviewTime, reviewRenewals, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
+const { brandPalettes, scheduleChecks, reviewTime, reviewRenewals, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("activation compares rates even when more members finish the step", () => {
@@ -212,4 +212,31 @@ test("a scheduled run needs separate evidence of completion, delivery and a usab
   for (const { label, action } of Object.values(scheduleChecks)) {
     assert.ok(!draft.includes(label) && !draft.includes(action));
   }
+});
+
+test("a private log measures each recurring task without carrying over calculator figures", () => {
+  for (const [task, label] of Object.entries({
+    access: "Access errors confirmed", signup: "Finished the same step",
+    operations: "Completions confirmed", renewal: "Renewed automatically",
+  })) {
+    const sheet = reviewSheet(task, new Date(2026, 11, 28, 23, 30));
+    assert.ok(sheet.includes(workflows[task].action));
+    assert.ok(sheet.includes(workflows[task].measure));
+    assert.equal(sheet.split(label).length - 1, 2);
+    assert.match(sheet, /Dec 28, 2026 to Jan 3, 2027/);
+    assert.match(sheet, /Jan 4, 2027 to Jan 10, 2027/);
+    assert.ok(sheet.includes(task === "signup" ? "Review on Jan 18, 2027" : "Review on Jan 11, 2027"));
+    assert.match(sheet, /full month of comparable work/);
+    assert.match(sheet, /proposed US\$59 a month/);
+    assert.doesNotMatch(sheet, /mailto:|@|https?:|trial|subscribe/i);
+  }
+});
+
+test("the log counts calendar days and gives new members the full activation window", () => {
+  const start = new Date(2024, 1, 26);
+  const report = reviewSheet("signup", start);
+  assert.ok(report.includes("Feb 26, 2024 to Mar 3, 2024 · check on Mar 11, 2024"));
+  assert.ok(report.includes("Mar 4, 2024 to Mar 10, 2024 · check on Mar 18, 2024"));
+  assert.match(report, /Review on Mar 18, 2024/);
+  assert.equal(start.getDate(), 26);
 });
