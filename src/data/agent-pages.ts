@@ -116,7 +116,7 @@ In a private terminal on the server, run this once as the deployment user from t
 ${tokenCommand}
 \`\`\`
 
-Keep the token private. Enter it at \`/_install/\` on your HTTPS site. Use the same token to resume setup. Save the admin URL, choose **Remove installer folder** and [lock down the site](${productionGuide}#6-lock-the-installation-down). [Check where setup stopped](${site.origin}/tools/operator-review/#setup).
+Keep the token private. Enter it at \`/_install/\` on your HTTPS site. Use the same token to resume setup. Save the admin URL, choose **Remove the installer** and [lock down the site](${productionGuide}#6-lock-the-installation-down). [Check where setup stopped](${site.origin}/tools/operator-review/#setup).
 
 ## Check a hosting plan before you pay
 

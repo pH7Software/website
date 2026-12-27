@@ -366,7 +366,7 @@ if (currentRelease) {
     const tokenCommand = "php _install/create-install-token.php";
     const startStep = file.endsWith(".html") ? `data-copy-value="${tokenCommand}"` : `\n${tokenCommand}\n`;
     const start = guide.indexOf(startStep);
-    const finish = guide.indexOf("Remove installer folder", start);
+    const finish = guide.indexOf("Remove the installer", start);
     if (start < 0 || finish < 0 || !guide.includes("/tools/operator-review/#setup", finish)) {
       failures.add(`${file} needs a fresh installation command, installer removal and a link to setup help`);
     }
