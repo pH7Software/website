@@ -7,7 +7,7 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { brandPalettes, scheduleChecks, reviewTime, reviewRenewals, reviewExpiries, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
+const { brandPalettes, scheduleChecks, reviewTime, reviewRenewals, reviewExpiries, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, outcomes, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("activation compares rates even when more members finish the step", () => {
@@ -175,6 +175,31 @@ test("operator choices stay distinct and the draft excludes cost inputs", () => 
       assert.doesNotMatch(draft, /minutes|hourly|@/i);
     }
   }
+});
+
+test("owners can report a free result without answering the price question", () => {
+  for (const job of Object.keys(workflows)) {
+    for (const [key, answer] of Object.entries(outcomes)) {
+      const note = interviewDraft("team", job, undefined, undefined, key);
+      assert.ok(note.includes("Free check: " + answer));
+      assert.ok(note.includes(workflows[job].name));
+      assert.doesNotMatch(note, /US\$|trial|budget|price|monthly|weeks affected|led me to that choice|undefined/i);
+    }
+  }
+  const weekly = interviewDraft("team", "signup", "weekly", undefined, "stuck");
+  assert.ok(weekly.includes(frequency.weekly));
+  assert.match(weekly, /Which step did I check/);
+  assert.ok(!weekly.includes("US$"));
+  assert.throws(() => interviewDraft("owner", "access", undefined, "budget", "done"));
+});
+
+test("the free outcome and price answer describe separate choices", () => {
+  const buyer = interviewDraft("owner", "renewal", "repeat", "budget", "done");
+  assert.ok(buyer.includes(outcomes.done));
+  assert.ok(buyer.includes(decisions.budget));
+  assert.ok(buyer.includes("US$59"));
+  assert.ok(!interviewDraft("owner", "renewal", "repeat", "free").includes("Free check:"));
+  assert.ok(!interviewDraft("owner", "setup", "repeat", "budget", "done").includes("Free check:"));
 });
 
 test("the activation follow-up asks for a decision and omits the operator's counts", () => {

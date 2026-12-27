@@ -2,7 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import CopyTextButton from "../../components/CopyTextButton.astro";
 import { releaseSourceUrl, site } from "../../data/site";
-import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPrice, roles, scheduleChecks, workflows } from "../../lib/operator-review";
+import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, monthlyPrice, roles, scheduleChecks, workflows } from "../../lib/operator-review";
 ---
 <BaseLayout title="Community operator review" path="/tools/operator-review/" description="Troubleshoot a first launch, compare signup progress or check the time you spend on renewals, access and site reliability. Your figures stay in your browser.">
   <div class="shell review">
@@ -187,6 +187,10 @@ import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPri
 
     <section class="research" aria-label="Optional research" hidden>
       <p class="eyebrow">Optional research</p>
+      <p id="sample-note" hidden role="status">
+        Trying the example? You can compare costs privately.
+        <button class="text-link" id="own-check" type="button">Clear sample to share feedback</button>
+      </p>
       <div id="recurrence" hidden>
         <label for="weeks">In how many of the past four weeks did you need to do this?</label>
         <select id="weeks" aria-describedby="weeks-hint">
@@ -234,13 +238,15 @@ import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPri
       <details id="feedback">
         <summary>Share your experience</summary>
         <div class="response">
+          <p id="free-hint">Choose your role and one answer to preview your email. The price question is optional.</p>
           {[
             { id: "role", label: "Your role", options: roles },
+            { id: "outcome", label: "How did the free check go?", options: outcomes },
             { id: "choice", label: "What would you choose at this price?", options: decisions },
           ].map(({id,label,options}) => (
             <label>{label}
               <select id={id}>
-                <option value="">Choose an answer</option>
+                <option value="">{id === "choice" ? "Skip the price question" : "Choose an answer"}</option>
                 {Object.entries(options).map(([key,value]) => <option value={key}>{value}</option>)}
               </select>
             </label>
@@ -260,7 +266,7 @@ import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPri
   </div>
 </BaseLayout>
 <script>
-  import { compareActivation, decisions, frequency, hasProposal, interviewDraft, maxItems, monthlyPrice, reviewRenewals, reviewExpiries, reviewSheet, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
+  import { compareActivation, decisions, frequency, outcomes, hasProposal, interviewDraft, maxItems, monthlyPrice, reviewRenewals, reviewExpiries, reviewSheet, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
   const evidence = document.querySelector<HTMLSelectElement>("#evidence")!;
   const action = document.querySelector<HTMLElement>("#action")!;
@@ -285,6 +291,7 @@ import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPri
   const remaining = document.querySelector<HTMLInputElement>("#remaining")!;
   const role = document.querySelector<HTMLSelectElement>("#role")!;
   const weeks = document.querySelector<HTMLSelectElement>("#weeks")!;
+  const outcome = document.querySelector<HTMLSelectElement>("#outcome")!;
   const choice = document.querySelector<HTMLSelectElement>("#choice")!;
   const draft = document.querySelector<HTMLElement>("#draft")!;
   const email = document.querySelector<HTMLAnchorElement>("#email")!;
@@ -305,28 +312,40 @@ import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPri
   const currency = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
 
   const research = document.querySelector<HTMLElement>(".research")!;
+  const sampleNote = research.querySelector<HTMLElement>("#sample-note")!;
   const recurrence = research.querySelector<HTMLElement>("#recurrence")!;
   const offer = research.querySelector<HTMLElement>("#offer")!;
+  const freeHint = research.querySelector<HTMLElement>("#free-hint")!;
   const feedback = research.querySelector<HTMLDetailsElement>("#feedback")!;
   const reply = feedback.querySelector<HTMLElement>("#reply")!;
   const copy = reply.querySelector<HTMLElement>("[data-copy-control]")!;
   const copyStatus = copy.querySelector<HTMLElement>("[aria-live]")!;
 
+  function resetFeedback() {
+    weeks.value = role.value = outcome.value = choice.value = "";
+    feedback.open = false;
+    showDraft();
+  }
+
   function showDraft() {
     const priority = job.value as Priority;
-    const priced = hasProposal(priority);
-    const awaitingFrequency = priced && !weeks.value;
-    offer.hidden = !priced || awaitingFrequency;
-    feedback.hidden = awaitingFrequency;
-    choice.closest("label")!.hidden = !priced;
-    reply.hidden = !job.value || !role.value || awaitingFrequency || (priced && !choice.value);
+    const recurring = hasProposal(priority);
+    sampleNote.hidden = !showingExample;
+    recurrence.hidden = !recurring || showingExample;
+    offer.hidden = !recurring || (!weeks.value && !showingExample);
+    feedback.hidden = showingExample;
+    outcome.closest("label")!.hidden = !recurring;
+    choice.closest("label")!.hidden = offer.hidden;
+    freeHint.hidden = !recurring;
+    reply.hidden = showingExample || !job.value || !role.value || (recurring && !choice.value && !outcome.value);
     copyStatus.textContent = "";
     copy.dataset.copyValue = "";
     draft.textContent = "";
     email.removeAttribute("href");
     if (reply.hidden) return;
     const body = interviewDraft(role.value as keyof typeof roles, priority,
-      weeks.value as keyof typeof frequency, choice.value as keyof typeof decisions);
+      weeks.value as keyof typeof frequency, choice.value as keyof typeof decisions,
+      outcome.value as keyof typeof outcomes);
     draft.textContent = body;
     copy.dataset.copyValue = body;
     email.href = `mailto:${email.dataset.recipient}?subject=pH7Builder%20operator%20review&body=${encodeURIComponent(body)}`;
@@ -411,7 +430,7 @@ import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPri
     const minutesAfter = remaining.valueAsNumber;
     const baseline = reviewTime(minutes.valueAsNumber, hourly.valueAsNumber);
     estimate.textContent = `${sample}Time spent ${compare ? "in the earlier month" : "last month"} was worth ${currency.format(baseline.value)} before any savings.`
-      + (showingExample ? " Choose Clear to start with your own figures." : "");
+      + (showingExample ? " Clear the sample to enter your figures." : "");
     if (!remaining.validity.valid) {
       threshold.textContent = "Use whole minutes from 0 to 44,640 for the second total.";
       return;
@@ -556,7 +575,6 @@ import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPri
     document.querySelector<HTMLElement>("#run-check")!.hidden = priority !== "operations";
     document.querySelector<HTMLElement>("#schedule-guide")!.hidden = priority !== "operations";
     research.hidden = !job.value;
-    recurrence.hidden = !recurring;
     document.querySelector<HTMLElement>("#recovery")!.hidden = job.value !== "setup";
     document.querySelector<HTMLElement>("#membership")!.hidden = priority !== "membership";
     document.querySelector<HTMLElement>("#permissions")!.hidden = priority !== "membership";
@@ -576,9 +594,8 @@ import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPri
     compareVolume.checked = false;
     earlier.value = later.value = "";
     setVolumeMode();
-    remaining.value = contribution.value = eligible.value = weeks.value = role.value = choice.value = "";
-    feedback.open = false;
-    showDraft();
+    remaining.value = contribution.value = eligible.value = "";
+    resetFeedback();
     weeklyLog.open = false;
     logStatus.textContent = "";
     const units = {
@@ -608,21 +625,24 @@ import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPri
   for (const input of [minutes, hourly, remaining, earlier, later, contribution, eligible]) {
     input.addEventListener("input", showValue);
   }
-  job.addEventListener("change", () => {
+  function startTask() {
     showingExample = false;
     minutes.value = hourly.value = "";
     letters.value = letters.defaultValue;
     palette.selectedIndex = 0;
     showTask();
     showValue();
-  });
+  }
+  job.addEventListener("change", startTask);
   for (const select of [weeks, role]) select.addEventListener("change", () => {
     choice.value = "";
     showDraft();
   });
+  outcome.addEventListener("change", showDraft);
   choice.addEventListener("change", showDraft);
   document.querySelector("#example")!.addEventListener("click", () => {
     showingExample = true;
+    resetFeedback();
     if (job.value === "signup") {
       const sample = ["50", "30", "70", "35"];
       counts.forEach((input, index) => input.value = sample[index]);
@@ -644,19 +664,19 @@ import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPri
     eligible.value = job.value === "renewal" ? "4" : "";
     showValue();
   });
-  document.querySelector("#clear")!.addEventListener("click", () => {
-    showingExample = false;
-    minutes.value = hourly.value = "";
-    job.selectedIndex = 0;
-    showTask();
-    showValue();
+  function restartCheck() {
+    startTask();
     job.focus({ preventScroll: true });
     job.scrollIntoView({ block: "nearest" });
+  }
+  document.querySelector("#own-check")!.addEventListener("click", restartCheck);
+  document.querySelector("#clear")!.addEventListener("click", () => {
+    job.selectedIndex = 0;
+    restartCheck();
   });
   const shortcut = location.hash.slice(1);
   if (["setup", "brand", "membership", "signup", "renewal", "operations"].includes(shortcut)) job.value = shortcut;
-  showTask();
-  showValue();
+  startTask();
 </script>
 
 <style>
@@ -723,6 +743,7 @@ import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPri
   #estimate { margin: 0; }
   .research { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 2rem; }
   .research p { max-width: 72ch; }
+  #sample-note button { padding: 0; min-height: 2.75rem; font: inherit; cursor: pointer; }
   #weekly-log { margin-bottom: 1rem; }
   #log-preview { max-height: 18rem; overflow: auto; }
   .compare-toggle { display: flex; align-items: center; gap: .65rem; margin: .55rem 0; min-height: 2.75rem; cursor: pointer; }
