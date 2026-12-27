@@ -7,7 +7,7 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { brandPalettes, scheduleChecks, reviewTime, reviewRenewals, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
+const { brandPalettes, scheduleChecks, reviewTime, reviewRenewals, reviewExpiries, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("activation compares rates even when more members finish the step", () => {
@@ -94,6 +94,19 @@ test("only whole additional renewals can cover the fee", () => {
   for (const value of [-1, NaN, Infinity, 100001, 1.001]) {
     assert.throws(() => reviewRenewals(value), RangeError);
   }
+});
+
+test("a weekly review removes confirmed, excluded and unverified accounts before considering reminders", () => {
+  assert.deepEqual(reviewExpiries(12, 6, 2, 3), { toReview: 1, unverified: 3 });
+  assert.deepEqual(reviewExpiries(0, 0, 0, 0), { toReview: 0, unverified: 0 });
+  assert.deepEqual(reviewExpiries(4, 0, 0, 4), { toReview: 0, unverified: 4 });
+  assert.throws(() => reviewExpiries(4, 2, 1, 2), RangeError);
+  for (const count of [-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => reviewExpiries(count, 0, 0, 0), RangeError);
+    assert.throws(() => reviewExpiries(4, 0, 0, count), RangeError);
+  }
+  const log = reviewSheet("renewal", new Date(2026, 11, 28));
+  assert.equal(log.split("Unverified: ___  Left to review: ___").length - 1, 2);
 });
 
 test("the available renewals bound what the operator could cover", () => {
