@@ -196,7 +196,9 @@ private verification run is needed before the next release.
 
 Normal pull requests run deterministic catalogue, Worker, safety and site
 checks. The catalogue-wide Worker test exercises each listing with simulated
-PayPal, including order isolation, checkout, delivery and recovery. To repeat
+PayPal, including order isolation, checkout and delivery. It then simulates
+a newer listing and checks that recovery still gives the buyer the original
+filename, checksum and exact bytes. To repeat
 it with exact private release ZIPs, place the reviewed archives in a temporary
 private directory and run `MARKETPLACE_TEST_PACKAGE_DIRECTORY=/path/to/archives
 node --test scripts/marketplace-worker.test.mjs`. The test verifies every

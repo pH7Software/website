@@ -982,8 +982,13 @@ test("every catalogue product supports isolated payment, exact delivery and reco
     assert.equal(download.status, 200);
     assert.equal(download.headers.get("Content-Disposition"), `attachment; filename="${release.package.filename}"`);
     assert.equal(download.headers.get("X-Package-SHA256"), release.package.sha256);
-    assert.deepEqual(Buffer.from(await download.arrayBuffer()), packageBytes.get(release.id));
-    const recovery = await worker.fetch(request("/v1/recover", {
+    assert.ok(Buffer.from(await download.arrayBuffer()).equals(packageBytes.get(release.id)), release.id);
+
+    // A new release can go live before a buyer asks for a replacement link.
+    const next = nextPatchRelease(release);
+    next.package.sha256 = createHash("sha256").update(next.package.filename).digest("hex");
+    const afterUpdate = newWorker(client, { catalog: new Map(simulatedCatalog).set(release.id, next) });
+    const recovery = await afterUpdate.fetch(request("/v1/recover", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ orderId: "ORDER123456789", email: "buyer@example.com" }),
     }), env);
@@ -991,9 +996,11 @@ test("every catalogue product supports isolated payment, exact delivery and reco
     const receipt = await recovery.json();
     assert.equal(receipt.filename, purchase.filename);
     assert.equal(receipt.sha256, purchase.sha256);
-    const recovered = await worker.fetch(new Request(receipt.downloadUrl), env);
+    const recovered = await afterUpdate.fetch(new Request(receipt.downloadUrl), env);
+    assert.equal(recovered.status, 200, release.id);
+    assert.equal(recovered.headers.get("Content-Disposition"), `attachment; filename="${release.package.filename}"`);
     assert.equal(recovered.headers.get("X-Package-SHA256"), release.package.sha256);
-    assert.deepEqual(Buffer.from(await recovered.arrayBuffer()), packageBytes.get(release.id));
+    assert.ok(Buffer.from(await recovered.arrayBuffer()).equals(packageBytes.get(release.id)), release.id);
     assert.equal(client.state.captureCalls, 1);
   }
 });
