@@ -55,6 +55,15 @@ export const scheduleChecks = {
   },
 } as const;
 
+// One snapshot of memberships due. A receipt for the current term is not a renewal.
+export function reviewExpiries(due: number, renewed: number, excluded: number, unverified: number) {
+  if (![due, renewed, excluded, unverified].every(count => Number.isSafeInteger(count) && count >= 0)
+    || renewed + excluded + unverified > due) {
+    throw new RangeError("Count each expiring membership once.");
+  }
+  return { toReview: due - renewed - excluded - unverified, unverified };
+}
+
 export function compareActivation(previousSignups: number, previousDone: number, recentSignups: number, recentDone: number) {
   const completionRate = (signups: number, completed: number) => {
     if (!Number.isSafeInteger(signups) || !Number.isSafeInteger(completed)
@@ -152,7 +161,7 @@ export function hasProposal(priority: Priority): priority is Workflow {
 const weeklyMeasures = {
   access: "Settled payments checked: ___  Access errors confirmed: ___  Corrected: ___",
   signup: "Signups: ___  Finished the same step within seven days: ___  Step: ___",
-  renewal: "Memberships due: ___  Renewed automatically: ___  Other confirmed renewals: ___",
+  renewal: "Memberships due: ___  Renewed automatically: ___  Other confirmed renewals: ___\nExcluded: ___  Unverified: ___  Left to review: ___",
   operations: "Runs due: ___  Completions confirmed: ___  Missed runs: ___  Unknown: ___",
 } satisfies Record<Workflow, string>;
 
