@@ -70,3 +70,9 @@ export const footerNavigation = [
     ],
   },
 ] as const;
+
+export const siteCosts = {
+  title: "What does it cost to run a site?",
+  core: "You can run a community and sell memberships with the free core. pH7Builder charges no per-member fee and takes no cut of your sales.",
+  services: "Budget for your domain, hosting, email and backups. Your payment provider may charge processing fees. Marketplace modules are optional.",
+} as const;
