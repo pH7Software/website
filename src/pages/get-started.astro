@@ -2,7 +2,7 @@
 import ArrowIcon from "../components/ArrowIcon.astro";
 import CopyTextButton from "../components/CopyTextButton.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { installCommand, releaseSourceUrl, releaseZipUrl, site, siteCosts, trialCommand } from "../data/site";
+import { hostingGuide, hostingQuestions, hostingRequest, installCommand, releaseSourceUrl, releaseZipUrl, site, siteCosts, trialCommand } from "../data/site";
 ---
 
 <BaseLayout title="Get pH7Builder" description="Try pH7Builder locally with Docker or install the free, self-hosted release on your server using the ZIP or Composer." path="/get-started/">
@@ -34,7 +34,22 @@ import { installCommand, releaseSourceUrl, releaseZipUrl, site, siteCosts, trial
     <section id="production" aria-labelledby="release-title">
       <p class="eyebrow">Published release · {site.latestRelease}</p>
       <h2 id="release-title">On your server</h2>
-      <p>You’ll need {site.latestReleaseRequirements}. The ZIP includes production dependencies.</p>
+      <p>Plan for {site.latestReleaseRequirements}.</p>
+      <details id="hosting">
+        <summary>Will my hosting plan work?</summary>
+        <p>Ask your provider before you pay. You need a terminal to create your private installer token, even if you upload the ZIP through a file manager.</p>
+        <p><strong>{hostingRequest}</strong></p>
+        <ol>
+          {hostingQuestions.map(question => <li>{question}</li>)}
+        </ol>
+        <CopyTextButton
+          value={[hostingRequest, "", ...hostingQuestions.map(question => "- " + question), "", hostingGuide].join("\n")}
+          label="Copy questions for my host"
+          successMessage="Questions copied. Paste them into your support request."
+        />
+        <p>Check the <a href={hostingGuide}>full extension list</a>. Keep the token private. Leave FFmpeg blank unless you process uploaded videos.</p>
+      </details>
+      <p>For a manual upload, choose the release ZIP below. It includes the dependencies, so you can skip Composer.</p>
       <div class="hero-actions">
         <a class="button" href={releaseZipUrl}>Download {site.latestRelease} ZIP<ArrowIcon /></a>
         <a href={releaseZipUrl + ".sha256"}>SHA-256 checksum</a>
@@ -74,6 +89,13 @@ import { installCommand, releaseSourceUrl, releaseZipUrl, site, siteCosts, trial
     border-radius: var(--radius);
     background: var(--paper-strong);
   }
+  #hosting {
+    margin-block: 1rem;
+    border-block: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  #hosting summary { cursor: pointer; font-weight: 800; padding-block: .9rem; }
+  #hosting p:last-child { margin-block: 1rem; font-size: .95rem; }
   .get-grid h2 { margin-bottom: 1rem; font-size: clamp(2rem, 3.6vw, 3.25rem); }
   .get-grid h3 { margin: 1.6rem 0 .7rem; }
   .get-grid :global(.copy-text-control) + p { margin-top: 1.5rem; }
