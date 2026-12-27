@@ -11,6 +11,7 @@ import {
   isMarketplaceCheckoutReady,
   marketplaceAvailability,
   marketplaceCompatibility,
+  compatibilityWarning,
   normalizeUsdAmount,
   parseUsdCents,
   validateMarketplaceConfig,
@@ -171,4 +172,15 @@ test("version checks match declared ranges and reject unknown or newer core vers
   assert.equal(marketplaceCompatibility(compatibility, "20.1.0").php, "unchecked");
   assert.equal(marketplaceCompatibility(compatibility, "20.1.0", "8.5-dev").php, "invalid");
   assert.equal(marketplaceCompatibility({ ...compatibility, php: "^8.3" }, "20.1.0", "9.0").php, "outside");
+});
+
+test("a version warning clears only once both published requirements match", () => {
+  const check = (core, php) => compatibilityWarning(marketplaceCompatibility(product.compatibility, core, php));
+  assert.equal(check("20.2.0", "8.5.1"), null);
+  assert.match(check("20.2.0", ""), /Check PHP/);
+  assert.match(check("20.2.0", "8.6.1"), /PHP version is outside/);
+  assert.match(check("20.2.0", "8.5-dev"), /stable PHP/);
+  assert.match(check("20.2.1", "8.5"), /newer/);
+  assert.match(check("20.0.1", "8.5"), /upgrade/);
+  assert.match(check("20.2", "8.5"), /complete pH7Builder/);
 });
