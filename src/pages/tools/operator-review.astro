@@ -157,6 +157,12 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
         </p>
         <strong>How to measure it</strong>
         <p id="measure"></p>
+        <details id="weekly-log">
+          <summary>Track this for two weeks</summary>
+          <p>Compare time spent and problems fixed each week. The blank log leaves out your calculator entries.</p>
+          <pre id="log-preview" tabindex="0" aria-label="Private two-week log"></pre>
+          <CopyTextButton value="" label="Copy blank log" successMessage="Log copied. Paste it into your private notes." />
+        </details>
         <p id="estimate">Enter both figures to estimate the monthly cost of your time.</p>
       </section>
     </div>
@@ -222,10 +228,14 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
   </div>
 </BaseLayout>
 <script>
-  import { compareActivation, decisions, frequency, hasProposal, interviewDraft, monthlyPrice, reviewRenewals, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
+  import { compareActivation, decisions, frequency, hasProposal, interviewDraft, monthlyPrice, reviewRenewals, reviewSheet, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
   const evidence = document.querySelector<HTMLSelectElement>("#evidence")!;
   const action = document.querySelector<HTMLElement>("#action")!;
+  const weeklyLog = document.querySelector<HTMLDetailsElement>("#weekly-log")!;
+  const logCopy = weeklyLog.querySelector<HTMLElement>("[data-copy-control]")!;
+  const logStatus = logCopy.querySelector<HTMLElement>("[aria-live]")!;
+  const logPreview = weeklyLog.querySelector<HTMLPreElement>("pre")!;
   evidence.addEventListener("change", () => {
     const check = scheduleChecks[evidence.value as keyof typeof scheduleChecks];
     action.textContent = check?.action ?? workflows.operations.action;
@@ -446,21 +456,21 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
 
   function showTask() {
     const priority = job.value as Priority;
-    const item = hasProposal(priority) ? workflows[priority] : undefined;
+    const recurring = hasProposal(priority);
     const alternative = document.querySelector<HTMLElement>("#alternative")!;
     evidence.value = "";
     document.querySelector<HTMLElement>("#run-check")!.hidden = priority !== "operations";
     document.querySelector<HTMLElement>("#schedule-guide")!.hidden = priority !== "operations";
     research.hidden = !job.value;
-    recurrence.hidden = !item;
+    recurrence.hidden = !recurring;
     document.querySelector<HTMLElement>("#recovery")!.hidden = job.value !== "setup";
     document.querySelector<HTMLElement>("#membership")!.hidden = priority !== "membership";
     document.querySelector<HTMLElement>("#permissions")!.hidden = priority !== "membership";
     document.querySelector<HTMLElement>("#brand")!.hidden = priority !== "brand";
     document.querySelector<HTMLElement>("#design")!.hidden = priority !== "brand";
-    document.querySelector<HTMLElement>("#results")!.hidden = !item;
-    document.querySelector<HTMLElement>("#calculator")!.hidden = !item;
-    alternative.hidden = Boolean(item);
+    document.querySelector<HTMLElement>("#results")!.hidden = !recurring;
+    document.querySelector<HTMLElement>("#calculator")!.hidden = !recurring;
+    alternative.hidden = recurring;
     if (priority === "brand") previewPalette();
     alternative.textContent = extraQuestions[priority] ?? "";
     signupCheck.hidden = job.value !== "signup";
@@ -469,7 +479,13 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
     remaining.value = contribution.value = eligible.value = weeks.value = role.value = choice.value = "";
     feedback.open = false;
     showDraft();
-    if (!item) return;
+    weeklyLog.open = false;
+    logStatus.textContent = "";
+    const log = recurring ? reviewSheet(priority, new Date()) : "";
+    logPreview.textContent = log;
+    logCopy.dataset.copyValue = log;
+    if (!recurring) return;
+    const item = workflows[priority];
     document.querySelector("#question")!.textContent = item.question;
     action.textContent = item.action;
     document.querySelector("#measure")!.textContent = item.measure;
@@ -586,6 +602,8 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
   #estimate { margin: 0; }
   .research { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 2rem; }
   .research p { max-width: 72ch; }
+  #weekly-log { margin-bottom: 1rem; }
+  #log-preview { max-height: 18rem; overflow: auto; }
   .threshold:empty, [hidden] { display: none; }
   .threshold { border-left: 4px solid var(--lime-dark); padding-left: 1rem; font-weight: bold; }
   summary { cursor: pointer; font-weight: 800; padding: .8rem 0; }

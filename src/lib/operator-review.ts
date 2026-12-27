@@ -149,6 +149,48 @@ export function hasProposal(priority: Priority): priority is Workflow {
   return Object.hasOwn(workflows, priority);
 }
 
+const weeklyMeasures = {
+  access: "Settled payments checked: ___  Access errors confirmed: ___  Corrected: ___",
+  signup: "Signups: ___  Finished the same step within seven days: ___  Step: ___",
+  renewal: "Memberships due: ___  Renewed automatically: ___  Other confirmed renewals: ___",
+  operations: "Runs due: ___  Completions confirmed: ___  Missed runs: ___  Unknown: ___",
+} satisfies Record<Workflow, string>;
+
+export function reviewSheet(task: Workflow, start: Date) {
+  const item = workflows[task];
+  // Count local calendar dates, including weeks when the clocks change.
+  const date = (offset: number) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset, 12)
+    .toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  // Every signup needs seven full days after the last signup date in the group.
+  const wait = task === "signup" ? 7 : 0;
+  const week = (offset: number) => [
+    date(offset) + " to " + date(offset + 6) + " · check on " + date(offset + 7 + wait),
+    weeklyMeasures[task],
+    "Minutes spent checking and fixing: ___  False alarms: ___",
+    "What did I change? ___  How did I confirm it worked? ___",
+  ].join("\n");
+
+  return [
+    "pH7Builder | " + item.name,
+    "Private notes. Use totals only. Leave out names, payment IDs and logs.",
+    week(0),
+    week(7),
+    "How to check",
+    item.action,
+    item.measure,
+    "Review on " + date(14 + wait),
+    "Did the problem recur? ___  Did fixing it once solve it? ___",
+    "Which step could a weekly report replace? ___  What would still need my judgement? ___",
+    "Monthly decision",
+    "Use a full month of comparable work. Include time spent reading the report and following up.",
+    "Minutes saved: ___ ÷ 60 × US$___ per hour = US$___",
+    "Extra sales you can verify, after fees and costs: US$___",
+    "Value of time saved + extra net sales − other costs = US$___ per month",
+    "Exclude sales that would have happened anyway. Count each benefit once.",
+    "Would that cover the proposed US$" + monthlyPrice + " a month for one live site? ___  If unsure, keep the free check.",
+  ].join("\n\n") + "\n";
+}
+
 const followUp = {
   setup: "Where did setup stop? What did I try next? ",
   membership: "What did I expect a new member to be able to do? What happened instead? ",
