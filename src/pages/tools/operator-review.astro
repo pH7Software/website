@@ -69,8 +69,13 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
         </section>
         <fieldset id="signup-check" hidden>
           <legend>Compare two signup weeks</legend>
-          <p>Pick one step, like confirming an email address. Compare two full signup weeks that ended at least seven days ago. Give each person seven days and count them once.</p>
-          <p>For first payments, open <strong>Admin → Billing → Memberships List</strong>. If you see <strong>Last 30 days and first-week payments</strong>, select it. For each week, enter all new accounts under “Signups” and those that paid through PayPal under “Finished in 7 days”.</p>
+          <p>Pick one step. Compare two full signup weeks that ended at least seven days ago. Give everyone seven days and count each person once.</p>
+          <details>
+            <summary>Where can I find the counts?</summary>
+            <p><strong>Email confirmation</strong>Use signup and confirmation dates to count members who confirmed within seven days. If you only have today’s status, leave the fields blank and try the phone check below.</p>
+            <p>If you see <b>Pending account activation</b> under <b>Member registrations</b> in admin, check which step needs attention now. Someone who confirmed on day nine is no longer waiting, but missed the seven-day window.</p>
+            <p><strong>First payment</strong>In Admin → Billing → Memberships List, look for “Last 30 days and first-week payments”. Enter the new accounts for each week under “Signups” and the number who paid through PayPal under “Finished in 7 days”.</p>
+          </details>
           <div class="pair">
             {["Earlier week", "Later week"].map((period) => (
               <div>
