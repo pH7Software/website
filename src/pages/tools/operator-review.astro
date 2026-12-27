@@ -236,7 +236,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
         <p>I’m exploring <span id="proposal"></span>. You’d set it up yourself, with email support. You can keep using this check for free.</p>
         <p>My proposed price is <strong>US${monthlyPrice} a month for one production site</strong>. I’m considering a 14-day trial without a card, followed by an explicit choice to subscribe. You could cancel online and keep access through the paid period. This is a proposal. There’s nothing to buy here.</p>
         <div id="follow-up" hidden>
-          <label class="compare-toggle">
+          <label class="review-toggle">
             <input type="checkbox" id="compare-volume" aria-controls="monthly-counts" />
             Compare two months with different workloads
           </label>
@@ -268,7 +268,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
       </div>
       <h2 id="alternative" hidden></h2>
       <details id="feedback">
-        <summary>Share your experience</summary>
+        <summary>Share feedback or volunteer for a follow-up</summary>
         <div class="response">
           <p id="free-hint">Choose your role and one answer to preview your email. The price question is optional.</p>
           {[
@@ -285,6 +285,10 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
           ))}
           <div id="reply" hidden>
             <p>Check the draft and add your experience in your email app. Leave out member details, payment references and server logs. Calculator figures stay out of the draft.</p>
+            <label class="review-toggle">
+              <input type="checkbox" id="research-reply" autocomplete="off" aria-controls="draft" />
+              I’m open to one follow-up email about my experience.
+            </label>
             <pre id="draft"></pre>
             <div class="actions">
               <a class="button button-secondary button-small" id="email" data-recipient={site.contactEmail}>Open email draft</a>
@@ -350,6 +354,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
   const freeHint = research.querySelector<HTMLElement>("#free-hint")!;
   const feedback = research.querySelector<HTMLDetailsElement>("#feedback")!;
   const reply = feedback.querySelector<HTMLElement>("#reply")!;
+  const allowReply = reply.querySelector<HTMLInputElement>("#research-reply")!;
   const copy = reply.querySelector<HTMLElement>("[data-copy-control]")!;
   const copyStatus = copy.querySelector<HTMLElement>("[aria-live]")!;
 
@@ -359,7 +364,9 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     showDraft();
   }
 
-  function showDraft() {
+  function showDraft(event?: Event) {
+    // Permission applies only to the answers the operator reviewed.
+    if (event?.target !== allowReply) allowReply.checked = false;
     const priority = job.value as Priority;
     const recurring = hasProposal(priority);
     sampleNote.hidden = !showingExample;
@@ -377,7 +384,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     if (reply.hidden) return;
     const body = interviewDraft(role.value as keyof typeof roles, priority,
       weeks.value as keyof typeof frequency, choice.value as keyof typeof decisions,
-      outcome.value as keyof typeof outcomes);
+      outcome.value as keyof typeof outcomes, allowReply.checked);
     draft.textContent = body;
     copy.dataset.copyValue = body;
     email.href = `mailto:${email.dataset.recipient}?subject=pH7Builder%20operator%20review&body=${encodeURIComponent(body)}`;
@@ -688,8 +695,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     choice.value = "";
     showDraft();
   });
-  outcome.addEventListener("change", showDraft);
-  choice.addEventListener("change", showDraft);
+  for (const field of [outcome, choice, allowReply]) field.addEventListener("change", showDraft);
   document.querySelector("#example")!.addEventListener("click", () => {
     showingExample = true;
     resetFeedback();
@@ -797,8 +803,8 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
   #sample-note button { padding: 0; min-height: 2.75rem; font: inherit; cursor: pointer; }
   #weekly-log { margin-bottom: 1rem; }
   #log-preview { max-height: 18rem; overflow: auto; }
-  .compare-toggle { display: flex; align-items: center; gap: .65rem; margin: .55rem 0; min-height: 2.75rem; cursor: pointer; }
-  .compare-toggle input { width: 1.25rem; min-height: 1.25rem; height: 1.25rem; flex-shrink: 0; margin: 0; accent-color: var(--ink); }
+  .review-toggle { display: flex; align-items: center; gap: .65rem; margin: .55rem 0; min-height: 2.75rem; cursor: pointer; }
+  .review-toggle input { width: 1.25rem; min-height: 1.25rem; height: 1.25rem; flex-shrink: 0; margin: 0; accent-color: var(--ink); }
   #monthly-counts { padding: 1rem; margin-bottom: 1rem; border-radius: .5rem; background: var(--blue-soft); }
   #monthly-counts p { margin: 0 0 .9rem; }
   #monthly-counts input { margin-bottom: 0; }
