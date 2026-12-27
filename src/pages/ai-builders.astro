@@ -3,9 +3,7 @@ import ArrowIcon from "../components/ArrowIcon.astro";
 import CtaBand from "../components/CtaBand.astro";
 import CopyTextButton from "../components/CopyTextButton.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { site } from "../data/site";
-
-const installCommand = `composer create-project ph7software/ph7builder:${site.latestRelease} my-dating-app --no-dev --prefer-dist`;
+import { installCommand, site } from "../data/site";
 ---
 
 <BaseLayout title="pH7Builder for AI builders" description="Give Codex, Claude Code or another AI coding agent an established open-source dating and community foundation to understand, customise and test." path="/ai-builders/">
