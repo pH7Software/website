@@ -295,6 +295,10 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
         failures.add(`${route} ${error.message}`);
       }
       if (eligible) {
+        if (!html.includes('id="check-compatibility"') || !html.includes('data-compatibility-outcome')
+          || !html.includes('data-version-reminder hidden') || !html.includes('href="#check-compatibility"')) {
+          failures.add(`Missing version check or reminder for ${product.id}`);
+        }
         const card = cards.find((item) => item.includes(`href="${route}"`)) ?? "";
         const { minimum, suggested } = product.pricing;
         const amounts = card.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");

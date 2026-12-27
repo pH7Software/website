@@ -21,7 +21,7 @@ const { products, compact = false } = Astro.props;
     <label>PHP version (optional) <input name="php" type="text" placeholder="e.g. 8.5.1" maxlength="24" autocomplete="off" /></label>
     <button type="submit" class="button button-small">Check compatibility</button>
   </form>
-  <p class="compatibility-note">This checks the published version ranges in your browser. If your version is too old, <a href="/doc/en/upgrade/">review the upgrade guide</a>.</p>
+  <p class="compatibility-note">Your versions stay in this tab. Editing either field clears the check. If your version is too old, <a href="/doc/en/upgrade/">review the upgrade guide</a>.</p>
   <ul class="compatibility-results" data-compatibility-results hidden aria-live="polite" aria-atomic="true">
     {products.map((product) => (
       <li data-product-compatibility={JSON.stringify(product.compatibility)}>
@@ -30,16 +30,15 @@ const { products, compact = false } = Astro.props;
           : <strong>{product.name}</strong>}
         <span>pH7Builder {coreCompatibilityLabel(product)} · PHP {phpCompatibilityLabel(product)}</span>
         <span data-compatibility-outcome></span>
-        <small>{marketplaceAvailability(product).label}{!product.purchasable && " · Purchase unavailable"}</small>
+        {!product.purchasable && <small>{marketplaceAvailability(product).label} · Purchase unavailable</small>}
       </li>
     ))}
   </ul>
 </section>
 
 <script>
-  import { marketplaceCompatibility } from "../lib/marketplace.mjs";
-  import { site } from "../data/site";
-import type { MarketplaceProduct } from "../lib/marketplace.mjs";
+  import { compatibilityWarning, marketplaceCompatibility } from "../lib/marketplace.mjs";
+  import type { MarketplaceProduct } from "../lib/marketplace.mjs";
 
   const key = "ph7builder-marketplace-versions";
   document.querySelectorAll<HTMLElement>("[data-compatibility]").forEach((panel) => {
@@ -49,19 +48,21 @@ import type { MarketplaceProduct } from "../lib/marketplace.mjs";
     const php = form?.querySelector<HTMLInputElement>('[name="php"]');
     if (!form || !results || !core || !php) return;
 
+    const reminder = panel.closest("#checkout")?.querySelector<HTMLElement>("[data-version-reminder]");
+    const warning = reminder?.querySelector("span");
+
     function showResults() {
       results!.querySelectorAll<HTMLElement>("[data-product-compatibility]").forEach((item) => {
         const compatibility = JSON.parse(item.dataset.productCompatibility!) as MarketplaceProduct["compatibility"];
         const status = marketplaceCompatibility(compatibility, core!.value, php!.value);
         const output = item.querySelector<HTMLElement>("[data-compatibility-outcome]")!;
-        if (status.core === "invalid") output.textContent = "Enter the complete pH7Builder version, such as 20.2.0.";
-        else if (status.core === "below") output.textContent = `Your version is below the minimum (${compatibility.pH7Builder.min}). Check the upgrade guide first.`;
-        else if (status.core === "above") output.textContent = "Your version is newer than the documented range. Check back for confirmed compatibility.";
-        else if (status.php === "invalid") output.textContent = "pH7Builder version fits. Enter a stable PHP version, such as 8.5.1.";
-        else if (status.php === "outside") output.textContent = "pH7Builder version fits, but your PHP version is outside the documented range.";
-        else if (status.php === "unchecked") output.textContent = "pH7Builder version fits. Check PHP compatibility before purchasing.";
-        else output.textContent = "Both version requirements match. Review the installation requirements before purchasing.";
-        output.dataset.match = status.core === "within" && status.php === "within" ? "yes" : "check";
+        const message = compatibilityWarning(status);
+        output.textContent = message ?? "Both versions match the published requirements.";
+        output.dataset.match = message ? "check" : "yes";
+        if (reminder && warning) {
+          warning.textContent = message ?? "";
+          reminder.hidden = !message;
+        }
       });
       results!.hidden = false;
     }
@@ -80,7 +81,11 @@ import type { MarketplaceProduct } from "../lib/marketplace.mjs";
       showResults();
       try { sessionStorage.setItem(key, JSON.stringify({ core: core.value, php: php.value })); } catch { /* optional storage */ }
     });
-    form.addEventListener("input", () => { results.hidden = true; });
+    form.addEventListener("input", () => {
+      results.hidden = true;
+      if (reminder) reminder.hidden = true;
+      try { sessionStorage.removeItem(key); } catch { /* optional storage */ }
+    });
   });
 </script>
 
@@ -98,7 +103,8 @@ import type { MarketplaceProduct } from "../lib/marketplace.mjs";
   .compatibility-results { display: grid; gap: .65rem; list-style: none; margin: 0; padding: 0; }
   .compatibility-results li { display: grid; gap: .2rem; border-top: 1px solid var(--line); padding-top: .65rem; font-size: .9rem; }
   .compatibility-results li span, .compatibility-results small { color: var(--ink-soft); }
-  .compatibility-results [data-match="yes"] { color: var(--ink); font-weight: 700; }
+  .compatibility-results [data-match] { color: var(--ink); font-weight: 700; }
+  .compatibility-results [data-match="check"] { border-left: .2rem solid var(--coral); padding-left: .6rem; }
   .compatibility-check [hidden] { display: none; }
   @media (max-width: 620px) { form label, form button { flex-basis: 100%; } }
 </style>
