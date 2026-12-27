@@ -17,7 +17,7 @@ import { launchChecklist, milestones, productTypes } from "../../lib/launch-chec
       <div class="controls-inner">
         <div class="panel-heading">
           <span>01</span>
-          <div><h2 id="checklist-controls-title">Choose the work</h2><p>Your progress stays in this browser.</p></div>
+          <div><h2 id="checklist-controls-title">Choose the work</h2><p>Tick each step as you test it.</p></div>
         </div>
         <label>Type of product
           <select data-product-type>
@@ -32,11 +32,11 @@ import { launchChecklist, milestones, productTypes } from "../../lib/launch-chec
         <div class="progress-card">
           <strong data-progress-text>0 of 0 complete</strong>
           <div class="progress-track" aria-hidden="true"><span data-progress-bar></span></div>
-          <small>Progress is stored locally on this device.</small>
+          <small data-save-status role="status">Print a copy to keep your progress.</small>
         </div>
         <div class="control-actions">
           <button class="button button-dark button-small" type="button" data-print>Print checklist</button>
-          <button class="text-button" type="button" data-clear>Clear saved progress</button>
+          <button class="text-button" type="button" data-clear>Clear progress</button>
         </div>
       </div>
     </aside>
@@ -47,6 +47,9 @@ import { launchChecklist, milestones, productTypes } from "../../lib/launch-chec
         <div>
           <h2 id="checklist-results-title">Your focused checklist</h2>
           <p data-selection-summary>Niche dating app · Validate the idea</p>
+          <p data-message-test hidden class="print-hidden">
+            <a href="/tools/operator-review/#membership" target="_blank" rel="noopener">Check who can send and read messages</a> (opens in a new tab)
+          </p>
         </div>
         <p class="print-meta">Generated at ph7builder.com</p>
       </div>
@@ -78,6 +81,8 @@ import { launchChecklist, milestones, productTypes } from "../../lib/launch-chec
   const progressText = app?.querySelector("[data-progress-text]");
   const progressBar = app?.querySelector("[data-progress-bar]");
 
+  const saveStatus = app.querySelector("[data-save-status]");
+  const messageTest = app.querySelector("[data-message-test]");
   const emptyState = { product: "niche-dating", milestone: "validate", completed: [] };
   const readState = () => {
     try {
@@ -94,7 +99,17 @@ import { launchChecklist, milestones, productTypes } from "../../lib/launch-chec
   };
   let state = readState();
 
-  const saveState = () => localStorage.setItem(storageKey, JSON.stringify(state));
+  const saveState = (clear = false) => {
+    try {
+      if (clear) localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, JSON.stringify(state));
+      saveStatus.textContent = clear ? "Progress cleared." : "Saved in this browser.";
+    } catch {
+      saveStatus.textContent = clear
+        ? "Cleared on this page. Saved progress may return when you reload."
+        : "Couldn’t save changes. Print a copy before you leave this page.";
+    }
+  };
   const visibleItems = () => launchChecklist.filter((item) => item.products.includes(state.product) && item.milestones.includes(state.milestone));
   const selectedLabel = (options, value) => options.find((item) => item.value === value)?.label ?? value;
 
@@ -107,6 +122,7 @@ import { launchChecklist, milestones, productTypes } from "../../lib/launch-chec
 
   const render = () => {
     const items = visibleItems();
+    messageTest.hidden = !items.some((item) => item.id === "critical-journeys");
     const phases = new Map();
     items.forEach((item) => {
       if (!phases.has(item.phase)) phases.set(item.phase, []);
@@ -167,7 +183,7 @@ import { launchChecklist, milestones, productTypes } from "../../lib/launch-chec
   app?.querySelector("[data-print]")?.addEventListener("click", () => window.print());
   app?.querySelector("[data-clear]")?.addEventListener("click", () => {
     state = { ...emptyState };
-    localStorage.removeItem(storageKey);
+    saveState(true);
     if (productSelect) productSelect.value = state.product;
     if (milestoneSelect) milestoneSelect.value = state.milestone;
     render();
