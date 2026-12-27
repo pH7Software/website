@@ -2,7 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import CopyTextButton from "../../components/CopyTextButton.astro";
 import { releaseSourceUrl, site } from "../../data/site";
-import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/operator-review";
+import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPrice, roles, scheduleChecks, workflows } from "../../lib/operator-review";
 ---
 <BaseLayout title="Community operator review" path="/tools/operator-review/" description="Troubleshoot a first launch, compare signup progress or check the time you spend on renewals, access and site reliability. Your figures stay in your browser.">
   <div class="shell review">
@@ -27,7 +27,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
           <p>As the first member, go to <strong>Messages → Compose</strong>. Send a test message to the second username. Sign in as the recipient and open <strong>Messages → Inbox</strong>. Swap roles and repeat. Stop at any upgrade prompt.</p>
         </section>
         <section id="brand" hidden>
-          <h2>Make a header logo</h2>
+          <h2>Match your logo and sign-up button</h2>
           <p>Choose one or two letters or digits. Your design stays in your browser.</p>
           <div class="pair">
             <label>Initials
@@ -35,10 +35,9 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
             </label>
             <label>Colour
               <select id="palette">
-                <option value="#18132d" data-ink="#ffffff">Midnight</option>
-                <option value="#5d4dff" data-ink="#ffffff">Iris</option>
-                <option value="#ff6d85" data-ink="#18132d">Coral</option>
-                <option value="#c9f45b" data-ink="#18132d">Lime</option>
+                {brandPalettes.map(({ name, background, ink, hover }) => (
+                  <option value={background} data-ink={ink} data-hover={hover}>{name}</option>
+                ))}
               </select>
             </label>
           </div>
@@ -48,6 +47,18 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
             <a class="button button-small" download="logo.png" hidden>Save PNG</a>
           </div>
           <small id="icon-hint" role="status"></small>
+          <div id="button-kit" role="status">
+            <h3>Primary button colours</h3>
+            <div class="button-sample">
+              <span>Default</span>
+              <span>On hover</span>
+            </div>
+            <dl>
+              <div><dt>Button background</dt><dd></dd></div>
+              <div><dt>Button text</dt><dd></dd></div>
+              <div><dt>Button background on hover</dt><dd></dd></div>
+            </dl>
+          </div>
         </section>
         <section id="recovery" hidden>
           <h2>Where did setup stop?</h2>
@@ -56,9 +67,33 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
           <p><strong>Seeing HTTP 500?</strong><br />Note the time and ask your host for the matching PHP error. Keep logs, file paths and credentials private.</p>
           <a class="text-link" href={releaseSourceUrl + "/docs/QUICK_START.md"}>Read the setup guide for {site.latestRelease}</a>
         </section>
-        <fieldset id="signup-check" hidden>
+        <fieldset id="expiry-check" class="count-check" hidden>
+          <legend>Which renewals need a closer look?</legend>
+          <p>Start with one plan. Count each account once and use 0 for any group you’ve checked and found empty.</p>
+          <details>
+            <summary>Where do I start?</summary>
+            <p>Open <strong>Admin → Billing → Memberships List</strong>. If you see “Memberships expiring in the next 7 days”, take a snapshot before anyone renews. On older versions, use expiry dates from your records.</p>
+            <p>Stick to that list. A PayPal match can cover the term that’s ending. Check who has already paid for the next one.</p>
+            <p>Set aside trials, manual grants, cancellations and anyone you can’t contact. Count uncertain cases under “Still unverified”. Enter totals only.</p>
+          </details>
+          <div class="pair">
+            {["Expiring this week", "Already renewed", "Set aside", "Still unverified"].map((label) => (
+              <label>{label}
+                <input type="number" inputmode="numeric" min="0" max={Number.MAX_SAFE_INTEGER} required />
+              </label>
+            ))}
+          </div>
+          <p id="expiry-result" class="count-result" role="status"></p>
+        </fieldset>
+        <fieldset id="signup-check" class="count-check" hidden>
           <legend>Compare two signup weeks</legend>
-          <p>Choose a step like email confirmation. Pick two signup weeks that ended at least seven days ago. Count each member once and give everyone seven days to finish.</p>
+          <p>Pick one step. Compare two full signup weeks that ended at least seven days ago. Give everyone seven days and count each person once.</p>
+          <details>
+            <summary>Where can I find the counts?</summary>
+            <p><strong>Email confirmation</strong>Use signup and confirmation dates to count members who confirmed within seven days. If you only have today’s status, leave the fields blank and try the phone check below.</p>
+            <p>If you see <b>Pending account activation</b> under <b>Member registrations</b> in admin, check which step needs attention now. Someone who confirmed on day nine is no longer waiting, but missed the seven-day window.</p>
+            <p><strong>First payment</strong>In Admin → Billing → Memberships List, look for “Last 30 days and first-week payments”. Enter the new accounts for each week under “Signups” and the number who paid through PayPal under “Finished in 7 days”.</p>
+          </details>
           <div class="pair">
             {["Earlier week", "Later week"].map((period) => (
               <div>
@@ -72,11 +107,12 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
               </div>
             ))}
           </div>
-          <p id="signup-result" role="status"></p>
+          <p id="signup-result" class="count-result" role="status"></p>
         </fieldset>
         <div id="calculator" hidden>
+          <a class="text-link skip-cost" href="#results">Skip the estimate and see my next check</a>
           <div class="pair">
-            <label>Minutes last month
+            <label><span id="baseline-label">Minutes last month</span>
               <input type="number" min="0" max="44640" required step="1" id="minutes" placeholder="e.g. 120" />
             </label>
             <label>One hour of your time (US$)
@@ -118,14 +154,33 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
         <p><strong>General Settings</strong><br />Choose a site name and a default theme. Save and reload before changing the logo.</p>
         <p><strong>Logo</strong><br />Back up <code>img/logo.png</code> in the active theme. Upload your PNG here and save. This replaces the old file.</p>
         <p><strong>Design (colors)</strong><br />Set heading and link colours. Check the homepage and signed-in menu on your phone.</p>
+        <h3>Newer builds with Primary buttons</h3>
+        <p>Use the original administrator account. In <strong>General → Customisation</strong>, select <strong>Use custom colors</strong> under <strong>Primary buttons</strong>. Enter the three colours from your preview, save and check the homepage while signed out.</p>
+        <p>On the <a class="text-link" href={site.docsUrl + "/SMART_DESIGN_STUDIO.md"}>20.x development branch</a>, edit the homepage and sign-up text under <strong>General → Visitor headings</strong> for each language. These controls came after the 20.2.0 release.</p>
       </section>
 
-      <section id="results" class="finding" aria-live="polite" aria-atomic="true" hidden>
+      <section id="results" tabindex="-1" class="finding" aria-live="polite" aria-atomic="true" hidden>
         <p class="eyebrow">Your next check</p>
         <h2 id="question">Choose a task to start</h2>
+        <div id="run-check" hidden>
+          <label for="evidence">What can you confirm about the last run?</label>
+          <select id="evidence">
+            <option value="">Choose what you found</option>
+            {Object.entries(scheduleChecks).map(([key, check]) => <option value={key}>{check.label}</option>)}
+          </select>
+        </div>
         <p id="action"></p>
+        <p id="schedule-guide" hidden>
+          <a class="text-link" href={releaseSourceUrl + "/docs/QUICK_START.md#7-configure-cron"}>Check the schedule for {site.latestRelease}</a>
+        </p>
         <strong>How to measure it</strong>
         <p id="measure"></p>
+        <details id="weekly-log">
+          <summary>Track this for two weeks</summary>
+          <p>Compare time spent and problems fixed each week. The blank log leaves out your calculator entries.</p>
+          <pre id="log-preview" tabindex="0" aria-label="Private two-week log"></pre>
+          <CopyTextButton value="" label="Copy blank log" successMessage="Log copied. Paste it into your private notes." />
+        </details>
         <p id="estimate">Enter both figures to estimate the monthly cost of your time.</p>
       </section>
     </div>
@@ -145,7 +200,21 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
         <p>I’m exploring <span id="proposal"></span>. You’d set it up yourself, with email support. You can keep using this check for free.</p>
         <p>My proposed price is <strong>US${monthlyPrice} a month for one production site</strong>. I’m considering a 14-day trial without a card, followed by an explicit choice to subscribe. You could cancel online and keep access through the paid period. This is a proposal. There’s nothing to buy here.</p>
         <div id="follow-up" hidden>
-          <label for="remaining">Minutes you’d still spend each month</label>
+          <label class="compare-toggle">
+            <input type="checkbox" id="compare-volume" aria-controls="monthly-counts" />
+            Compare two months with different workloads
+          </label>
+          <div id="monthly-counts" hidden>
+            <p id="volume-help">Use two full months of similar work. Count the same thing both times, such as <span id="work-unit"></span>. Include time spent checking and following up.</p>
+            <div class="pair">
+              {["Earlier", "Later"].map((period) => (
+                <label>{period} month’s count
+                  <input type="number" min="1" max={maxItems} required step="1" inputmode="numeric" aria-describedby="volume-help" />
+                </label>
+              ))}
+            </div>
+          </div>
+          <label for="remaining" id="remaining-label">Minutes you’d still spend each month</label>
           <input id="remaining" type="number" min="0" max="44640" step="1" aria-describedby="time-hint" />
           <p id="time-hint">Optional. Include checking the report, handling false alarms and doing the work it flags. Leave blank if unsure.</p>
         </div>
@@ -191,11 +260,28 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   </div>
 </BaseLayout>
 <script>
-  import { compareActivation, decisions, frequency, hasProposal, interviewDraft, monthlyPrice, reviewRenewals, reviewTime, roles, workflows, type Priority } from "../../lib/operator-review";
+  import { compareActivation, decisions, frequency, hasProposal, interviewDraft, maxItems, monthlyPrice, reviewRenewals, reviewExpiries, reviewSheet, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
+  const evidence = document.querySelector<HTMLSelectElement>("#evidence")!;
+  const action = document.querySelector<HTMLElement>("#action")!;
+  const weeklyLog = document.querySelector<HTMLDetailsElement>("#weekly-log")!;
+  const logCopy = weeklyLog.querySelector<HTMLElement>("[data-copy-control]")!;
+  const logStatus = logCopy.querySelector<HTMLElement>("[aria-live]")!;
+  const logPreview = weeklyLog.querySelector<HTMLPreElement>("pre")!;
+  evidence.addEventListener("change", () => {
+    const check = scheduleChecks[evidence.value as keyof typeof scheduleChecks];
+    action.textContent = check?.action ?? workflows.operations.action;
+  });
   const minutes = document.querySelector<HTMLInputElement>("#minutes")!;
   const hourly = document.querySelector<HTMLInputElement>("#hourly")!;
   const followUp = document.querySelector<HTMLElement>("#follow-up")!;
+  const compareVolume = document.querySelector<HTMLInputElement>("#compare-volume")!;
+  const monthlyCounts = document.querySelector<HTMLElement>("#monthly-counts")!;
+  const [earlier, later] = monthlyCounts.querySelectorAll("input");
+  const remainingLabel = document.querySelector<HTMLElement>("#remaining-label")!;
+  const baselineLabel = document.querySelector<HTMLElement>("#baseline-label")!;
+  const timeHint = document.querySelector<HTMLElement>("#time-hint")!;
+  const usualHint = timeHint.textContent;
   const remaining = document.querySelector<HTMLInputElement>("#remaining")!;
   const role = document.querySelector<HTMLSelectElement>("#role")!;
   const weeks = document.querySelector<HTMLSelectElement>("#weeks")!;
@@ -208,6 +294,9 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   const contribution = document.querySelector<HTMLInputElement>("#contribution")!;
   const eligible = document.querySelector<HTMLInputElement>("#eligible")!;
   const renewalResult = document.querySelector<HTMLElement>("#renewal-result")!;
+  const expiryCheck = document.querySelector<HTMLFieldSetElement>("#expiry-check")!;
+  const expiryCounts = Array.from(expiryCheck.querySelectorAll("input"));
+  const expiryResult = document.querySelector<HTMLElement>("#expiry-result")!;
   const signupCheck = document.querySelector<HTMLFieldSetElement>("#signup-check")!;
   const counts = Array.from(signupCheck.querySelectorAll("input"));
   const signupResult = document.querySelector<HTMLElement>("#signup-result")!;
@@ -243,6 +332,28 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     email.href = `mailto:${email.dataset.recipient}?subject=pH7Builder%20operator%20review&body=${encodeURIComponent(body)}`;
   }
 
+  function showExpiries() {
+    expiryResult.textContent = "";
+    if (job.value !== "renewal") return;
+    if (expiryCounts.some(input => input.validity.badInput || (input.value !== "" && !input.validity.valid))) {
+      expiryResult.textContent = "Use whole counts of zero or more.";
+      return;
+    }
+    if (expiryCounts.some(input => !input.value)) return;
+    const [due, renewed, excluded, unknown] = expiryCounts.map(input => input.valueAsNumber);
+    if (renewed + excluded + unknown > due) {
+      expiryResult.textContent = "The three groups add up to more than the expiring accounts. Check for overlap.";
+      return;
+    }
+    const { toReview, unverified } = reviewExpiries(due, renewed, excluded, unknown);
+    const sample = showingExample ? "Sample · " : "";
+    const queue = toReview === 0 ? "No reminders to consider."
+      : toReview === 1 ? "Check 1 account before deciding on a reminder."
+      : `Review ${toReview.toLocaleString("en-US")} accounts before deciding on reminders.`;
+    const hold = unverified > 0 ? ` Still to verify: ${unverified.toLocaleString("en-US")}.` : "";
+    expiryResult.textContent = sample + queue + hold;
+  }
+
   function showActivation() {
     signupResult.textContent = "";
     if (job.value !== "signup") return;
@@ -256,14 +367,30 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
       signupResult.textContent = "Each week’s completions must fit within that week’s signups.";
       return;
     }
-    const { previous, recent, change, unfinished } = compareActivation(before, first, after, second);
+    const { previous, recent, change, unfinished, additional } = compareActivation(before, first, after, second);
     const points = Math.abs(change);
     const distance = points < 0.1 ? "less than 0.1" : percent.format(points);
     const movement = change === 0 ? "No change"
       : `${change < 0 ? "Down" : "Up"} ${distance} percentage ${distance === "1" ? "point" : "points"}`;
     const sample = showingExample ? "Sample · " : "";
-    signupResult.textContent = sample + `Completion went from ${percent.format(previous)}% to ${percent.format(recent)}%. ${movement}. `
-      + `${unfinished.toLocaleString("en-US")} of ${after.toLocaleString("en-US")} in the later group hadn’t finished by day seven.`;
+    const rates = percent.format(previous) === percent.format(recent) && change !== 0
+      ? `Both rates round to ${percent.format(recent)}%.`
+      : `Completion went from ${percent.format(previous)}% to ${percent.format(recent)}%.`;
+    const benchmark = additional > 0
+      ? ` To reach the earlier rate, ${(second + additional).toLocaleString("en-US")} would have needed to finish (${additional.toLocaleString("en-US")} more).`
+      : "";
+    signupResult.textContent = sample + `${rates} ${movement}. `
+      + `${unfinished.toLocaleString("en-US")} of ${after.toLocaleString("en-US")} in the later group hadn’t finished by day seven.` + benchmark;
+  }
+
+  function setVolumeMode() {
+    const compare = compareVolume.checked;
+    monthlyCounts.hidden = !compare;
+    baselineLabel.textContent = compare ? "Minutes in the earlier month" : "Minutes last month";
+    remainingLabel.textContent = compare ? "Total minutes in the later month" : "Minutes you’d still spend each month";
+    timeHint.textContent = compare
+      ? "Use actual time after your change. Include setup, review and corrections. Count only comparable work."
+      : usualHint;
   }
 
   function showValue() {
@@ -277,25 +404,45 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     }
     if (!minutes.value || !hourly.value) {
       estimate.textContent = "Enter both figures to estimate the monthly cost of your time.";
-      showRenewals();
+      if (!compareVolume.checked) showRenewals();
       return;
     }
-    const result = reviewTime(minutes.valueAsNumber, hourly.valueAsNumber,
-      remaining.validity.valid && remaining.value ? remaining.valueAsNumber : undefined);
-    estimate.textContent = `${sample}Time spent last month was worth ${currency.format(result.value)} before any savings.`
+    const compare = compareVolume.checked;
+    const minutesAfter = remaining.valueAsNumber;
+    const baseline = reviewTime(minutes.valueAsNumber, hourly.valueAsNumber);
+    estimate.textContent = `${sample}Time spent ${compare ? "in the earlier month" : "last month"} was worth ${currency.format(baseline.value)} before any savings.`
       + (showingExample ? " Choose Clear to start with your own figures." : "");
     if (!remaining.validity.valid) {
-      threshold.textContent = "Use 0–44,640 whole minutes for the work you’d still do.";
+      threshold.textContent = "Use whole minutes from 0 to 44,640 for the second total.";
       return;
     }
+    if (compare && (!earlier.validity.valid || !later.validity.valid || !remaining.value)) {
+      threshold.textContent = sample + `Enter both counts (1 to ${maxItems.toLocaleString("en-US")} each) and the later month’s minutes. A month without cases has no pace to compare.`;
+      return;
+    }
+    const result = !remaining.value ? baseline : reviewTime(minutes.valueAsNumber, hourly.valueAsNumber, minutesAfter,
+      compare ? { earlier: earlier.valueAsNumber, later: later.valueAsNumber } : undefined);
     const saved = result.savedMinutes;
     if (saved === null) {
       threshold.textContent = sample + (result.canCover
         ? `You’d need to save at least ${result.requiredMinutes} whole minutes each month to cover US$${monthlyPrice}.`
         : "Even saving all this time would fall short. Stick with the free check if time is your only cost.");
     } else {
-      const amount = Math.abs(saved) === 1 ? "1 minute" : Math.abs(saved) + " minutes";
-      const difference = saved < 0 ? `${amount} of extra work` : `${amount} saved`;
+      const absolute = Math.abs(saved);
+      const amount = absolute < 0.1 && absolute > 0 ? "less than 0.1" : percent.format(absolute);
+      const duration = amount + (amount === "1" ? " minute" : " minutes");
+      const difference = saved === 0 ? "No change in time" : duration + (saved < 0 ? " of extra work" : " saved");
+      if (compare) {
+        const count = later.valueAsNumber;
+        const sameWork = minutes.valueAsNumber * count / earlier.valueAsNumber;
+        const volume = count.toLocaleString("en-US") + (count === 1 ? " item" : " items");
+        const guidance = result.canCover ? "Time alone would cover the proposed fee."
+          : "Time alone falls short by " + currency.format(Math.ceil(result.gapCentMinutes / 60) / 100) + ".";
+        threshold.textContent = `${sample}At the earlier pace, ${volume} would take about ${percent.format(sameWork)} minutes. `
+          + `You spent ${minutesAfter.toLocaleString("en-US")} minutes. ${difference} at the later volume. ${guidance} Check that the work was equally thorough.`;
+        showRenewals(result);
+        return;
+      }
       const shortfall = currency.format(Math.ceil(result.gapCentMinutes / 60) / 100);
       threshold.textContent = `${sample}${difference} per month. ` + (result.canCover
         ? "That would cover the fee in time alone. Check your actual hours before deciding."
@@ -346,6 +493,18 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   const saveIcon = document.querySelector<HTMLAnchorElement>("#brand a[download]")!;
   const iconHint = document.querySelector<HTMLElement>("#icon-hint")!;
 
+  const kit = document.querySelector<HTMLElement>("#button-kit")!;
+
+  function previewPalette() {
+    const { ink, hover } = palette.selectedOptions[0].dataset;
+    const colours = [palette.value, ink!, hover!];
+    kit.querySelectorAll("dd").forEach((field, i) => { field.textContent = colours[i]; });
+    kit.style.setProperty("--kit-fill", palette.value);
+    kit.style.setProperty("--kit-ink", ink!);
+    kit.style.setProperty("--kit-hover", hover!);
+    previewIcon();
+  }
+
   function previewIcon() {
     const ctx = icon.getContext("2d");
     const initials = letters.value.trim().normalize();
@@ -379,7 +538,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   }
 
   letters.addEventListener("input", previewIcon);
-  palette.addEventListener("change", previewIcon);
+  palette.addEventListener("change", previewPalette);
 
   const extraQuestions: Partial<Record<Priority, string>> = {
     setup: "What happened when you tried to open the site?",
@@ -391,36 +550,62 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
 
   function showTask() {
     const priority = job.value as Priority;
-    const item = hasProposal(priority) ? workflows[priority] : undefined;
+    const recurring = hasProposal(priority);
     const alternative = document.querySelector<HTMLElement>("#alternative")!;
+    evidence.value = "";
+    document.querySelector<HTMLElement>("#run-check")!.hidden = priority !== "operations";
+    document.querySelector<HTMLElement>("#schedule-guide")!.hidden = priority !== "operations";
     research.hidden = !job.value;
-    recurrence.hidden = !item;
+    recurrence.hidden = !recurring;
     document.querySelector<HTMLElement>("#recovery")!.hidden = job.value !== "setup";
     document.querySelector<HTMLElement>("#membership")!.hidden = priority !== "membership";
     document.querySelector<HTMLElement>("#permissions")!.hidden = priority !== "membership";
     document.querySelector<HTMLElement>("#brand")!.hidden = priority !== "brand";
     document.querySelector<HTMLElement>("#design")!.hidden = priority !== "brand";
-    document.querySelector<HTMLElement>("#results")!.hidden = !item;
-    document.querySelector<HTMLElement>("#calculator")!.hidden = !item;
-    alternative.hidden = Boolean(item);
-    if (priority === "brand") previewIcon();
+    document.querySelector<HTMLElement>("#results")!.hidden = !recurring;
+    document.querySelector<HTMLElement>("#calculator")!.hidden = !recurring;
+    alternative.hidden = recurring;
+    if (priority === "brand") previewPalette();
     alternative.textContent = extraQuestions[priority] ?? "";
+    expiryCheck.hidden = priority !== "renewal";
+    for (const count of expiryCounts) count.value = "";
+    showExpiries();
     signupCheck.hidden = job.value !== "signup";
     for (const count of counts) count.value = "";
     showActivation();
+    compareVolume.checked = false;
+    earlier.value = later.value = "";
+    setVolumeMode();
     remaining.value = contribution.value = eligible.value = weeks.value = role.value = choice.value = "";
     feedback.open = false;
     showDraft();
-    if (!item) return;
+    weeklyLog.open = false;
+    logStatus.textContent = "";
+    const units = {
+      access: "payments checked", signup: "new signups reviewed",
+      renewal: "memberships due", operations: "scheduled runs checked",
+    };
+    document.querySelector("#work-unit")!.textContent = hasProposal(priority) ? units[priority] : "";
+    const log = recurring ? reviewSheet(priority, new Date()) : "";
+    logPreview.textContent = log;
+    logCopy.dataset.copyValue = log;
+    if (!recurring) return;
+    const item = workflows[priority];
     document.querySelector("#question")!.textContent = item.question;
-    document.querySelector("#action")!.textContent = item.action;
+    action.textContent = item.action;
     document.querySelector("#measure")!.textContent = item.measure;
     document.querySelector("#proposal")!.textContent = item.proposal;
     renewalCheck.hidden = job.value !== "renewal";
   }
 
+  expiryCheck.addEventListener("input", showExpiries);
   signupCheck.addEventListener("input", showActivation);
-  for (const input of [minutes, hourly, remaining, contribution, eligible]) {
+  compareVolume.addEventListener("change", () => {
+    remaining.value = "";
+    setVolumeMode();
+    showValue();
+  });
+  for (const input of [minutes, hourly, remaining, earlier, later, contribution, eligible]) {
     input.addEventListener("input", showValue);
   }
   job.addEventListener("change", () => {
@@ -443,9 +628,18 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
       counts.forEach((input, index) => input.value = sample[index]);
       showActivation();
     }
+    if (job.value === "renewal") {
+      const sample = ["12", "6", "3", "1"];
+      expiryCounts.forEach((input, index) => input.value = sample[index]);
+      showExpiries();
+    }
     minutes.value = "120";
     hourly.value = "40";
-    remaining.value = "60";
+    remaining.value = compareVolume.checked ? "150" : "60";
+    if (compareVolume.checked) {
+      earlier.value = "10";
+      later.value = "20";
+    }
     contribution.value = job.value === "renewal" ? "20" : "";
     eligible.value = job.value === "renewal" ? "4" : "";
     showValue();
@@ -460,7 +654,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     job.scrollIntoView({ block: "nearest" });
   });
   const shortcut = location.hash.slice(1);
-  if (["setup", "brand", "membership"].includes(shortcut)) job.value = shortcut;
+  if (["setup", "brand", "membership", "signup", "renewal", "operations"].includes(shortcut)) job.value = shortcut;
   showTask();
   showValue();
 </script>
@@ -483,6 +677,12 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   .inputs p, #recurrence p, small { font-size: .93rem; color: var(--ink-soft); }
   .actions { display: flex; gap: 1rem; flex-wrap: wrap; }
   #setup { scroll-margin-top: 7rem; }
+  #results { scroll-margin-top: 6rem; }
+  .skip-cost { display: none; }
+  #evidence { margin-bottom: .75rem; }
+  @media screen and (max-width: 760px) {
+    .skip-cost { display: inline-block; margin-bottom: 1.1rem; }
+  }
   #membership, #brand { scroll-margin-top: 16rem; }
   .icon-strip {
     display: flex;
@@ -496,6 +696,13 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   }
   .icon-strip span { font: 700 .9rem var(--mono); }
   .icon-strip a { margin-inline-start: auto; }
+  #button-kit { margin-top: 1.4rem; }
+  #button-kit h3 { font-size: 1rem; margin: 0 0 .6rem; }
+  .button-sample { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .button-sample span { flex: 1 1 6rem; padding: .65rem; text-align: center; font-weight: 700; border-radius: .4rem; background: var(--kit-fill); color: var(--kit-ink); }
+  .button-sample span + span { background: var(--kit-hover); }
+  #button-kit dl div { display: flex; gap: .35rem 1rem; flex-wrap: wrap; justify-content: space-between; padding-block: .5rem; border-bottom: 1px solid var(--line-dark); }
+  #button-kit dd { margin: 0; font: 700 1rem var(--mono); user-select: all; }
   #icon-hint { display: block; margin-top: .8rem; }
   #design code, #recovery code { overflow-wrap: anywhere; }
   #recurrence select { margin-bottom: .45rem; }
@@ -504,17 +711,26 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   #reply :global([aria-live]) { min-height: 0; }
   .text-link { background: none; border: none; text-decoration: underline; }
   small { display: block; margin-top: 1rem; }
-  #signup-check { min-width: 0; padding: 0; border: 0; margin: 0 0 1rem; border-bottom: 1px solid var(--line); }
-  #signup-check legend { font-weight: 800; padding: 0; }
-  #signup-check .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
-  #signup-check label { font-size: .9rem; }
-  #signup-check strong { display: block; margin: .2rem 0 .5rem; }
-  #signup-result:empty { display: none; }
-  #signup-result { margin: 0 0 1rem; color: var(--ink); }
-  #signup-result, #estimate { background: var(--blue-soft); padding: .9rem; border-radius: .5rem; font-weight: 650; }
+  .count-check { min-width: 0; padding: 0; border: 0; margin: 0 0 1rem; border-bottom: 1px solid var(--line); }
+  .count-check legend { font-weight: 800; padding: 0; }
+  .count-check .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+  .count-check label { font-size: .9rem; }
+  .count-check strong { display: block; margin: .2rem 0 .5rem; }
+  #expiry-check details { margin-bottom: 1rem; }
+  .count-result:empty { display: none; }
+  .count-result { margin: 0 0 1rem; color: var(--ink); }
+  .count-result, #estimate { background: var(--blue-soft); padding: .9rem; border-radius: .5rem; font-weight: 650; }
   #estimate { margin: 0; }
   .research { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 2rem; }
   .research p { max-width: 72ch; }
+  #weekly-log { margin-bottom: 1rem; }
+  #log-preview { max-height: 18rem; overflow: auto; }
+  .compare-toggle { display: flex; align-items: center; gap: .65rem; margin: .55rem 0; min-height: 2.75rem; cursor: pointer; }
+  .compare-toggle input { width: 1.25rem; min-height: 1.25rem; height: 1.25rem; flex-shrink: 0; margin: 0; accent-color: var(--ink); }
+  #monthly-counts { padding: 1rem; margin-bottom: 1rem; border-radius: .5rem; background: var(--blue-soft); }
+  #monthly-counts p { margin: 0 0 .9rem; }
+  #monthly-counts input { margin-bottom: 0; }
+  #monthly-counts .pair { row-gap: .7rem; }
   .threshold:empty, [hidden] { display: none; }
   .threshold { border-left: 4px solid var(--lime-dark); padding-left: 1rem; font-weight: bold; }
   summary { cursor: pointer; font-weight: 800; padding: .8rem 0; }
@@ -524,8 +740,8 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   @media(max-width: 470px) { .pair { grid-template-columns: 1fr; gap: 0; } }
   @media(max-width: 375px) { .icon-strip a { width: 100%; } }
   @media print {
-    .inputs > :not(#signup-check), #signup-check > :not(#signup-result), details, .research { display: none; }
-    #signup-check { margin: 0; border: 0; }
+    .inputs > :not(.count-check), .count-check > :not(.count-result), details, .research { display: none; }
+    .count-check { margin: 0; border: 0; }
     .work { display: block; }
     .finding { box-shadow: none; }
   }

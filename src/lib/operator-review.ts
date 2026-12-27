@@ -1,3 +1,10 @@
+export const brandPalettes = [
+  { name: "Midnight", background: "#18132d", ink: "#ffffff", hover: "#392e57" },
+  { name: "Iris", background: "#5d4dff", ink: "#ffffff", hover: "#4834dc" },
+  { name: "Coral", background: "#ff6d85", ink: "#18132d", hover: "#ff93a4" },
+  { name: "Lime", background: "#c9f45b", ink: "#18132d", hover: "#b4e53a" },
+] as const;
+
 export const workflows = {
   access: {
     name: "Access after payment",
@@ -9,7 +16,7 @@ export const workflows = {
   signup: {
     name: "New member activation",
     question: "Did new members get stuck after signing up?",
-    action: "Try registration with a staging account on a phone. Check the confirmation email and the first profile step. Fix a broken step before sending more reminders.",
+    action: "Sign up on a private test site with your phone. If approval is manual, approve the test account in admin. If you require email confirmation, open the link on the same phone. Can you reach the first profile step?",
     measure: "Check that both groups came from similar sources. A change in the rate alone can’t tell you what caused it.",
     proposal: "a weekly comparison of signup groups that highlights where new members stop and tracks the next change you try",
   },
@@ -22,12 +29,40 @@ export const workflows = {
   },
   operations: {
     name: "Site reliability",
-    question: "Did a scheduled task stop running?",
-    action: "Check when the task last finished successfully against its scheduled time. Review the job log for partial deliveries before rerunning it.",
-    measure: "Record missed runs, time to detection and minutes spent restoring the task.",
+    question: "Did the scheduled task finish?",
+    action: "Pick one run and check the scheduler history on your server. A start time alone can’t tell you whether the work finished.",
+    measure: "Record how long it took to spot the problem and confirm a fix. Count review time too.",
     proposal: "a weekly operations report with missed jobs, repeat alerts grouped together and a record of fixes",
   },
 } as const;
+
+export const scheduleChecks = {
+  missing: {
+    label: "I can’t find a start time",
+    action: "Check the task’s time zone and last response in your hosting panel. Compare the schedule with the setup guide. Keep the full task URL and secret private.",
+  },
+  started: {
+    label: "I see a start time only",
+    action: "Match the start time to the end of the same run in the job log. Check the result, such as a new backup file. If you can’t confirm it, leave the run open.",
+  },
+  partial: {
+    label: "Some emails went out",
+    action: "Pause any manual resend. Compare the job log with your mail provider’s delivery history. Separate confirmed deliveries from unknown ones before retrying.",
+  },
+  backup: {
+    label: "I found a backup file",
+    action: "Check the archive date against the scheduled run. Restore a copy in an isolated test environment with outgoing mail and payments disabled. Verify the data before relying on it.",
+  },
+} as const;
+
+// One snapshot of memberships due. A receipt for the current term is not a renewal.
+export function reviewExpiries(due: number, renewed: number, excluded: number, unverified: number) {
+  if (![due, renewed, excluded, unverified].every(count => Number.isSafeInteger(count) && count >= 0)
+    || renewed + excluded + unverified > due) {
+    throw new RangeError("Count each expiring membership once.");
+  }
+  return { toReview: due - renewed - excluded - unverified, unverified };
+}
 
 export function compareActivation(previousSignups: number, previousDone: number, recentSignups: number, recentDone: number) {
   const completionRate = (signups: number, completed: number) => {
@@ -39,7 +74,11 @@ export function compareActivation(previousSignups: number, previousDone: number,
   };
   const previous = completionRate(previousSignups, previousDone);
   const recent = completionRate(recentSignups, recentDone);
-  return { previous, recent, change: recent - previous, unfinished: recentSignups - recentDone };
+  // Compare counts before rounding. Even 7% of 100 can round up to 8 with Math.ceil().
+  const difference = BigInt(recentDone) * BigInt(previousSignups) - BigInt(previousDone) * BigInt(recentSignups);
+  const change = Number(difference) * 100 / (previousSignups * recentSignups);
+  const additional = difference < 0n ? Number((-difference + BigInt(previousSignups) - 1n) / BigInt(previousSignups)) : 0;
+  return { previous, recent, change, unfinished: recentSignups - recentDone, additional };
 }
 
 export const alternatives = {
@@ -58,7 +97,10 @@ function validMinutes(value: number) {
   return Number.isInteger(value) && value >= 0 && value <= 44640;
 }
 
-export function reviewTime(minutes: number, hourlyValue: number, remaining?: number) {
+type Workload = { earlier: number; later: number };
+export const maxItems = 1_000_000;
+
+export function reviewTime(minutes: number, hourlyValue: number, remaining?: number, workload?: Workload) {
   const hourlyCents = Math.round(hourlyValue * 100);
   if (!validMinutes(minutes) || (remaining !== undefined && !validMinutes(remaining))
     || !Number.isFinite(hourlyValue) || hourlyValue < 0 || hourlyValue > 100000 || hourlyCents / 100 !== hourlyValue) {
@@ -66,10 +108,20 @@ export function reviewTime(minutes: number, hourlyValue: number, remaining?: num
   }
   const value = minutes * hourlyCents / 6000;
   const requiredMinutes = hourlyCents > 0 ? Math.ceil(monthlyPrice * 6000 / hourlyCents) : null;
-  const savedMinutes = remaining === undefined ? null : minutes - remaining;
-  const canCover = requiredMinutes !== null && (savedMinutes ?? minutes) >= requiredMinutes;
-  // An unknown saving contributes nothing. Extra review work increases the hurdle.
-  const gapCentMinutes = Math.max(0, monthlyPrice * 6000 - (savedMinutes ?? 0) * hourlyCents);
+  if (workload && (remaining === undefined || ![workload.earlier, workload.later].every(count =>
+    Number.isInteger(count) && count > 0 && count <= maxItems))) {
+    throw new RangeError("Use two non-empty workloads and both time totals");
+  }
+
+  // Price the later volume at the earlier pace. Keep the ratio exact for the fee and renewal checks.
+  const earlier = BigInt(workload?.earlier ?? 1);
+  const later = BigInt(workload?.later ?? 1);
+  const delta = BigInt(minutes) * later - BigInt(remaining ?? minutes) * earlier;
+  const savedMinutes = remaining === undefined ? null : Number(delta) / Number(earlier);
+  const gap = BigInt(monthlyPrice * 6000) * earlier - delta * BigInt(hourlyCents);
+  // Renewals are priced in whole cents. Round a positive gap up to the next sixtieth of a cent.
+  const gapCentMinutes = gap > 0n ? Number((gap + earlier - 1n) / earlier) : 0;
+  const canCover = savedMinutes === null ? requiredMinutes !== null && minutes >= requiredMinutes : gap <= 0n;
   return { value, requiredMinutes, savedMinutes, canCover, gapCentMinutes };
 }
 
@@ -117,6 +169,48 @@ export const roles = {
 
 export function hasProposal(priority: Priority): priority is Workflow {
   return Object.hasOwn(workflows, priority);
+}
+
+const weeklyMeasures = {
+  access: "Settled payments checked: ___  Access errors confirmed: ___  Corrected: ___",
+  signup: "Signups: ___  Finished the same step within seven days: ___  Step: ___",
+  renewal: "Memberships due: ___  Renewed automatically: ___  Other confirmed renewals: ___\nExcluded: ___  Unverified: ___  Left to review: ___",
+  operations: "Runs due: ___  Completions confirmed: ___  Missed runs: ___  Unknown: ___",
+} satisfies Record<Workflow, string>;
+
+export function reviewSheet(task: Workflow, start: Date) {
+  const item = workflows[task];
+  // Count local calendar dates, including weeks when the clocks change.
+  const date = (offset: number) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset, 12)
+    .toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  // Every signup needs seven full days after the last signup date in the group.
+  const wait = task === "signup" ? 7 : 0;
+  const week = (offset: number) => [
+    date(offset) + " to " + date(offset + 6) + " · check on " + date(offset + 7 + wait),
+    weeklyMeasures[task],
+    "Minutes spent checking and fixing: ___  False alarms: ___",
+    "What did I change? ___  How did I confirm it worked? ___",
+  ].join("\n");
+
+  return [
+    "pH7Builder | " + item.name,
+    "Private notes. Use totals only. Leave out names, payment IDs and logs.",
+    week(0),
+    week(7),
+    "How to check",
+    item.action,
+    item.measure,
+    "Review on " + date(14 + wait),
+    "Did the problem recur? ___  Did fixing it once solve it? ___",
+    "Which step could a weekly report replace? ___  What would still need my judgement? ___",
+    "Monthly decision",
+    "Use a full month of comparable work. Include time spent reading the report and following up.",
+    "Minutes saved: ___ ÷ 60 × US$___ per hour = US$___",
+    "Extra sales you can verify, after fees and costs: US$___",
+    "Value of time saved + extra net sales − other costs = US$___ per month",
+    "Exclude sales that would have happened anyway. Count each benefit once.",
+    "Would that cover the proposed US$" + monthlyPrice + " a month for one live site? ___  If unsure, keep the free check.",
+  ].join("\n\n") + "\n";
 }
 
 const followUp = {

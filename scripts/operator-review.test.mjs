@@ -7,13 +7,13 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { reviewTime, reviewRenewals, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
+const { brandPalettes, scheduleChecks, reviewTime, reviewRenewals, reviewExpiries, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("activation compares rates even when more members finish the step", () => {
-  assert.deepEqual(compareActivation(50, 30, 70, 35), { previous: 60, recent: 50, change: -10, unfinished: 35 });
-  assert.deepEqual(compareActivation(20, 5, 4, 4), { previous: 25, recent: 100, change: 75, unfinished: 0 });
-  assert.deepEqual(compareActivation(10, 0, 2, 0), { previous: 0, recent: 0, change: 0, unfinished: 2 });
+  assert.deepEqual(compareActivation(50, 30, 70, 35), { previous: 60, recent: 50, change: -10, unfinished: 35, additional: 7 });
+  assert.deepEqual(compareActivation(20, 5, 4, 4), { previous: 25, recent: 100, change: 75, unfinished: 0, additional: 0 });
+  assert.deepEqual(compareActivation(10, 0, 2, 0), { previous: 0, recent: 0, change: 0, unfinished: 2, additional: 0 });
   assert.equal(compareActivation(3, 1, 9, 3).change, 0);
 });
 
@@ -21,6 +21,17 @@ test("activation uses the unrounded rates and keeps small changes visible", () =
   const { change } = compareActivation(3, 2, 6, 5);
   assert.ok(Math.abs(change - 100 / 6) < 1e-10);
   assert.ok(compareActivation(10000, 5010, 10000, 5009).change < 0);
+});
+
+test("the benchmark uses the fewest extra completions that would meet the earlier rate", () => {
+  assert.equal(compareActivation(3, 2, 10, 5).additional, 2);
+  assert.equal(compareActivation(100, 7, 100, 6).additional, 1);
+  assert.equal(compareActivation(3, 1, 9, 3).additional, 0);
+  assert.equal(compareActivation(1, 1, 10, 0).additional, 10);
+  const n = Number.MAX_SAFE_INTEGER;
+  const close = compareActivation(n, n - 1, n - 1, n - 2);
+  assert.ok(close.change < 0);
+  assert.equal(close.additional, 1);
 });
 
 test("an empty group or an impossible count cannot become an activation trend", () => {
@@ -64,6 +75,43 @@ test("review effort reduces the value of the proposal and can increase the work"
   assert.equal(reviewRenewals(20, reviewTime(120, 0, 0)).needed, 3);
 });
 
+test("the later workload can take more time even though each review got faster", () => {
+  const result = reviewTime(120, 40, 150, { earlier: 10, later: 20 });
+  assert.equal(result.savedMinutes, 90);
+  assert.equal(result.canCover, true);
+  assert.equal(reviewRenewals(20, result).needed, 0);
+  const slower = reviewTime(120, 40, 90, { earlier: 20, later: 10 });
+  assert.equal(slower.savedMinutes, -30);
+  assert.equal(slower.gapCentMinutes, 79 * 6000);
+  assert.equal(reviewRenewals(20, slower, 3).shortfall, 1900);
+});
+
+test("a quiet month cannot masquerade as a saving and identical workloads use the same threshold", () => {
+  const same = reviewTime(120, 40, 60, { earlier: 20, later: 10 });
+  assert.equal(same.savedMinutes, 0);
+  assert.equal(reviewRenewals(20, same).needed, 3);
+  assert.deepEqual(reviewTime(201, 19.99, 63, { earlier: 11, later: 11 }), reviewTime(201, 19.99, 63));
+});
+
+test("a fractional minute cannot turn a shortfall into a covered fee", () => {
+  const exact = reviewTime(60, 88.5, 0, { earlier: 3, later: 2 });
+  assert.equal(exact.canCover, true);
+  const close = reviewTime(59, 60, 0, { earlier: 1_000_000, later: 999_999 });
+  assert.equal(close.canCover, false);
+  assert.equal(reviewRenewals(0.01, close, 0).shortfall, 1);
+  assert.equal(reviewRenewals(0.01, close).needed, 1);
+  const large = reviewTime(44640, 100000, 44640, { earlier: 999999, later: 1000000 });
+  assert.equal(large.canCover, true);
+});
+
+test("missing months, zero counts and fractional workloads cannot yield a decision", () => {
+  for (const count of [NaN, Infinity, 0, -1, 0.5, 1_000_001]) {
+    assert.throws(() => reviewTime(60, 40, 10, { earlier: count, later: 1 }), RangeError);
+    assert.throws(() => reviewTime(60, 40, 10, { earlier: 1, later: count }), RangeError);
+  }
+  assert.throws(() => reviewTime(60, 40, undefined, { earlier: 3, later: 1 }), RangeError);
+});
+
 test("a fraction of a cent short still needs one real renewal", () => {
   const close = reviewTime(59, 61.03, 1);
   assert.equal(close.canCover, false);
@@ -83,6 +131,19 @@ test("only whole additional renewals can cover the fee", () => {
   for (const value of [-1, NaN, Infinity, 100001, 1.001]) {
     assert.throws(() => reviewRenewals(value), RangeError);
   }
+});
+
+test("a weekly review removes confirmed, excluded and unverified accounts before considering reminders", () => {
+  assert.deepEqual(reviewExpiries(12, 6, 2, 3), { toReview: 1, unverified: 3 });
+  assert.deepEqual(reviewExpiries(0, 0, 0, 0), { toReview: 0, unverified: 0 });
+  assert.deepEqual(reviewExpiries(4, 0, 0, 4), { toReview: 0, unverified: 4 });
+  assert.throws(() => reviewExpiries(4, 2, 1, 2), RangeError);
+  for (const count of [-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => reviewExpiries(count, 0, 0, 0), RangeError);
+    assert.throws(() => reviewExpiries(4, 0, 0, count), RangeError);
+  }
+  const log = reviewSheet("renewal", new Date(2026, 11, 28));
+  assert.equal(log.split("Unverified: ___  Left to review: ___").length - 1, 2);
 });
 
 test("the available renewals bound what the operator could cover", () => {
@@ -171,4 +232,61 @@ test("setup feedback describes the failure without asking about a subscription",
     assert.throws(() => interviewDraft("owner", job, undefined, "budget"));
     assert.throws(() => interviewDraft("owner", job, "weekly"));
   }
+});
+
+test("each logo palette keeps the same readable button label at rest and on hover", () => {
+  const luminance = (hex) => {
+    assert.match(hex, /^#[0-9a-f]{6}$/i);
+    const [r, g, b] = hex.slice(1).match(/../g).map((pair) => {
+      const c = parseInt(pair, 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  assert.ok(brandPalettes.length > 0);
+  for (const { name, background, ink, hover } of brandPalettes) {
+    assert.notEqual(background, hover);
+    for (const surface of [background, hover]) {
+      const [dark, light] = [luminance(ink), luminance(surface)].sort((a, b) => a - b);
+      assert.ok((light + .05) / (dark + .05) >= 4.5, name + " on " + surface);
+    }
+  }
+});
+
+test("a scheduled run needs separate evidence of completion, delivery and a usable backup", () => {
+  assert.match(scheduleChecks.missing.action, /secret private/);
+  assert.match(scheduleChecks.started.action, /same run/);
+  assert.match(scheduleChecks.partial.action, /Pause any manual resend/);
+  assert.match(scheduleChecks.backup.action, /isolated test environment/);
+  const draft = interviewDraft("owner", "operations", "weekly", "discuss");
+  for (const { label, action } of Object.values(scheduleChecks)) {
+    assert.ok(!draft.includes(label) && !draft.includes(action));
+  }
+});
+
+test("a private log measures each recurring task without carrying over calculator figures", () => {
+  for (const [task, label] of Object.entries({
+    access: "Access errors confirmed", signup: "Finished the same step",
+    operations: "Completions confirmed", renewal: "Renewed automatically",
+  })) {
+    const sheet = reviewSheet(task, new Date(2026, 11, 28, 23, 30));
+    assert.ok(sheet.includes(workflows[task].action));
+    assert.ok(sheet.includes(workflows[task].measure));
+    assert.equal(sheet.split(label).length - 1, 2);
+    assert.match(sheet, /Dec 28, 2026 to Jan 3, 2027/);
+    assert.match(sheet, /Jan 4, 2027 to Jan 10, 2027/);
+    assert.ok(sheet.includes(task === "signup" ? "Review on Jan 18, 2027" : "Review on Jan 11, 2027"));
+    assert.match(sheet, /full month of comparable work/);
+    assert.match(sheet, /proposed US\$59 a month/);
+    assert.doesNotMatch(sheet, /mailto:|@|https?:|trial|subscribe/i);
+  }
+});
+
+test("the log counts calendar days and gives new members the full activation window", () => {
+  const start = new Date(2024, 1, 26);
+  const report = reviewSheet("signup", start);
+  assert.ok(report.includes("Feb 26, 2024 to Mar 3, 2024 · check on Mar 11, 2024"));
+  assert.ok(report.includes("Mar 4, 2024 to Mar 10, 2024 · check on Mar 18, 2024"));
+  assert.match(report, /Review on Mar 18, 2024/);
+  assert.equal(start.getDate(), 26);
 });

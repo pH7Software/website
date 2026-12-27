@@ -27,6 +27,12 @@ export const site = {
 } as const;
 
 export const releaseSourceUrl = `${site.githubUrl}/blob/v${site.latestRelease}`;
+export const releaseZipUrl = `${site.githubUrl}/releases/download/v${site.latestRelease}/pH7Builder-v${site.latestRelease}.zip`;
+export const installCommand = `composer create-project ph7software/ph7builder:${site.latestRelease} my-dating-app --no-dev --prefer-dist`;
+export const trialCommand = `git clone --depth 1 ${site.githubUrl}.git ph7-trial &&
+cd ph7-trial &&
+docker compose up --build --wait &&
+docker compose exec php php _install/create-install-token.php`;
 
 export const primaryNavigation = [
   { label: "Build", href: "/build/" },
