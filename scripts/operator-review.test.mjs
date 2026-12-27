@@ -11,9 +11,9 @@ const { brandPalettes, reviewTime, reviewRenewals, compareActivation, interviewD
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("activation compares rates even when more members finish the step", () => {
-  assert.deepEqual(compareActivation(50, 30, 70, 35), { previous: 60, recent: 50, change: -10, unfinished: 35 });
-  assert.deepEqual(compareActivation(20, 5, 4, 4), { previous: 25, recent: 100, change: 75, unfinished: 0 });
-  assert.deepEqual(compareActivation(10, 0, 2, 0), { previous: 0, recent: 0, change: 0, unfinished: 2 });
+  assert.deepEqual(compareActivation(50, 30, 70, 35), { previous: 60, recent: 50, change: -10, unfinished: 35, additional: 7 });
+  assert.deepEqual(compareActivation(20, 5, 4, 4), { previous: 25, recent: 100, change: 75, unfinished: 0, additional: 0 });
+  assert.deepEqual(compareActivation(10, 0, 2, 0), { previous: 0, recent: 0, change: 0, unfinished: 2, additional: 0 });
   assert.equal(compareActivation(3, 1, 9, 3).change, 0);
 });
 
@@ -21,6 +21,17 @@ test("activation uses the unrounded rates and keeps small changes visible", () =
   const { change } = compareActivation(3, 2, 6, 5);
   assert.ok(Math.abs(change - 100 / 6) < 1e-10);
   assert.ok(compareActivation(10000, 5010, 10000, 5009).change < 0);
+});
+
+test("the benchmark uses the fewest extra completions that would meet the earlier rate", () => {
+  assert.equal(compareActivation(3, 2, 10, 5).additional, 2);
+  assert.equal(compareActivation(100, 7, 100, 6).additional, 1);
+  assert.equal(compareActivation(3, 1, 9, 3).additional, 0);
+  assert.equal(compareActivation(1, 1, 10, 0).additional, 10);
+  const n = Number.MAX_SAFE_INTEGER;
+  const close = compareActivation(n, n - 1, n - 1, n - 2);
+  assert.ok(close.change < 0);
+  assert.equal(close.additional, 1);
 });
 
 test("an empty group or an impossible count cannot become an activation trend", () => {

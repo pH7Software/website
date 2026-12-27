@@ -16,7 +16,7 @@ export const workflows = {
   signup: {
     name: "New member activation",
     question: "Did new members get stuck after signing up?",
-    action: "Try registration with a staging account on a phone. Check the confirmation email and the first profile step. Fix a broken step before sending more reminders.",
+    action: "Sign up on a private test site with your phone. If approval is manual, approve the test account in admin. If you require email confirmation, open the link on the same phone. Can you reach the first profile step?",
     measure: "Check that both groups came from similar sources. A change in the rate alone can’t tell you what caused it.",
     proposal: "a weekly comparison of signup groups that highlights where new members stop and tracks the next change you try",
   },
@@ -46,7 +46,11 @@ export function compareActivation(previousSignups: number, previousDone: number,
   };
   const previous = completionRate(previousSignups, previousDone);
   const recent = completionRate(recentSignups, recentDone);
-  return { previous, recent, change: recent - previous, unfinished: recentSignups - recentDone };
+  // Compare counts before rounding. Even 7% of 100 can round up to 8 with Math.ceil().
+  const difference = BigInt(recentDone) * BigInt(previousSignups) - BigInt(previousDone) * BigInt(recentSignups);
+  const change = Number(difference) * 100 / (previousSignups * recentSignups);
+  const additional = difference < 0n ? Number((-difference + BigInt(previousSignups) - 1n) / BigInt(previousSignups)) : 0;
+  return { previous, recent, change, unfinished: recentSignups - recentDone, additional };
 }
 
 export const alternatives = {
