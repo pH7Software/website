@@ -2,7 +2,7 @@
 import ArrowIcon from "../components/ArrowIcon.astro";
 import CopyTextButton from "../components/CopyTextButton.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { hostingGuide, hostingQuestions, hostingRequest, installCommand, releaseSourceUrl, releaseZipUrl, site, siteCosts, trialCommand } from "../data/site";
+import { hostingGuide, hostingQuestions, hostingRequest, installCommand, productionGuide, releaseSourceUrl, releaseZipUrl, site, siteCosts, tokenCommand, trialCommand } from "../data/site";
 ---
 
 <BaseLayout title="Get pH7Builder" description="Try pH7Builder locally with Docker or install the free, self-hosted release on your server using the ZIP or Composer." path="/get-started/">
@@ -37,7 +37,7 @@ import { hostingGuide, hostingQuestions, hostingRequest, installCommand, release
       <p>Plan for {site.latestReleaseRequirements}.</p>
       <details id="hosting">
         <summary>Will my hosting plan work?</summary>
-        <p>Ask your provider before you pay. You need a terminal to create your private installer token, even if you upload the ZIP through a file manager.</p>
+        <p>Send these questions to your provider before you pay.</p>
         <p><strong>{hostingRequest}</strong></p>
         <ol>
           {hostingQuestions.map(question => <li>{question}</li>)}
@@ -47,16 +47,25 @@ import { hostingGuide, hostingQuestions, hostingRequest, installCommand, release
           label="Copy questions for my host"
           successMessage="Questions copied. Paste them into your support request."
         />
-        <p>Check the <a href={hostingGuide}>full extension list</a>. Keep the token private. Leave FFmpeg blank unless you process uploaded videos.</p>
+        <p>Check the <a href={hostingGuide}>full extension list</a>. Leave FFmpeg blank unless you process uploaded videos.</p>
       </details>
-      <p>For a manual upload, choose the release ZIP below. It includes the dependencies, so you can skip Composer.</p>
+      <p>The ZIP includes dependencies. You can skip Composer. You’ll need a private terminal on your server to start the installer.</p>
       <div class="hero-actions">
         <a class="button" href={releaseZipUrl}>Download {site.latestRelease} ZIP<ArrowIcon /></a>
         <a href={releaseZipUrl + ".sha256"}>SHA-256 checksum</a>
       </div>
-      <p><a href={releaseSourceUrl + "/docs/QUICK_START.md"}>Follow the production guide</a> to verify the ZIP before extracting it, prepare the database and run the installer.</p>
+      <details id="installer">
+        <summary>How do I open the installer?</summary>
+        <p>For a new site, follow <a href={productionGuide}>steps 1–5 of the production guide</a>. Verify the ZIP before extracting it, prepare an empty database and set up HTTPS.</p>
+        <p>In your server’s terminal, open the folder that contains <code>_install</code>. Run this once as the deployment user.</p>
+        <pre><code>{tokenCommand}</code></pre>
+        <CopyTextButton value={tokenCommand} label="Copy token command" successMessage="Command copied." />
+        <p>Keep the token private. Open <code>/_install/</code> on your HTTPS site and enter the token there. If you close the page, resume with the same token.</p>
+        <p>Save your admin URL, choose <strong>Remove installer folder</strong> and <a href={productionGuide + "#6-lock-the-installation-down"}>lock down the site</a>.</p>
+        <p><a href="/tools/operator-review/#setup">Check why setup stopped</a></p>
+      </details>
       <h3 id="install-through-composer">Prefer Composer?</h3>
-      <p>For a fresh install, run this with Composer 2 from the parent folder. Then follow the same setup guide.</p>
+      <p>For a fresh install, run this with Composer 2 from the parent folder. Then follow the <a href={productionGuide}>production guide</a>.</p>
       <pre><code>{installCommand}</code></pre>
       <CopyTextButton value={installCommand} label="Copy install command" successMessage="Install command copied." />
       <p>For an existing site, back up your files and database and test a restore before following the <a href={releaseSourceUrl + "/docs/UPGRADING.md"}>upgrade guide</a>.</p>
@@ -89,13 +98,13 @@ import { hostingGuide, hostingQuestions, hostingRequest, installCommand, release
     border-radius: var(--radius);
     background: var(--paper-strong);
   }
-  #hosting {
+  .get-grid details {
     margin-block: 1rem;
     border-block: 1px solid var(--line);
     overflow-wrap: anywhere;
   }
-  #hosting summary { cursor: pointer; font-weight: 800; padding-block: .9rem; }
-  #hosting p:last-child { margin-block: 1rem; font-size: .95rem; }
+  .get-grid summary { cursor: pointer; font-weight: 800; padding-block: .9rem; }
+  .get-grid details p:last-child { margin-block: 1rem; font-size: .95rem; }
   .get-grid h2 { margin-bottom: 1rem; font-size: clamp(2rem, 3.6vw, 3.25rem); }
   .get-grid h3 { margin: 1.6rem 0 .7rem; }
   .get-grid :global(.copy-text-control) + p { margin-top: 1.5rem; }
