@@ -345,6 +345,17 @@ if (currentRelease && await exists(path.join(dist, "doc/index.html"))) {
 }
 
 if (currentRelease) {
+  const archive = `https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/download/v${currentRelease}/pH7Builder-v${currentRelease}.zip`;
+  for (const file of ["get-started/index.html", "get-started/index.md"]) {
+    const page = path.join(dist, file);
+    if (!(await exists(page))) continue;
+    const guide = await readFile(page, "utf8");
+    for (const asset of [archive, `${archive}.sha256`]) {
+      const link = file.endsWith(".html") ? `href="${asset}"` : `](${asset})`;
+      if (!guide.includes(link)) failures.add(`${file} is missing the official release link for ${asset}`);
+    }
+  }
+
   const installCommand = `ph7software/ph7builder:${currentRelease} my-dating-app --no-dev --prefer-dist`;
   for (const route of ["get-started", "ai-builders"]) {
     const pagePath = path.join(dist, route, "index.html");

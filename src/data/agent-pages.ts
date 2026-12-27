@@ -1,4 +1,4 @@
-import { site, siteCosts } from "./site";
+import { installCommand, releaseSourceUrl, releaseZipUrl, site, siteCosts, trialCommand } from "./site";
 import { coreCompatibilityLabel, marketplaceProducts } from "./marketplace";
 import { formatUsd } from "../lib/marketplace.mjs";
 
@@ -8,8 +8,6 @@ export type AgentPage = {
   description: string;
   body: string;
 };
-
-const installCommand = `composer create-project ph7software/ph7builder:${site.latestRelease} my-dating-app --no-dev --prefer-dist`;
 
 export const agentPages: AgentPage[] = [
   {
@@ -98,7 +96,21 @@ An implementation agent should have terminal and filesystem access. The generate
     path: "/get-started/",
     title: "Get started with pH7Builder",
     description: `Install the latest published pH7Builder release, ${site.latestRelease}, after checking its production requirements.`,
-    body: `## Composer installation
+    body: `## Private local trial
+
+With Git, Docker Compose v2 or newer and port 8080 free, run the following in a POSIX shell. These commands use the development branch and a dedicated ph7-trial folder. Use fictional profiles on a private computer. This trial is unsuitable for a public server.
+
+\`\`\`sh
+${trialCommand}
+\`\`\`
+
+Open http://localhost:8080 on that computer. Use the private token from the last command. Keep the suggested database settings and leave FFmpeg blank. The trial has no outgoing email service. Save the admin URL and login, then remove the installer. Try the [two-account messaging check](${site.origin}/tools/operator-review/#membership).
+
+## Published release ${site.latestRelease}
+
+The [release ZIP](${releaseZipUrl}) includes production dependencies. Check the [SHA-256 checksum](${releaseZipUrl}.sha256) before extracting it. Follow the [production quick start](${releaseSourceUrl}/docs/QUICK_START.md).
+
+## Composer installation
 
 \`\`\`console
 ${installCommand}
@@ -106,7 +118,7 @@ ${installCommand}
 
 Composer 2 is required for this source installation path. The target production environment must meet the version-specific requirements in the official documentation.
 
-For release ${site.latestRelease}, the verified baseline is PHP 8.3 through 8.5, MySQL 8.0 or newer, HTTPS, URL rewriting, and Apache or nginx.
+For release ${site.latestRelease}, the verified baseline is ${site.latestReleaseRequirements}.
 
 ## ${siteCosts.title}
 
