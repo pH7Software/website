@@ -171,6 +171,25 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
           </select>
         </div>
         <p id="action"></p>
+        <div id="access-check" hidden>
+          <details>
+            <summary>I see a receipt or a pending checkout</summary>
+            <p>Match the account, amount and currency in the provider’s records. A screenshot or a return to your site can’t confirm settlement. If you’re unsure, leave access alone and check with the provider. Avoid asking for a second payment.</p>
+          </details>
+          <details>
+            <summary>The payment settled but the dates differ</summary>
+            <p>Was this payment for the term ending today or the next one? Check the plan duration under <strong>Billing → Memberships List</strong>. Look for a later payment, a refund or a manual change before counting an error.</p>
+          </details>
+          <details>
+            <summary>The plan is current but a feature is blocked</summary>
+            <p>In <strong>User/Admin → Users → Browse</strong>, find the group ID beside the membership name. Under <strong>Billing → Memberships List</strong>, open <strong>Edit</strong> for that group.</p>
+            <p>For messages, check <strong>Send Mails</strong> for the sender and <strong>Read Mails</strong> for the recipient. Test with two accounts you control on a private site.</p>
+          </details>
+          <details>
+            <summary>The payment and access match</summary>
+            <p>If the promised feature works and there’s no open dispute or refund to review, close the case. Leave the plan unchanged.</p>
+          </details>
+        </div>
         <p id="schedule-guide" hidden>
           <a class="text-link" href={releaseSourceUrl + "/docs/QUICK_START.md#7-configure-cron"}>Check the schedule for {site.latestRelease}</a>
         </p>
@@ -572,6 +591,9 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     const priority = job.value as Priority;
     const recurring = hasProposal(priority);
     const alternative = document.querySelector<HTMLElement>("#alternative")!;
+    const accessCheck = document.querySelector<HTMLElement>("#access-check")!;
+    accessCheck.hidden = priority !== "access";
+    for (const step of accessCheck.querySelectorAll("details")) step.open = false;
     evidence.value = "";
     document.querySelector<HTMLElement>("#run-check")!.hidden = priority !== "operations";
     document.querySelector<HTMLElement>("#schedule-guide")!.hidden = priority !== "operations";
@@ -676,7 +698,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     restartCheck();
   });
   const shortcut = location.hash.slice(1);
-  if (["setup", "brand", "membership", "signup", "renewal", "operations"].includes(shortcut)) job.value = shortcut;
+  if (["setup", "brand", "membership", "signup", "access", "renewal", "operations"].includes(shortcut)) job.value = shortcut;
   startTask();
 </script>
 
@@ -737,7 +759,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
   .count-check .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
   .count-check label { font-size: .9rem; }
   .count-check strong { display: block; margin: .2rem 0 .5rem; }
-  #expiry-check details { margin-bottom: 1rem; }
+  #expiry-check details, #access-check { margin-bottom: 1rem; }
   .count-result:empty { display: none; }
   .count-result { margin: 0 0 1rem; color: var(--ink); }
   .count-result, #estimate { background: var(--blue-soft); padding: .9rem; border-radius: .5rem; font-weight: 650; }
