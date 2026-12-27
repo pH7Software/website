@@ -72,7 +72,8 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
           <p>Start with one plan. Count each account once and use 0 for any group you’ve checked and found empty.</p>
           <details>
             <summary>Where do I start?</summary>
-            <p>Open <strong>Admin → Billing → Memberships List</strong>. If you see “Memberships expiring in the next 7 days”, take a snapshot before anyone renews. On older versions, use expiry dates from your records.</p>
+            <p>Open <strong>Admin → Billing → Memberships List</strong>. Under “Memberships expiring in the next 7 days”, choose <strong>Review accounts</strong> beside one plan if available. On older versions, use expiry dates from your records.</p>
+            <p>Record the count today. Renewed accounts can disappear from the list. In a week, check the <strong>same accounts</strong> against your records. Keep names and payment details off this page.</p>
             <p>Stick to that list. A PayPal match can cover the term that’s ending. Check who has already paid for the next one.</p>
             <p>Set aside trials, manual grants, cancellations and anyone you can’t contact. Count uncertain cases under “Still unverified”. Enter totals only.</p>
           </details>
@@ -91,7 +92,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
           <details>
             <summary>Where can I find the counts?</summary>
             <p><strong>Email confirmation</strong>Use signup and confirmation dates to count members who confirmed within seven days. If you only have today’s status, leave the fields blank and try the phone check below.</p>
-            <p>If you see <b>Pending account activation</b> under <b>Member registrations</b> in admin, check which step needs attention now. Someone who confirmed on day nine is no longer waiting, but missed the seven-day window.</p>
+            <p>Under <b>Member registrations → Pending account activation</b>, use <strong>Review members</strong> if available to see who still needs your approval that week. This is a live count. A member who confirmed on day nine has left the queue but missed the seven-day window.</p>
             <p><strong>First payment</strong>In Admin → Billing → Memberships List, look for “Last 30 days and first-week payments”. Enter the new accounts for each week under “Signups” and the number who paid through PayPal under “Finished in 7 days”.</p>
           </details>
           <div class="pair">
@@ -156,7 +157,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
         <p><strong>Design (colors)</strong><br />Set heading and link colours. Check the homepage and signed-in menu on your phone.</p>
         <h3>Newer builds with Primary buttons</h3>
         <p>Use the original administrator account. In <strong>General → Customisation</strong>, select <strong>Use custom colors</strong> under <strong>Primary buttons</strong>. Enter the three colours from your preview, save and check the homepage while signed out.</p>
-        <p>On the <a class="text-link" href={site.docsUrl + "/SMART_DESIGN_STUDIO.md"}>20.x development branch</a>, edit the homepage and sign-up text under <strong>General → Visitor headings</strong> for each language. These controls came after the 20.2.0 release.</p>
+        <p>On the <a class="text-link" href={site.docsUrl + "/SMART_DESIGN_STUDIO.md"}>20.x development branch</a>, open <strong>General → Visitor headings</strong> for each language. Pair your heading with a signup button, for example “Meet local photographers” and “Join the photo club”. Clear a button label to restore the translated default. These settings came after the 20.2.0 release.</p>
       </section>
 
       <section id="results" tabindex="-1" class="finding" aria-live="polite" aria-atomic="true" hidden>

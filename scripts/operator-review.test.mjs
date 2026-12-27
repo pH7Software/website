@@ -298,8 +298,15 @@ test("a private log measures each recurring task without carrying over calculato
     assert.ok(sheet.includes(workflows[task].action));
     assert.ok(sheet.includes(workflows[task].measure));
     assert.equal(sheet.split(label).length - 1, 2);
-    assert.match(sheet, /Dec 28, 2026 to Jan 3, 2027/);
-    assert.match(sheet, /Jan 4, 2027 to Jan 10, 2027/);
+    if (task === "renewal") {
+      assert.match(sheet, /On Dec 28, 2026, count .*Check that same group on Jan 4, 2027/);
+      assert.match(sheet, /On Jan 4, 2027, count .*Check that same group on Jan 11, 2027/);
+      assert.match(sheet, /Plan: ___  Site time: ___/);
+    } else {
+      assert.match(sheet, /Dec 28, 2026 to Jan 3, 2027/);
+      assert.match(sheet, /Jan 4, 2027 to Jan 10, 2027/);
+      assert.doesNotMatch(sheet, /same group|Plan: ___/);
+    }
     assert.ok(sheet.includes(task === "signup" ? "Review on Jan 18, 2027" : "Review on Jan 11, 2027"));
     assert.match(sheet, /full month of comparable work/);
     assert.match(sheet, /proposed US\$59 a month/);
