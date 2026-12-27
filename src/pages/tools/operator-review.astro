@@ -2,7 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import CopyTextButton from "../../components/CopyTextButton.astro";
 import { releaseSourceUrl, site } from "../../data/site";
-import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/operator-review";
+import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles, scheduleChecks, workflows } from "../../lib/operator-review";
 ---
 <BaseLayout title="Community operator review" path="/tools/operator-review/" description="Troubleshoot a first launch, compare signup progress or check the time you spend on renewals, access and site reliability. Your figures stay in your browser.">
   <div class="shell review">
@@ -87,6 +87,7 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
           <p id="signup-result" role="status"></p>
         </fieldset>
         <div id="calculator" hidden>
+          <a class="text-link skip-cost" href="#results">Skip the estimate and see my next check</a>
           <div class="pair">
             <label>Minutes last month
               <input type="number" min="0" max="44640" required step="1" id="minutes" placeholder="e.g. 120" />
@@ -135,10 +136,20 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
         <p>On the <a class="text-link" href={site.docsUrl + "/SMART_DESIGN_STUDIO.md"}>20.x development branch</a>, edit the homepage and sign-up text under <strong>General → Visitor headings</strong> for each language. These controls came after the 20.2.0 release.</p>
       </section>
 
-      <section id="results" class="finding" aria-live="polite" aria-atomic="true" hidden>
+      <section id="results" tabindex="-1" class="finding" aria-live="polite" aria-atomic="true" hidden>
         <p class="eyebrow">Your next check</p>
         <h2 id="question">Choose a task to start</h2>
+        <div id="run-check" hidden>
+          <label for="evidence">What can you confirm about the last run?</label>
+          <select id="evidence">
+            <option value="">Choose what you found</option>
+            {Object.entries(scheduleChecks).map(([key, check]) => <option value={key}>{check.label}</option>)}
+          </select>
+        </div>
         <p id="action"></p>
+        <p id="schedule-guide" hidden>
+          <a class="text-link" href={releaseSourceUrl + "/docs/QUICK_START.md#7-configure-cron"}>Check the schedule for {site.latestRelease}</a>
+        </p>
         <strong>How to measure it</strong>
         <p id="measure"></p>
         <p id="estimate">Enter both figures to estimate the monthly cost of your time.</p>
@@ -206,8 +217,14 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
   </div>
 </BaseLayout>
 <script>
-  import { compareActivation, decisions, frequency, hasProposal, interviewDraft, monthlyPrice, reviewRenewals, reviewTime, roles, workflows, type Priority } from "../../lib/operator-review";
+  import { compareActivation, decisions, frequency, hasProposal, interviewDraft, monthlyPrice, reviewRenewals, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
+  const evidence = document.querySelector<HTMLSelectElement>("#evidence")!;
+  const action = document.querySelector<HTMLElement>("#action")!;
+  evidence.addEventListener("change", () => {
+    const check = scheduleChecks[evidence.value as keyof typeof scheduleChecks];
+    action.textContent = check?.action ?? workflows.operations.action;
+  });
   const minutes = document.querySelector<HTMLInputElement>("#minutes")!;
   const hourly = document.querySelector<HTMLInputElement>("#hourly")!;
   const followUp = document.querySelector<HTMLElement>("#follow-up")!;
@@ -426,6 +443,9 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
     const priority = job.value as Priority;
     const item = hasProposal(priority) ? workflows[priority] : undefined;
     const alternative = document.querySelector<HTMLElement>("#alternative")!;
+    evidence.value = "";
+    document.querySelector<HTMLElement>("#run-check")!.hidden = priority !== "operations";
+    document.querySelector<HTMLElement>("#schedule-guide")!.hidden = priority !== "operations";
     research.hidden = !job.value;
     recurrence.hidden = !item;
     document.querySelector<HTMLElement>("#recovery")!.hidden = job.value !== "setup";
@@ -446,7 +466,7 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
     showDraft();
     if (!item) return;
     document.querySelector("#question")!.textContent = item.question;
-    document.querySelector("#action")!.textContent = item.action;
+    action.textContent = item.action;
     document.querySelector("#measure")!.textContent = item.measure;
     document.querySelector("#proposal")!.textContent = item.proposal;
     renewalCheck.hidden = job.value !== "renewal";
@@ -493,7 +513,7 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
     job.scrollIntoView({ block: "nearest" });
   });
   const shortcut = location.hash.slice(1);
-  if (["setup", "brand", "membership", "signup"].includes(shortcut)) job.value = shortcut;
+  if (["setup", "brand", "membership", "signup", "operations"].includes(shortcut)) job.value = shortcut;
   showTask();
   showValue();
 </script>
@@ -516,6 +536,12 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
   .inputs p, #recurrence p, small { font-size: .93rem; color: var(--ink-soft); }
   .actions { display: flex; gap: 1rem; flex-wrap: wrap; }
   #setup { scroll-margin-top: 7rem; }
+  #results { scroll-margin-top: 6rem; }
+  .skip-cost { display: none; }
+  #evidence { margin-bottom: .75rem; }
+  @media screen and (max-width: 760px) {
+    .skip-cost { display: inline-block; margin-bottom: 1.1rem; }
+  }
   #membership, #brand { scroll-margin-top: 16rem; }
   .icon-strip {
     display: flex;

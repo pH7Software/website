@@ -7,7 +7,7 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { brandPalettes, reviewTime, reviewRenewals, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
+const { brandPalettes, scheduleChecks, reviewTime, reviewRenewals, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("activation compares rates even when more members finish the step", () => {
@@ -200,5 +200,16 @@ test("each logo palette keeps the same readable button label at rest and on hove
       const [dark, light] = [luminance(ink), luminance(surface)].sort((a, b) => a - b);
       assert.ok((light + .05) / (dark + .05) >= 4.5, name + " on " + surface);
     }
+  }
+});
+
+test("a scheduled run needs separate evidence of completion, delivery and a usable backup", () => {
+  assert.match(scheduleChecks.missing.action, /secret private/);
+  assert.match(scheduleChecks.started.action, /same run/);
+  assert.match(scheduleChecks.partial.action, /Pause any manual resend/);
+  assert.match(scheduleChecks.backup.action, /isolated test environment/);
+  const draft = interviewDraft("owner", "operations", "weekly", "discuss");
+  for (const { label, action } of Object.values(scheduleChecks)) {
+    assert.ok(!draft.includes(label) && !draft.includes(action));
   }
 });

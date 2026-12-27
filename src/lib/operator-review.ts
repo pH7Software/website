@@ -29,10 +29,29 @@ export const workflows = {
   },
   operations: {
     name: "Site reliability",
-    question: "Did a scheduled task stop running?",
-    action: "Check when the task last finished successfully against its scheduled time. Review the job log for partial deliveries before rerunning it.",
-    measure: "Record missed runs, time to detection and minutes spent restoring the task.",
+    question: "Did the scheduled task finish?",
+    action: "Pick one run and check the scheduler history on your server. A start time alone can’t tell you whether the work finished.",
+    measure: "Record how long it took to spot the problem and confirm a fix. Count review time too.",
     proposal: "a weekly operations report with missed jobs, repeat alerts grouped together and a record of fixes",
+  },
+} as const;
+
+export const scheduleChecks = {
+  missing: {
+    label: "I can’t find a start time",
+    action: "Check the task’s time zone and last response in your hosting panel. Compare the schedule with the setup guide. Keep the full task URL and secret private.",
+  },
+  started: {
+    label: "I see a start time only",
+    action: "Match the start time to the end of the same run in the job log. Check the result, such as a new backup file. If you can’t confirm it, leave the run open.",
+  },
+  partial: {
+    label: "Some emails went out",
+    action: "Pause any manual resend. Compare the job log with your mail provider’s delivery history. Separate confirmed deliveries from unknown ones before retrying.",
+  },
+  backup: {
+    label: "I found a backup file",
+    action: "Check the archive date against the scheduled run. Restore a copy in an isolated test environment with outgoing mail and payments disabled. Verify the data before relying on it.",
   },
 } as const;
 
