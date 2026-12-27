@@ -25,7 +25,7 @@ export const workflows = {
     question: "Did you have to chase a renewal?",
     action: "Check the plan expiry date against a verified renewal. Exclude cancellations and members who have already renewed before considering a reminder.",
     measure: "Record confirmed renewals against memberships due in the same period. Separate scheduled renewals from payments you helped recover.",
-    proposal: "a weekly renewal review showing upcoming expiries, confirmed renewals and cases that still need a decision",
+    proposal: "a weekly renewal report that compares the original expiry list with confirmed renewals and leaves you the cases that still need a decision",
   },
   operations: {
     name: "Site reliability",
@@ -194,7 +194,9 @@ export function reviewSheet(task: Workflow, start: Date) {
   // Every signup needs seven full days after the last signup date in the group.
   const wait = task === "signup" ? 7 : 0;
   const week = (offset: number) => [
-    date(offset) + " to " + date(offset + 6) + " · check on " + date(offset + 7 + wait),
+    task === "renewal"
+      ? `On ${date(offset)}, count memberships due in the next 7 days. Check that same group on ${date(offset + 7)}.`
+      : date(offset) + " to " + date(offset + 6) + " · check on " + date(offset + 7 + wait),
     weeklyMeasures[task],
     "Minutes spent checking and fixing: ___  False alarms: ___",
     "What did I change? ___  How did I confirm it worked? ___",
@@ -203,6 +205,7 @@ export function reviewSheet(task: Workflow, start: Date) {
   return [
     "pH7Builder | " + item.name,
     "Private notes. Use totals only. Leave out names, payment IDs and logs.",
+    ...(task === "renewal" ? ["Plan: ___  Site time: ___  Repeat at the same hour. Count each term once."] : []),
     week(0),
     week(7),
     "How to check",
