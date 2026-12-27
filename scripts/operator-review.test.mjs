@@ -230,6 +230,23 @@ test("an unlisted priority or no problem never implies an offer or a buying deci
   assert.throws(() => interviewDraft("owner", "access"));
 });
 
+test("access reviews keep unconfirmed payments out of corrections and new revenue", () => {
+  const log = reviewSheet("access", new Date(2026, 11, 28));
+  assert.match(log, /Count each payment once/);
+  assert.equal(log.split("Still unverified: ___").length - 1, 2);
+  assert.match(log, /Access errors confirmed: ___  Corrected: ___/);
+  assert.match(log, /separately from new sales/);
+  assert.doesNotMatch(log, /PayPal ID|email address|order number/i);
+});
+
+test("access feedback asks about the decision without collecting a payment record", () => {
+  const draft = interviewDraft("owner", "access", undefined, undefined, "done");
+  assert.match(draft, /What did I verify before deciding/);
+  assert.match(draft, /Leave out member details and payment references/);
+  assert.doesNotMatch(draft, /US\$|pending|expired|refund|dispute|group ID|weekly list|Still unverified/i);
+  assert.doesNotMatch(interviewDraft("owner", "renewal", "weekly", "budget"), /What did I verify before deciding/);
+});
+
 test("checking access at signup stays separate from reviewing a payment", () => {
   assert.equal(hasProposal("membership"), false);
   assert.equal(hasProposal("access"), true);

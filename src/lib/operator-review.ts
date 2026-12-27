@@ -9,8 +9,8 @@ export const workflows = {
   access: {
     name: "Access after payment",
     question: "Did a paying member have to ask for access?",
-    action: "Compare one settled payment with the plan and access dates on your site. Check for refunds and manual changes before adjusting access. A pending checkout alone tells you very little.",
-    measure: "Time the review and count confirmed access corrections separately from new sales.",
+    action: "Pick one membership purchase. Check its final status in your payment provider’s dashboard. Compare the plan and dates with the member’s record on your site. Keep all records private.",
+    measure: "Count each payment once. Track unresolved cases and time spent. Record restored access separately from new sales.",
     proposal: "a weekly list of new payment and access discrepancies, with resolved cases kept out of the next review",
   },
   signup: {
@@ -180,7 +180,7 @@ export function hasProposal(priority: Priority): priority is Workflow {
 }
 
 const weeklyMeasures = {
-  access: "Settled payments checked: ___  Access errors confirmed: ___  Corrected: ___",
+  access: "Payments checked: ___  Still unverified: ___\nAccess errors confirmed: ___  Corrected: ___",
   signup: "Signups: ___  Finished the same step within seven days: ___  Step: ___",
   renewal: "Memberships due: ___  Renewed automatically: ___  Other confirmed renewals: ___\nExcluded: ___  Unverified: ___  Left to review: ___",
   operations: "Runs due: ___  Completions confirmed: ___  Missed runs: ___  Unknown: ___",
@@ -255,6 +255,9 @@ export function interviewDraft(role: keyof typeof roles, workflow: Priority,
   if (weeks) lines.push("Weeks affected in the last four: " + frequency[weeks]);
   if (decision) lines.push("At US$" + monthlyPrice + " per month for one production site: " + decisions[decision]);
   lines.push("", "What happened last time and how did I handle it? ");
+  if (workflow === "access") {
+    lines.push("What did I verify before deciding what to do? Leave out member details and payment references.");
+  }
   if (workflow === "signup") {
     lines.push("Which step did I check and what did I decide to do next? ");
   }
