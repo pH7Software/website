@@ -1,3 +1,10 @@
+export const brandPalettes = [
+  { name: "Midnight", background: "#18132d", ink: "#ffffff", hover: "#392e57" },
+  { name: "Iris", background: "#5d4dff", ink: "#ffffff", hover: "#4834dc" },
+  { name: "Coral", background: "#ff6d85", ink: "#18132d", hover: "#ff93a4" },
+  { name: "Lime", background: "#c9f45b", ink: "#18132d", hover: "#b4e53a" },
+] as const;
+
 export const workflows = {
   access: {
     name: "Access after payment",

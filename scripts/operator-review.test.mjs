@@ -7,7 +7,7 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { reviewTime, reviewRenewals, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
+const { brandPalettes, reviewTime, reviewRenewals, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("activation compares rates even when more members finish the step", () => {
@@ -170,5 +170,24 @@ test("setup feedback describes the failure without asking about a subscription",
     assert.equal(hasProposal(job), true);
     assert.throws(() => interviewDraft("owner", job, undefined, "budget"));
     assert.throws(() => interviewDraft("owner", job, "weekly"));
+  }
+});
+
+test("each logo palette keeps the same readable button label at rest and on hover", () => {
+  const luminance = (hex) => {
+    assert.match(hex, /^#[0-9a-f]{6}$/i);
+    const [r, g, b] = hex.slice(1).match(/../g).map((pair) => {
+      const c = parseInt(pair, 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  assert.ok(brandPalettes.length > 0);
+  for (const { name, background, ink, hover } of brandPalettes) {
+    assert.notEqual(background, hover);
+    for (const surface of [background, hover]) {
+      const [dark, light] = [luminance(ink), luminance(surface)].sort((a, b) => a - b);
+      assert.ok((light + .05) / (dark + .05) >= 4.5, name + " on " + surface);
+    }
   }
 });
