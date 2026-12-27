@@ -2,7 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import CopyTextButton from "../../components/CopyTextButton.astro";
 import { releaseSourceUrl, site } from "../../data/site";
-import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/operator-review";
+import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles, workflows } from "../../lib/operator-review";
 ---
 <BaseLayout title="Community operator review" path="/tools/operator-review/" description="Troubleshoot a first launch, compare signup progress or check the time you spend on renewals, access and site reliability. Your figures stay in your browser.">
   <div class="shell review">
@@ -27,7 +27,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
           <p>As the first member, go to <strong>Messages → Compose</strong>. Send a test message to the second username. Sign in as the recipient and open <strong>Messages → Inbox</strong>. Swap roles and repeat. Stop at any upgrade prompt.</p>
         </section>
         <section id="brand" hidden>
-          <h2>Make a header logo</h2>
+          <h2>Match your logo and sign-up button</h2>
           <p>Choose one or two letters or digits. Your design stays in your browser.</p>
           <div class="pair">
             <label>Initials
@@ -35,10 +35,9 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
             </label>
             <label>Colour
               <select id="palette">
-                <option value="#18132d" data-ink="#ffffff">Midnight</option>
-                <option value="#5d4dff" data-ink="#ffffff">Iris</option>
-                <option value="#ff6d85" data-ink="#18132d">Coral</option>
-                <option value="#c9f45b" data-ink="#18132d">Lime</option>
+                {brandPalettes.map(({ name, background, ink, hover }) => (
+                  <option value={background} data-ink={ink} data-hover={hover}>{name}</option>
+                ))}
               </select>
             </label>
           </div>
@@ -48,6 +47,18 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
             <a class="button button-small" download="logo.png" hidden>Save PNG</a>
           </div>
           <small id="icon-hint" role="status"></small>
+          <div id="button-kit" role="status">
+            <h3>Primary button colours</h3>
+            <div class="button-sample">
+              <span>Default</span>
+              <span>On hover</span>
+            </div>
+            <dl>
+              <div><dt>Button background</dt><dd></dd></div>
+              <div><dt>Button text</dt><dd></dd></div>
+              <div><dt>Button background on hover</dt><dd></dd></div>
+            </dl>
+          </div>
         </section>
         <section id="recovery" hidden>
           <h2>Where did setup stop?</h2>
@@ -118,6 +129,9 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
         <p><strong>General Settings</strong><br />Choose a site name and a default theme. Save and reload before changing the logo.</p>
         <p><strong>Logo</strong><br />Back up <code>img/logo.png</code> in the active theme. Upload your PNG here and save. This replaces the old file.</p>
         <p><strong>Design (colors)</strong><br />Set heading and link colours. Check the homepage and signed-in menu on your phone.</p>
+        <h3>Newer builds with Primary buttons</h3>
+        <p>Use the original administrator account. In <strong>General → Customisation</strong>, select <strong>Use custom colors</strong> under <strong>Primary buttons</strong>. Enter the three colours from your preview, save and check the homepage while signed out.</p>
+        <p>On the <a class="text-link" href={site.docsUrl + "/SMART_DESIGN_STUDIO.md"}>20.x development branch</a>, edit the homepage and sign-up text under <strong>General → Visitor headings</strong> for each language. These controls came after the 20.2.0 release.</p>
       </section>
 
       <section id="results" class="finding" aria-live="polite" aria-atomic="true" hidden>
@@ -346,6 +360,18 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   const saveIcon = document.querySelector<HTMLAnchorElement>("#brand a[download]")!;
   const iconHint = document.querySelector<HTMLElement>("#icon-hint")!;
 
+  const kit = document.querySelector<HTMLElement>("#button-kit")!;
+
+  function previewPalette() {
+    const { ink, hover } = palette.selectedOptions[0].dataset;
+    const colours = [palette.value, ink!, hover!];
+    kit.querySelectorAll("dd").forEach((field, i) => { field.textContent = colours[i]; });
+    kit.style.setProperty("--kit-fill", palette.value);
+    kit.style.setProperty("--kit-ink", ink!);
+    kit.style.setProperty("--kit-hover", hover!);
+    previewIcon();
+  }
+
   function previewIcon() {
     const ctx = icon.getContext("2d");
     const initials = letters.value.trim().normalize();
@@ -379,7 +405,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   }
 
   letters.addEventListener("input", previewIcon);
-  palette.addEventListener("change", previewIcon);
+  palette.addEventListener("change", previewPalette);
 
   const extraQuestions: Partial<Record<Priority, string>> = {
     setup: "What happened when you tried to open the site?",
@@ -403,7 +429,7 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
     document.querySelector<HTMLElement>("#results")!.hidden = !item;
     document.querySelector<HTMLElement>("#calculator")!.hidden = !item;
     alternative.hidden = Boolean(item);
-    if (priority === "brand") previewIcon();
+    if (priority === "brand") previewPalette();
     alternative.textContent = extraQuestions[priority] ?? "";
     signupCheck.hidden = job.value !== "signup";
     for (const count of counts) count.value = "";
@@ -496,6 +522,13 @@ import { alternatives, decisions, frequency, monthlyPrice, roles, workflows } fr
   }
   .icon-strip span { font: 700 .9rem var(--mono); }
   .icon-strip a { margin-inline-start: auto; }
+  #button-kit { margin-top: 1.4rem; }
+  #button-kit h3 { font-size: 1rem; margin: 0 0 .6rem; }
+  .button-sample { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .button-sample span { flex: 1 1 6rem; padding: .65rem; text-align: center; font-weight: 700; border-radius: .4rem; background: var(--kit-fill); color: var(--kit-ink); }
+  .button-sample span + span { background: var(--kit-hover); }
+  #button-kit dl div { display: flex; gap: .35rem 1rem; flex-wrap: wrap; justify-content: space-between; padding-block: .5rem; border-bottom: 1px solid var(--line-dark); }
+  #button-kit dd { margin: 0; font: 700 1rem var(--mono); user-select: all; }
   #icon-hint { display: block; margin-top: .8rem; }
   #design code, #recovery code { overflow-wrap: anywhere; }
   #recurrence select { margin-bottom: .45rem; }
