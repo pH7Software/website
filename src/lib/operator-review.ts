@@ -144,6 +144,14 @@ export function reviewRenewals(contribution: number, time?: ReturnType<typeof re
   return { needed, shortfall };
 }
 
+export const outcomes = {
+  done: "I solved it on my own.",
+  helped: "I needed help to finish.",
+  repeat: "I still need to repeat the work.",
+  stuck: "I couldn’t finish the check.",
+  untried: "I haven’t tried it yet.",
+} as const;
+
 export const decisions = {
   budget: "I’d budget it if the trial works.",
   discuss: "I’d like to discuss a trial.",
@@ -223,7 +231,7 @@ const followUp = {
 
 // Only predefined answers belong in the optional draft. Never include calculator inputs.
 export function interviewDraft(role: keyof typeof roles, workflow: Priority,
-  weeks?: keyof typeof frequency, decision?: keyof typeof decisions) {
+  weeks?: keyof typeof frequency, decision?: keyof typeof decisions, outcome?: keyof typeof outcomes) {
   if (!hasProposal(workflow)) {
     return [
       "pH7Builder operator review",
@@ -233,20 +241,23 @@ export function interviewDraft(role: keyof typeof roles, workflow: Priority,
       followUp[workflow],
     ].join("\n");
   }
-  if (!weeks || !decision) throw new Error("Choose a frequency and a price response.");
+  if (!outcome && !decision) throw new Error("Choose a result or a price response.");
+  if (decision && !weeks) throw new Error("Choose a frequency before answering the price question.");
   const lines = [
     "pH7Builder operator review",
     roles[role],
     "Priority: " + workflows[workflow].name,
-    "Weeks affected in the last four: " + frequency[weeks],
-    "At US$" + monthlyPrice + " per month for one production site: " + decisions[decision],
-    "",
-    "What happened last time and how did I handle it? ",
   ];
+  if (outcome) lines.push("Free check: " + outcomes[outcome]);
+  if (weeks) lines.push("Weeks affected in the last four: " + frequency[weeks]);
+  if (decision) lines.push("At US$" + monthlyPrice + " per month for one production site: " + decisions[decision]);
+  lines.push("", "What happened last time and how did I handle it? ");
   if (workflow === "signup") {
     lines.push("Which step did I check and what did I decide to do next? ");
   }
-  if (decision === "budget") {
+  if (!decision) {
+    lines.push("What, if anything, still takes work? ");
+  } else if (decision === "budget") {
     lines.push("What would I need to measure before paying? ", "When would I review the result? ");
   } else {
     lines.push(decision === "discuss" ? "What result would justify paying each month? " : "What led me to that choice? ");
