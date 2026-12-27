@@ -60,6 +60,7 @@ const accent = buildMapToneColours[area.tone];
       <article class="map-page-recipe">
         <p class="eyebrow">Start in the product</p>
         <h2>{area.control}</h2>
+        {area.id === "brand" && <a class="button button-small" href="/tools/operator-review/#brand">Make a free header logo</a>}
         <div class="map-page-source">
           <p class="eyebrow">Inspect these source boundaries</p>
           {area.sourcePaths.map((sourcePath) => (

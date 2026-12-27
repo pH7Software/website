@@ -23,6 +23,7 @@ const staticRoutes = [
   { path: "/services/ai-prototype-to-production/", updatedAt: new Date("2026-11-23T00:00:00Z") },
   { path: "/services/custom-development/", updatedAt: new Date("2026-11-23T00:00:00Z") },
   { path: "/services/migration/", updatedAt: new Date("2026-11-23T00:00:00Z") },
+  { path: "/tools/operator-review/", updatedAt: new Date("2026-12-26T00:00:00Z") },
   { path: "/tools/dating-site-launch-checklist/", updatedAt: new Date("2026-11-21T00:00:00Z") },
   { path: "/vibe-coders/", updatedAt: new Date("2026-11-21T00:00:00Z") },
 ];

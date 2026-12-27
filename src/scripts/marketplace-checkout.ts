@@ -1,6 +1,6 @@
 import { showPurchasedPackage } from "./marketplace-package";
 import { orderIdPattern, recoveryOrderStorageKey } from "./purchase-recovery-handoff";
-export {};
+import { checkoutStorageKey, findCheckout, type PendingCheckout } from "../lib/checkout-order";
 
 import { contributionMessage, isContributionAllowed, isMarketplaceCheckoutReady, isPayPalApprovalUrl, maximumContribution, normalizeUsdAmount } from "../lib/marketplace.mjs";
 
@@ -9,8 +9,6 @@ type MarketplaceApiConfig = {
   environment: "sandbox" | "production";
   clientId?: string;
 };
-
-type PendingCheckout = { orderId: string; idempotencyKey: string };
 
 class CheckoutRequestError extends Error {
   constructor(readonly status: number, message: string) {
@@ -49,19 +47,15 @@ const checkoutEligible = panel?.dataset.marketplaceCheckout === "eligible";
 const sandboxAllowed = panel?.dataset.sandboxAllowed === "true";
 const productId = panel?.dataset.productId;
 const productVersion = panel?.dataset.productVersion;
-const checkoutStorageKey = `marketplace:${productId}:${productVersion}`;
-
 // Keep only a recovery hint per module, even when the listing changes version.
 const receiptKey = `marketplace-receipt:${productId}`;
-const checkoutKeyPattern = /^[a-f0-9-]{36}$/u;
 const checkoutOutcome = new URLSearchParams(window.location.search).get("checkout");
 const isPayPalReturn = checkoutOutcome === "return";
 let environment: MarketplaceApiConfig["environment"] | undefined;
 let checkoutReady = false;
 let checkingAvailability = false;
 let preparingCheckout = false;
-let returnedCheckout: PendingCheckout | null = null;
-let returnedStorageKey = checkoutStorageKey;
+let returnedCheckout: ReturnType<typeof findCheckout> = null;
 let verifyingPayment = false;
 const minimum = Number(panel?.dataset.minimum ?? "0");
 const suggested = Number(panel?.dataset.suggested ?? "0");
@@ -144,7 +138,7 @@ copyOrder?.addEventListener("click", async () => {
 
 const checkReturnedPayment = async () => {
   if (!returnedCheckout || verifyingPayment) return;
-  const { orderId, idempotencyKey } = returnedCheckout;
+  const { orderId, idempotencyKey, key } = returnedCheckout;
   verifyingPayment = true;
   if (retry) retry.disabled = true;
   showStatus("Verifying payment…");
@@ -170,7 +164,7 @@ const checkReturnedPayment = async () => {
     }
     if (retry) retry.hidden = true;
     try {
-      sessionStorage.removeItem(returnedStorageKey);
+      sessionStorage.removeItem(key);
       sessionStorage.setItem(receiptKey, orderId);
     } catch {
       // The payment was confirmed even if this tab cannot remember the order ID.
@@ -249,33 +243,23 @@ function restoreReceipt(): boolean {
 const handlePayPalReturn = async () => {
   if (checkoutOutcome !== "return" && checkoutOutcome !== "cancelled") return;
   const url = new URL(window.location.href);
+  const orderId = url.searchParams.get("token");
+  if (orderId && orderIdPattern.test(orderId) && productId) {
+    try {
+      returnedCheckout = findCheckout(sessionStorage, productId, orderId);
+      if (checkoutOutcome === "cancelled" && returnedCheckout) sessionStorage.removeItem(returnedCheckout.key);
+    } catch {
+      // Keep manual recovery available when the browser blocks storage.
+    }
+  }
   if (checkoutOutcome === "cancelled") {
-    sessionStorage.removeItem(checkoutStorageKey);
     clearCheckoutReturn(url);
     showStatus("Checkout cancelled. No payment was captured.");
     return;
   }
 
-  const orderId = url.searchParams.get("token");
-  // A new module version may have been published while the buyer was at PayPal.
-  // Find the original order in this tab's storage, even on the updated page.
-  const prefix = `marketplace:${productId}:`;
-  if (orderId && orderIdPattern.test(orderId)) {
+  if (orderId && orderIdPattern.test(orderId) && receiptOrder && orderTools) {
     showOrderId(orderId);
-    for (let i = 0; i < sessionStorage.length; i += 1) {
-      const key = sessionStorage.key(i);
-      if (!key?.startsWith(prefix)) continue;
-      try {
-        const pending: PendingCheckout | null = JSON.parse(sessionStorage.getItem(key) ?? "null");
-        if (pending?.orderId === orderId && checkoutKeyPattern.test(pending.idempotencyKey)) {
-          returnedCheckout = pending;
-          returnedStorageKey = key;
-          break;
-        }
-      } catch {
-        continue;
-      }
-    }
   }
   if (!returnedCheckout) {
     showStatus("This browser could not match the returning PayPal order. Use purchase recovery for a completed payment.");
@@ -392,7 +376,7 @@ form?.addEventListener("submit", async (event) => {
       throw new Error("PayPal checkout link is invalid.");
     }
     const pending: PendingCheckout = { orderId: order.orderId, idempotencyKey };
-    sessionStorage.setItem(checkoutStorageKey, JSON.stringify(pending));
+    sessionStorage.setItem(checkoutStorageKey(productId, productVersion, order.orderId), JSON.stringify(pending));
     window.location.assign(order.approvalUrl);
   } catch {
     showStatus("PayPal checkout could not be opened. Please try again.");

@@ -1,0 +1,174 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import ts from "typescript";
+
+const source = await readFile(new URL("../src/lib/operator-review.ts", import.meta.url), "utf8");
+const {outputText} = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+});
+const { reviewTime, reviewRenewals, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
+  await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
+
+test("activation compares rates even when more members finish the step", () => {
+  assert.deepEqual(compareActivation(50, 30, 70, 35), { previous: 60, recent: 50, change: -10, unfinished: 35 });
+  assert.deepEqual(compareActivation(20, 5, 4, 4), { previous: 25, recent: 100, change: 75, unfinished: 0 });
+  assert.deepEqual(compareActivation(10, 0, 2, 0), { previous: 0, recent: 0, change: 0, unfinished: 2 });
+  assert.equal(compareActivation(3, 1, 9, 3).change, 0);
+});
+
+test("activation uses the unrounded rates and keeps small changes visible", () => {
+  const { change } = compareActivation(3, 2, 6, 5);
+  assert.ok(Math.abs(change - 100 / 6) < 1e-10);
+  assert.ok(compareActivation(10000, 5010, 10000, 5009).change < 0);
+});
+
+test("an empty group or an impossible count cannot become an activation trend", () => {
+  for (const values of [
+    [0, 0, 10, 2], [5, 1, 0, 0], [10, 11, 15, 3], [1, 1, 2, 3], [8, -1, 5, 3],
+    [5, 1, 6, 1.2], [NaN, 0, 9, 1], [1, 0, Infinity, 0], [Number.MAX_SAFE_INTEGER + 1, 0, 1, 1],
+  ]) assert.throws(() => compareActivation(...values), RangeError);
+});
+
+test("the check distinguishes time cost from a possible saving", () => {
+  assert.equal(reviewTime(120, 40).value, 80);
+  assert.equal(reviewTime(120, 40).requiredMinutes, 89);
+  assert.equal(reviewTime(120, 40).savedMinutes, null);
+  assert.equal(reviewTime(120, 40).canCover, true);
+  assert.equal(reviewTime(88, 40).canCover, false);
+  assert.equal(reviewTime(60, 59).canCover, true);
+  assert.equal(reviewTime(60, 58.99).canCover, false);
+  assert.equal(reviewTime(30, 0).requiredMinutes, null);
+  assert.equal(reviewTime(30, 0).canCover, false);
+  assert.equal(reviewTime(0, 100).canCover, false);
+  assert.equal(reviewTime(44640, 100000).value, 74400000);
+});
+
+test("unusable inputs cannot create a financial result", () => {
+  for (const values of [[NaN, 1], [-1, 5], [1, -2], [0.5, 2], [44641, 3], [10, Infinity], [1, 100001],
+    [1, 0.001], [60, 5, -1], [60, 5, NaN], [60, 5, 0.1], [60, 5, 44641]]) {
+    assert.throws(() => reviewTime(...values), RangeError);
+  }
+});
+
+test("review effort reduces the value of the proposal and can increase the work", () => {
+  const sample = reviewTime(120, 40, 60);
+  assert.equal(sample.savedMinutes, 60);
+  assert.equal(sample.canCover, false);
+  assert.equal(reviewRenewals(20, sample).needed, 1);
+  assert.equal(reviewRenewals(20, reviewTime(120, 40)).needed, 3);
+  assert.equal(reviewRenewals(20, reviewTime(120, 40, 120)).needed, 3);
+  assert.equal(reviewRenewals(20, reviewTime(120, 40, 180)).needed, 5);
+  assert.equal(reviewRenewals(0, reviewTime(120, 40, 60)).needed, null);
+  assert.equal(reviewRenewals(0, reviewTime(120, 40, 31)).needed, 0);
+  assert.equal(reviewRenewals(20, reviewTime(120, 0, 0)).needed, 3);
+});
+
+test("a fraction of a cent short still needs one real renewal", () => {
+  const close = reviewTime(59, 61.03, 1);
+  assert.equal(close.canCover, false);
+  assert.equal(reviewRenewals(0.01, close).needed, 1);
+  assert.equal(reviewRenewals(0.01, reviewTime(59, 61.04, 1)).needed, 0);
+  assert.equal(reviewRenewals(20, reviewTime(60, 59, 0)).needed, 0);
+});
+
+test("only whole additional renewals can cover the fee", () => {
+  assert.equal(reviewRenewals(20).needed, 3);
+  assert.equal(reviewRenewals(29.49).needed, 3);
+  assert.equal(reviewRenewals(29.50).needed, 2);
+  assert.equal(reviewRenewals(59).needed, 1);
+  assert.equal(reviewRenewals(100000).needed, 1);
+  assert.equal(reviewRenewals(0.01).needed, 5900);
+  assert.equal(reviewRenewals(0).needed, null);
+  for (const value of [-1, NaN, Infinity, 100001, 1.001]) {
+    assert.throws(() => reviewRenewals(value), RangeError);
+  }
+});
+
+test("the available renewals bound what the operator could cover", () => {
+  assert.deepEqual(reviewRenewals(20), {needed: 3, shortfall: 0});
+  assert.deepEqual(reviewRenewals(20, undefined, 0), {needed: 3, shortfall: 5900});
+  assert.deepEqual(reviewRenewals(20, undefined, 2), {needed: 3, shortfall: 1900});
+  assert.deepEqual(reviewRenewals(29.50, undefined, 2), {needed: 2, shortfall: 0});
+  assert.deepEqual(reviewRenewals(20, reviewTime(120, 40, 180), 4), {needed: 5, shortfall: 1900});
+  assert.deepEqual(reviewRenewals(20, reviewTime(120, 40, 60), 0), {needed: 1, shortfall: 1900});
+  assert.deepEqual(reviewRenewals(20, reviewTime(120, 40, 60), 1), {needed: 1, shortfall: 0});
+  assert.deepEqual(reviewRenewals(0, reviewTime(120, 40, 31), 0), {needed: 0, shortfall: 0});
+  assert.deepEqual(reviewRenewals(0.01, reviewTime(59, 61.03, 1), 0), {needed: 1, shortfall: 1});
+  for (const value of [-1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => reviewRenewals(20, undefined, value), RangeError);
+  }
+});
+
+test("operator choices stay distinct and the draft excludes cost inputs", () => {
+  assert.match(interviewDraft("owner", "renewal", "repeat", "declined"), /wouldn’t buy.*\n\n.*\nWhat led me/);
+  for (const [key, task] of Object.entries(workflows)) {
+    for (const [answer, description] of Object.entries(decisions)) {
+      const draft = interviewDraft("owner", key, "repeat", answer);
+      assert.ok(draft.includes(roles.owner));
+      assert.ok(draft.includes(task.name));
+      assert.ok(draft.includes(frequency.repeat));
+      assert.ok(draft.includes(description));
+      assert.match(draft, /US\$59/);
+      assert.deepEqual(draft.match(/\$[0-9.]+/g), ["$59"]);
+      assert.doesNotMatch(draft, /minutes|hourly|@/i);
+    }
+  }
+});
+
+test("the activation follow-up asks for a decision and omits the operator's counts", () => {
+  const draft = interviewDraft("owner", "signup", "weekly", "discuss");
+  assert.match(draft, /Which step did I check and what did I decide/);
+  assert.doesNotMatch(draft, /signups|completed|percentage|minutes|\d+%/);
+  assert.doesNotMatch(interviewDraft("owner", "access", "weekly", "discuss"), /Which step did I check/);
+});
+
+test("a conditional monthly budget asks for a measurable result and review date", () => {
+  const draft = interviewDraft("owner", "renewal", "weekly", "budget");
+  assert.match(draft, /US\$59.*budget it if the trial works/);
+  assert.match(draft, /measure before paying/);
+  assert.match(draft, /When would I review/);
+  for (const answer of Object.keys(decisions).filter(key => key !== "budget")) {
+    assert.doesNotMatch(interviewDraft("owner", "renewal", "weekly", answer), /budget it|When would I review/);
+  }
+});
+
+test("an unlisted priority or no problem never implies an offer or a buying decision", () => {
+  for (const job of Object.keys(alternatives)) {
+    assert.equal(hasProposal(job), false);
+    const draft = interviewDraft("owner", job, "weekly", "discuss");
+    assert.ok(draft.includes(roles.owner));
+    assert.doesNotMatch(draft, /59|trial|weeks affected|payment and access|keep paying/i);
+    assert.equal(draft, interviewDraft("owner", job));
+  }
+  assert.throws(() => interviewDraft("owner", "access"));
+});
+
+test("checking access at signup stays separate from reviewing a payment", () => {
+  assert.equal(hasProposal("membership"), false);
+  assert.equal(hasProposal("access"), true);
+  const draft = interviewDraft("owner", "membership", "weekly", "budget");
+  assert.equal(draft, interviewDraft("owner", "membership"));
+  assert.match(draft, /What did I expect a new member to be able to do/);
+  assert.doesNotMatch(draft, /US\$|trial|budget it|weeks affected|Send Mails|Read Mails/i);
+});
+
+test("branding asks which change remains after the free settings", () => {
+  const draft = interviewDraft("owner", "brand");
+  assert.match(draft, /Changing my site’s look/);
+  assert.match(draft, /What did I want to change\?.*settings/);
+  assert.equal(draft, interviewDraft("owner", "brand", "weekly", "budget"));
+  assert.doesNotMatch(draft, /US\$|price|monthly|trial|budget it|@/);
+});
+
+test("setup feedback describes the failure without asking about a subscription", () => {
+  const draft = interviewDraft("planned", "setup");
+  assert.ok(draft.includes(roles.planned));
+  assert.ok(draft.includes(alternatives.setup));
+  assert.match(draft, /Where did setup stop/);
+  for (const job of Object.keys(workflows)) {
+    assert.equal(hasProposal(job), true);
+    assert.throws(() => interviewDraft("owner", job, undefined, "budget"));
+    assert.throws(() => interviewDraft("owner", job, "weekly"));
+  }
+});

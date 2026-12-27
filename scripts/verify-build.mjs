@@ -2,10 +2,14 @@ import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { formatUsd } from "../src/lib/marketplace.mjs";
 import { productManifests } from "../marketplace/catalog/index.mjs";
 import { buildMapAreas } from "../src/data/build-map.ts";
+import marketplace from "../marketplace/config.json" with { type: "json" };
+import { checkModulePage, checkRecoveryPage } from "./verify-marketplace-storefront.mjs";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
+const sandboxAllowed = marketplace.checkout.enabled && marketplace.checkout.environment === "sandbox";
 const productionOrigin = "https://ph7builder.com";
 const failures = new Set();
 const correctLicence = "https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/20.x/LICENSE.md";
@@ -58,6 +62,7 @@ const requiredFiles = [
   "services/migration/index.md",
   "social-dating-features/index.html",
   "dating-startup-by-step/index.html",
+  "tools/operator-review/index.html",
   "tools/dating-site-launch-checklist/index.html",
   "tools/dating-site-launch-checklist/index.md",
   "vibe-coders/index.html",
@@ -241,7 +246,7 @@ if (await exists(path.join(dist, "robots.txt"))) {
 
 if (await exists(path.join(dist, "sitemap.xml"))) {
   const sitemap = await readFile(path.join(dist, "sitemap.xml"), "utf8");
-  for (const route of ["/", "/build/", "/ai-builders/", "/doc/", "/marketplace/", "/marketplace/community-events-mini/", "/services/", "/services/ai-prototype-to-production/", "/services/migration/", "/changelog/", "/social-dating-features/", "/dating-startup-by-step/", "/tools/dating-site-launch-checklist/"]) {
+  for (const route of ["/", "/build/", "/ai-builders/", "/doc/", "/marketplace/", "/marketplace/community-events-mini/", "/services/", "/services/ai-prototype-to-production/", "/services/migration/", "/changelog/", "/social-dating-features/", "/dating-startup-by-step/", "/tools/dating-site-launch-checklist/", "/tools/operator-review/"]) {
     if (!sitemap.includes(`<loc>${productionOrigin}${route}</loc>`)) failures.add(`Sitemap is missing: ${route}`);
   }
   const urls = (sitemap.match(/<url>/g) ?? []).length;
@@ -253,14 +258,26 @@ if (await exists(path.join(dist, "sitemap.xml"))) {
   }
 }
 
+const recoveryPath = "marketplace/recover/index.html";
+if (await exists(path.join(dist, recoveryPath))) {
+  try {
+    checkRecoveryPage(await readFile(path.join(dist, recoveryPath), "utf8"));
+  } catch (error) {
+    failures.add(`/marketplace/recover/ ${error.message}`);
+  }
+} else {
+  failures.add("Missing Marketplace recovery page: /marketplace/recover/");
+}
+
 const marketplaceIndex = path.join(dist, "marketplace/index.html");
 const marketplaceMarkdown = path.join(dist, "marketplace/index.md");
 if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
   const catalogue = await readFile(marketplaceIndex, "utf8");
   const guide = await readFile(marketplaceMarkdown, "utf8");
   const catalogueProducts = productManifests.filter((item) => item.verification.status !== "retired");
+  const cards = catalogue.match(/<article\b[^>]*class="marketplace-card"[^>]*>.*?<\/article>/gs) ?? [];
   if ((catalogue.match(/<div class="marketplace-grid"/g) ?? []).length !== 1
-    || (catalogue.match(/<article\b[^>]*class="marketplace-card"/g) ?? []).length !== catalogueProducts.length) {
+    || cards.length !== catalogueProducts.length) {
     failures.add("Marketplace catalogue must render every module once in a single grid.");
   }
   const hasUpdateCheck = (html, startMarker, endMarker) => {
@@ -284,9 +301,21 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
     if (await exists(productPage)) {
       const html = await readFile(productPage, "utf8");
       const eligible = product.verification.status === "verified" && product.purchasable;
-      if (html.includes('data-marketplace-checkout="eligible"') !== eligible
-        || /<button\b[^>]*type="button"[^>]*data-checkout-refresh\b[^>]*hidden/.test(html) !== eligible) {
-        failures.add(`Marketplace product page checkout does not match release state: ${product.id}`);
+      try {
+        checkModulePage(product, html, sandboxAllowed);
+      } catch (error) {
+        failures.add(`${route} ${error.message}`);
+      }
+      if (eligible) {
+        const card = cards.find((item) => item.includes(`href="${route}"`)) ?? "";
+        const { minimum, suggested } = product.pricing;
+        const amounts = card.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+        if (!amounts.includes(`${formatUsd(minimum)} USD minimum`)
+          || (suggested > minimum && !amounts.includes(`${formatUsd(suggested)} suggested`))
+          || !html.includes(`name="contribution" value="${suggested}" checked`)
+          || !html.includes(`data-minimum="${minimum}"`)) {
+          failures.add(`Marketplace price disclosure differs from the checkout for ${product.id}`);
+        }
       }
       const previewAttribute = product.id === "community-events-mini" ? "data-event-preview"
         : product.id === "community-polls" ? "data-poll-preview"
@@ -300,6 +329,8 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
       if (!html.includes(`${product.installation.target}config/config.ini`) || !html.includes('id="installation-title"')) {
         failures.add(`Marketplace installation guide is missing the expected module folder: ${product.id}`);
       }
+    } else {
+      failures.add(`Missing Marketplace module page: ${route}`);
     }
   }
 }

@@ -4,7 +4,9 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import * as marketplace from "../src/lib/marketplace.mjs";
+import * as checkoutOrder from "../src/lib/checkout-order.ts";
 import * as handoff from "../src/scripts/purchase-recovery-handoff.ts";
+import * as purchasedPackage from "../src/scripts/marketplace-package.ts";
 
 const source = await readFile(new URL("../src/scripts/marketplace-checkout.ts", import.meta.url), "utf8");
 const script = ts.transpileModule(source, {
@@ -30,6 +32,7 @@ async function openPage(storage, query = "", capture = {}, productId = "communit
     return controls.get(name);
   }
   function querySelector(selector) {
+    if (selector === "[data-package-filename]") return control("package-name");
     const match = selector.match(/^\[data-checkout-([\w-]+)\]$/u);
     return match ? control(match[1]) : null;
   }
@@ -55,8 +58,9 @@ async function openPage(storage, query = "", capture = {}, productId = "communit
   runInNewContext(script, {
     window, document, sessionStorage, URL, URLSearchParams, AbortSignal, fetch, exports: {},
     require(id) {
+      if (id === "../lib/checkout-order") return checkoutOrder;
       if (id === "./purchase-recovery-handoff") return handoff;
-      if (id === "./marketplace-package") return { showPurchasedPackage() {} };
+      if (id === "./marketplace-package") return purchasedPackage;
       if (id === "../lib/marketplace.mjs") return marketplace;
       throw new Error(id);
     },
@@ -68,9 +72,11 @@ async function openPage(storage, query = "", capture = {}, productId = "communit
 test("refreshing a confirmed purchase offers recovery without a second payment or a saved download", async () => {
   const storage = new Map([[pending, pendingOrder]]);
   const paid = await openPage(storage, "?checkout=return&token=" + orderId, {
+    filename: "community-polls-1.0.0.zip",
     status: "COMPLETED", downloadUrl: "https://api.example.test/download/private-example",
   });
   assert.equal(paid.control("delivery").hidden, false);
+  assert.equal(paid.control("package-name").textContent, "community-polls-1.0.0.zip");
   assert.equal(paid.location.search, "");
   assert.deepEqual([...storage.values()], [orderId]);
 
