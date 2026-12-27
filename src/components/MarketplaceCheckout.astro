@@ -127,7 +127,7 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
     <h2 id="checkout-receipt-title" data-checkout-receipt-title tabindex="-1">Your {product.name} purchase</h2>
     <p data-checkout-receipt-status role="status">Checking your PayPal payment…</p>
     <div class="checkout-delivery" data-checkout-delivery hidden>
-      <p>Download <strong>{product.package.filename}</strong>, then follow the installation steps on this page.</p>
+      <p>Download <strong data-checkout-filename></strong> and follow the installation guide inside the ZIP for your version.</p>
       <div class="checkout-result-actions">
         <a class="button button-small" data-checkout-download>Download verified package</a>
         <a href="#installation-title">Installation steps</a>
