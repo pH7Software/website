@@ -2,7 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import CopyTextButton from "../../components/CopyTextButton.astro";
 import { releaseSourceUrl, site } from "../../data/site";
-import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles, scheduleChecks, workflows } from "../../lib/operator-review";
+import { alternatives, brandPalettes, decisions, frequency, maxItems, monthlyPrice, roles, scheduleChecks, workflows } from "../../lib/operator-review";
 ---
 <BaseLayout title="Community operator review" path="/tools/operator-review/" description="Troubleshoot a first launch, compare signup progress or check the time you spend on renewals, access and site reliability. Your figures stay in your browser.">
   <div class="shell review">
@@ -112,7 +112,7 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
         <div id="calculator" hidden>
           <a class="text-link skip-cost" href="#results">Skip the estimate and see my next check</a>
           <div class="pair">
-            <label>Minutes last month
+            <label><span id="baseline-label">Minutes last month</span>
               <input type="number" min="0" max="44640" required step="1" id="minutes" placeholder="e.g. 120" />
             </label>
             <label>One hour of your time (US$)
@@ -200,7 +200,21 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
         <p>I’m exploring <span id="proposal"></span>. You’d set it up yourself, with email support. You can keep using this check for free.</p>
         <p>My proposed price is <strong>US${monthlyPrice} a month for one production site</strong>. I’m considering a 14-day trial without a card, followed by an explicit choice to subscribe. You could cancel online and keep access through the paid period. This is a proposal. There’s nothing to buy here.</p>
         <div id="follow-up" hidden>
-          <label for="remaining">Minutes you’d still spend each month</label>
+          <label class="compare-toggle">
+            <input type="checkbox" id="compare-volume" aria-controls="monthly-counts" />
+            Compare two months with different workloads
+          </label>
+          <div id="monthly-counts" hidden>
+            <p id="volume-help">Use two full months of similar work. Count the same thing both times, such as <span id="work-unit"></span>. Include time spent checking and following up.</p>
+            <div class="pair">
+              {["Earlier", "Later"].map((period) => (
+                <label>{period} month’s count
+                  <input type="number" min="1" max={maxItems} required step="1" inputmode="numeric" aria-describedby="volume-help" />
+                </label>
+              ))}
+            </div>
+          </div>
+          <label for="remaining" id="remaining-label">Minutes you’d still spend each month</label>
           <input id="remaining" type="number" min="0" max="44640" step="1" aria-describedby="time-hint" />
           <p id="time-hint">Optional. Include checking the report, handling false alarms and doing the work it flags. Leave blank if unsure.</p>
         </div>
@@ -246,7 +260,7 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
   </div>
 </BaseLayout>
 <script>
-  import { compareActivation, decisions, frequency, hasProposal, interviewDraft, monthlyPrice, reviewRenewals, reviewExpiries, reviewSheet, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
+  import { compareActivation, decisions, frequency, hasProposal, interviewDraft, maxItems, monthlyPrice, reviewRenewals, reviewExpiries, reviewSheet, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
   const evidence = document.querySelector<HTMLSelectElement>("#evidence")!;
   const action = document.querySelector<HTMLElement>("#action")!;
@@ -261,6 +275,13 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
   const minutes = document.querySelector<HTMLInputElement>("#minutes")!;
   const hourly = document.querySelector<HTMLInputElement>("#hourly")!;
   const followUp = document.querySelector<HTMLElement>("#follow-up")!;
+  const compareVolume = document.querySelector<HTMLInputElement>("#compare-volume")!;
+  const monthlyCounts = document.querySelector<HTMLElement>("#monthly-counts")!;
+  const [earlier, later] = monthlyCounts.querySelectorAll("input");
+  const remainingLabel = document.querySelector<HTMLElement>("#remaining-label")!;
+  const baselineLabel = document.querySelector<HTMLElement>("#baseline-label")!;
+  const timeHint = document.querySelector<HTMLElement>("#time-hint")!;
+  const usualHint = timeHint.textContent;
   const remaining = document.querySelector<HTMLInputElement>("#remaining")!;
   const role = document.querySelector<HTMLSelectElement>("#role")!;
   const weeks = document.querySelector<HTMLSelectElement>("#weeks")!;
@@ -362,6 +383,16 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
       + `${unfinished.toLocaleString("en-US")} of ${after.toLocaleString("en-US")} in the later group hadn’t finished by day seven.` + benchmark;
   }
 
+  function setVolumeMode() {
+    const compare = compareVolume.checked;
+    monthlyCounts.hidden = !compare;
+    baselineLabel.textContent = compare ? "Minutes in the earlier month" : "Minutes last month";
+    remainingLabel.textContent = compare ? "Total minutes in the later month" : "Minutes you’d still spend each month";
+    timeHint.textContent = compare
+      ? "Use actual time after your change. Include setup, review and corrections. Count only comparable work."
+      : usualHint;
+  }
+
   function showValue() {
     threshold.textContent = "";
     renewalResult.textContent = "";
@@ -373,25 +404,45 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
     }
     if (!minutes.value || !hourly.value) {
       estimate.textContent = "Enter both figures to estimate the monthly cost of your time.";
-      showRenewals();
+      if (!compareVolume.checked) showRenewals();
       return;
     }
-    const result = reviewTime(minutes.valueAsNumber, hourly.valueAsNumber,
-      remaining.validity.valid && remaining.value ? remaining.valueAsNumber : undefined);
-    estimate.textContent = `${sample}Time spent last month was worth ${currency.format(result.value)} before any savings.`
+    const compare = compareVolume.checked;
+    const minutesAfter = remaining.valueAsNumber;
+    const baseline = reviewTime(minutes.valueAsNumber, hourly.valueAsNumber);
+    estimate.textContent = `${sample}Time spent ${compare ? "in the earlier month" : "last month"} was worth ${currency.format(baseline.value)} before any savings.`
       + (showingExample ? " Choose Clear to start with your own figures." : "");
     if (!remaining.validity.valid) {
-      threshold.textContent = "Use 0–44,640 whole minutes for the work you’d still do.";
+      threshold.textContent = "Use whole minutes from 0 to 44,640 for the second total.";
       return;
     }
+    if (compare && (!earlier.validity.valid || !later.validity.valid || !remaining.value)) {
+      threshold.textContent = sample + `Enter both counts (1 to ${maxItems.toLocaleString("en-US")} each) and the later month’s minutes. A month without cases has no pace to compare.`;
+      return;
+    }
+    const result = !remaining.value ? baseline : reviewTime(minutes.valueAsNumber, hourly.valueAsNumber, minutesAfter,
+      compare ? { earlier: earlier.valueAsNumber, later: later.valueAsNumber } : undefined);
     const saved = result.savedMinutes;
     if (saved === null) {
       threshold.textContent = sample + (result.canCover
         ? `You’d need to save at least ${result.requiredMinutes} whole minutes each month to cover US$${monthlyPrice}.`
         : "Even saving all this time would fall short. Stick with the free check if time is your only cost.");
     } else {
-      const amount = Math.abs(saved) === 1 ? "1 minute" : Math.abs(saved) + " minutes";
-      const difference = saved < 0 ? `${amount} of extra work` : `${amount} saved`;
+      const absolute = Math.abs(saved);
+      const amount = absolute < 0.1 && absolute > 0 ? "less than 0.1" : percent.format(absolute);
+      const duration = amount + (amount === "1" ? " minute" : " minutes");
+      const difference = saved === 0 ? "No change in time" : duration + (saved < 0 ? " of extra work" : " saved");
+      if (compare) {
+        const count = later.valueAsNumber;
+        const sameWork = minutes.valueAsNumber * count / earlier.valueAsNumber;
+        const volume = count.toLocaleString("en-US") + (count === 1 ? " item" : " items");
+        const guidance = result.canCover ? "Time alone would cover the proposed fee."
+          : "Time alone falls short by " + currency.format(Math.ceil(result.gapCentMinutes / 60) / 100) + ".";
+        threshold.textContent = `${sample}At the earlier pace, ${volume} would take about ${percent.format(sameWork)} minutes. `
+          + `You spent ${minutesAfter.toLocaleString("en-US")} minutes. ${difference} at the later volume. ${guidance} Check that the work was equally thorough.`;
+        showRenewals(result);
+        return;
+      }
       const shortfall = currency.format(Math.ceil(result.gapCentMinutes / 60) / 100);
       threshold.textContent = `${sample}${difference} per month. ` + (result.canCover
         ? "That would cover the fee in time alone. Check your actual hours before deciding."
@@ -522,11 +573,19 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
     signupCheck.hidden = job.value !== "signup";
     for (const count of counts) count.value = "";
     showActivation();
+    compareVolume.checked = false;
+    earlier.value = later.value = "";
+    setVolumeMode();
     remaining.value = contribution.value = eligible.value = weeks.value = role.value = choice.value = "";
     feedback.open = false;
     showDraft();
     weeklyLog.open = false;
     logStatus.textContent = "";
+    const units = {
+      access: "payments checked", signup: "new signups reviewed",
+      renewal: "memberships due", operations: "scheduled runs checked",
+    };
+    document.querySelector("#work-unit")!.textContent = hasProposal(priority) ? units[priority] : "";
     const log = recurring ? reviewSheet(priority, new Date()) : "";
     logPreview.textContent = log;
     logCopy.dataset.copyValue = log;
@@ -541,7 +600,12 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
 
   expiryCheck.addEventListener("input", showExpiries);
   signupCheck.addEventListener("input", showActivation);
-  for (const input of [minutes, hourly, remaining, contribution, eligible]) {
+  compareVolume.addEventListener("change", () => {
+    remaining.value = "";
+    setVolumeMode();
+    showValue();
+  });
+  for (const input of [minutes, hourly, remaining, earlier, later, contribution, eligible]) {
     input.addEventListener("input", showValue);
   }
   job.addEventListener("change", () => {
@@ -571,7 +635,11 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
     }
     minutes.value = "120";
     hourly.value = "40";
-    remaining.value = "60";
+    remaining.value = compareVolume.checked ? "150" : "60";
+    if (compareVolume.checked) {
+      earlier.value = "10";
+      later.value = "20";
+    }
     contribution.value = job.value === "renewal" ? "20" : "";
     eligible.value = job.value === "renewal" ? "4" : "";
     showValue();
@@ -657,6 +725,12 @@ import { alternatives, brandPalettes, decisions, frequency, monthlyPrice, roles,
   .research p { max-width: 72ch; }
   #weekly-log { margin-bottom: 1rem; }
   #log-preview { max-height: 18rem; overflow: auto; }
+  .compare-toggle { display: flex; align-items: center; gap: .65rem; margin: .55rem 0; min-height: 2.75rem; cursor: pointer; }
+  .compare-toggle input { width: 1.25rem; min-height: 1.25rem; height: 1.25rem; flex-shrink: 0; margin: 0; accent-color: var(--ink); }
+  #monthly-counts { padding: 1rem; margin-bottom: 1rem; border-radius: .5rem; background: var(--blue-soft); }
+  #monthly-counts p { margin: 0 0 .9rem; }
+  #monthly-counts input { margin-bottom: 0; }
+  #monthly-counts .pair { row-gap: .7rem; }
   .threshold:empty, [hidden] { display: none; }
   .threshold { border-left: 4px solid var(--lime-dark); padding-left: 1rem; font-weight: bold; }
   summary { cursor: pointer; font-weight: 800; padding: .8rem 0; }
