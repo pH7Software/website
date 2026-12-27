@@ -363,6 +363,13 @@ if (currentRelease) {
     if (file.endsWith(".html") && !guide.includes(`data-copy-value="Can I run pH7Builder ${currentRelease} on this plan?`)) {
       failures.add("The hosting questions need a copy button for the current release");
     }
+    const tokenCommand = "php _install/create-install-token.php";
+    const startStep = file.endsWith(".html") ? `data-copy-value="${tokenCommand}"` : `\n${tokenCommand}\n`;
+    const start = guide.indexOf(startStep);
+    const finish = guide.indexOf("Remove the installer", start);
+    if (start < 0 || finish < 0 || !guide.includes("/tools/operator-review/#setup", finish)) {
+      failures.add(`${file} needs a fresh installation command, installer removal and a link to setup help`);
+    }
     for (const asset of [archive, `${archive}.sha256`]) {
       const link = file.endsWith(".html") ? `href="${asset}"` : `](${asset})`;
       if (!guide.includes(link)) failures.add(`${file} is missing the official release link for ${asset}`);

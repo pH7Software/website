@@ -1,4 +1,4 @@
-import { hostingGuide, hostingQuestions, hostingRequest, installCommand, releaseSourceUrl, releaseZipUrl, site, siteCosts, trialCommand } from "./site";
+import { hostingGuide, hostingQuestions, hostingRequest, installCommand, productionGuide, releaseSourceUrl, releaseZipUrl, site, siteCosts, tokenCommand, trialCommand } from "./site";
 import { coreCompatibilityLabel, marketplaceProducts } from "./marketplace";
 import { formatUsd } from "../lib/marketplace.mjs";
 
@@ -108,7 +108,15 @@ Open http://localhost:8080 on that computer. Use the private token from the last
 
 ## Published release ${site.latestRelease}
 
-The [release ZIP](${releaseZipUrl}) includes production dependencies. Check the [SHA-256 checksum](${releaseZipUrl}.sha256) before extracting it. Follow the [production quick start](${releaseSourceUrl}/docs/QUICK_START.md).
+The [release ZIP](${releaseZipUrl}) includes production dependencies. Check the [SHA-256 checksum](${releaseZipUrl}.sha256) before extracting it. For a fresh site, follow [steps 1–5 of the production guide](${productionGuide}) to prepare an empty database, permissions and HTTPS.
+
+In a private terminal on the server, run this once as the deployment user from the folder containing \`_install\`.
+
+\`\`\`console
+${tokenCommand}
+\`\`\`
+
+Keep the token private. Enter it at \`/_install/\` on your HTTPS site. Use the same token to resume setup. Save the admin URL, choose **Remove the installer** and [lock down the site](${productionGuide}#6-lock-the-installation-down). [Check where setup stopped](${site.origin}/tools/operator-review/#setup).
 
 ## Check a hosting plan before you pay
 
@@ -116,7 +124,7 @@ ${hostingRequest}
 
 ${hostingQuestions.map(question => "- " + question).join("\n")}
 
-Keep the installer token private. Leave FFmpeg blank unless you process uploaded videos. See the [full extension list](${hostingGuide}).
+Leave FFmpeg blank unless you process uploaded videos. See the [full extension list](${hostingGuide}).
 
 ## Composer installation
 
