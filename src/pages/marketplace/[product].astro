@@ -99,7 +99,7 @@ const schema = {
         {canCheckOut && hasInteractivePreview && (
           <p class="hero-offer">
             <strong>From {formatUsd(product.pricing.minimum)} USD</strong>
-            <span>One payment · Complete extension</span>
+            <span>{formatUsd(product.pricing.suggested)} suggested · One-time payment</span>
           </p>
         )}
         <div class="product-meta">
