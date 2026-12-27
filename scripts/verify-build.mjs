@@ -307,6 +307,10 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
         failures.add(`${route} ${error.message}`);
       }
       if (eligible) {
+        if (!html.includes('id="check-compatibility"') || !html.includes('data-compatibility-outcome')
+          || !html.includes('data-version-reminder hidden') || !html.includes('href="#check-compatibility"')) {
+          failures.add(`Missing version check or reminder for ${product.id}`);
+        }
         const card = cards.find((item) => item.includes(`href="${route}"`)) ?? "";
         const { minimum, suggested } = product.pricing;
         const amounts = card.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -365,6 +369,26 @@ if (currentRelease) {
     const page = path.join(dist, file);
     if (!(await exists(page))) continue;
     const guide = await readFile(page, "utf8");
+    for (const step of [
+      `Can I run pH7Builder ${currentRelease} on this plan?`,
+      `/blob/v${currentRelease}/docs/QUICK_START.md#1-confirm-the-requirements`,
+      "php _install/create-install-token.php",
+      "PH7_MAILER_DSN",
+      "four cron jobs",
+      "MySQL 8.4 LTS",
+    ]) {
+      if (!guide.includes(step)) failures.add(`${file} is missing the hosting check for ${step}`);
+    }
+    if (file.endsWith(".html") && !guide.includes(`data-copy-value="Can I run pH7Builder ${currentRelease} on this plan?`)) {
+      failures.add("The hosting questions need a copy button for the current release");
+    }
+    const tokenCommand = "php _install/create-install-token.php";
+    const startStep = file.endsWith(".html") ? `data-copy-value="${tokenCommand}"` : `\n${tokenCommand}\n`;
+    const start = guide.indexOf(startStep);
+    const finish = guide.indexOf("Remove the installer", start);
+    if (start < 0 || finish < 0 || !guide.includes("/tools/operator-review/#setup", finish)) {
+      failures.add(`${file} needs a fresh installation command, installer removal and a link to setup help`);
+    }
     for (const asset of [archive, `${archive}.sha256`]) {
       const link = file.endsWith(".html") ? `href="${asset}"` : `](${asset})`;
       if (!guide.includes(link)) failures.add(`${file} is missing the official release link for ${asset}`);
@@ -432,7 +456,7 @@ if (await exists(path.join(dist, ".well-known/ard.json"))) {
 if (await exists(path.join(dist, "index.html"))) {
   const homepage = await readFile(path.join(dist, "index.html"), "utf8");
   if (!homepage.includes("Build it yourself") || !homepage.includes("Work with the creator")) failures.add("Homepage does not expose the independent and professional paths");
-  if (!homepage.includes("pH7Builder, formerly pH7CMS") || !homepage.includes("PHP 8.3–8.5") || !homepage.includes("MySQL 8.0+")) failures.add("Homepage does not expose the current product identity and requirements");
+  if (!homepage.includes("pH7Builder, formerly pH7CMS") || !homepage.includes("PHP 8.3–8.5") || !homepage.includes("MySQL (8.4 LTS recommended)")) failures.add("Homepage does not expose the current product identity and requirements");
   if (!homepage.includes("data-map-card") || !homepage.includes(`/blob/v${currentRelease}/_protected/app/system/`)) failures.add("Homepage build map is missing its visual card or version-pinned source links");
   if (!homepage.includes('href="/build-map/trust/"') || !homepage.includes("Share this area")) failures.add("Homepage build map is missing its public share pages");
   if (!homepage.includes('"SoftwareApplication"') || !homepage.includes('"SoftwareSourceCode"') || !homepage.includes('"Organization"')) failures.add("Homepage structured data does not identify the software and publisher entities");

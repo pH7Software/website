@@ -91,3 +91,4 @@ export function marketplaceCompatibility(
   coreVersion: string,
   phpVersion?: string,
 ): { core: "invalid" | "below" | "above" | "within"; php: "invalid" | "unchecked" | "outside" | "within" };
+export function compatibilityWarning(status: ReturnType<typeof marketplaceCompatibility>): string | null;

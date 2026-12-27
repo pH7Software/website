@@ -9,8 +9,8 @@ export const workflows = {
   access: {
     name: "Access after payment",
     question: "Did a paying member have to ask for access?",
-    action: "Compare one settled payment with the plan and access dates on your site. Check for refunds and manual changes before adjusting access. A pending checkout alone tells you very little.",
-    measure: "Time the review and count confirmed access corrections separately from new sales.",
+    action: "Pick one membership purchase. Check its final status in your payment provider’s dashboard. Compare the plan and dates with the member’s record on your site. Keep all records private.",
+    measure: "Count each payment once. Track unresolved cases and time spent. Record restored access separately from new sales.",
     proposal: "a weekly list of new payment and access discrepancies, with resolved cases kept out of the next review",
   },
   signup: {
@@ -25,7 +25,7 @@ export const workflows = {
     question: "Did you have to chase a renewal?",
     action: "Check the plan expiry date against a verified renewal. Exclude cancellations and members who have already renewed before considering a reminder.",
     measure: "Record confirmed renewals against memberships due in the same period. Separate scheduled renewals from payments you helped recover.",
-    proposal: "a weekly renewal review showing upcoming expiries, confirmed renewals and cases that still need a decision",
+    proposal: "a weekly renewal report that compares the original expiry list with confirmed renewals and leaves you the cases that still need a decision",
   },
   operations: {
     name: "Site reliability",
@@ -144,6 +144,14 @@ export function reviewRenewals(contribution: number, time?: ReturnType<typeof re
   return { needed, shortfall };
 }
 
+export const outcomes = {
+  done: "I solved it on my own.",
+  helped: "I needed help to finish.",
+  repeat: "I still need to repeat the work.",
+  stuck: "I couldn’t finish the check.",
+  untried: "I haven’t tried it yet.",
+} as const;
+
 export const decisions = {
   budget: "I’d budget it if the trial works.",
   discuss: "I’d like to discuss a trial.",
@@ -172,7 +180,7 @@ export function hasProposal(priority: Priority): priority is Workflow {
 }
 
 const weeklyMeasures = {
-  access: "Settled payments checked: ___  Access errors confirmed: ___  Corrected: ___",
+  access: "Payments checked: ___  Still unverified: ___\nAccess errors confirmed: ___  Corrected: ___",
   signup: "Signups: ___  Finished the same step within seven days: ___  Step: ___",
   renewal: "Memberships due: ___  Renewed automatically: ___  Other confirmed renewals: ___\nExcluded: ___  Unverified: ___  Left to review: ___",
   operations: "Runs due: ___  Completions confirmed: ___  Missed runs: ___  Unknown: ___",
@@ -186,7 +194,9 @@ export function reviewSheet(task: Workflow, start: Date) {
   // Every signup needs seven full days after the last signup date in the group.
   const wait = task === "signup" ? 7 : 0;
   const week = (offset: number) => [
-    date(offset) + " to " + date(offset + 6) + " · check on " + date(offset + 7 + wait),
+    task === "renewal"
+      ? `On ${date(offset)}, count memberships due in the next 7 days. Check that same group on ${date(offset + 7)}.`
+      : date(offset) + " to " + date(offset + 6) + " · check on " + date(offset + 7 + wait),
     weeklyMeasures[task],
     "Minutes spent checking and fixing: ___  False alarms: ___",
     "What did I change? ___  How did I confirm it worked? ___",
@@ -195,6 +205,7 @@ export function reviewSheet(task: Workflow, start: Date) {
   return [
     "pH7Builder | " + item.name,
     "Private notes. Use totals only. Leave out names, payment IDs and logs.",
+    ...(task === "renewal" ? ["Plan: ___  Site time: ___  Repeat at the same hour. Count each term once."] : []),
     week(0),
     week(7),
     "How to check",
@@ -223,30 +234,30 @@ const followUp = {
 
 // Only predefined answers belong in the optional draft. Never include calculator inputs.
 export function interviewDraft(role: keyof typeof roles, workflow: Priority,
-  weeks?: keyof typeof frequency, decision?: keyof typeof decisions) {
+  weeks?: keyof typeof frequency, decision?: keyof typeof decisions, outcome?: keyof typeof outcomes,
+  allowReply = false) {
+  const lines = ["pH7Builder operator review", roles[role]];
+  if (allowReply === true) lines.push("You may reply once by email with questions about my experience.");
+
   if (!hasProposal(workflow)) {
-    return [
-      "pH7Builder operator review",
-      roles[role],
-      alternatives[workflow],
-      "",
-      followUp[workflow],
-    ].join("\n");
+    return [...lines, alternatives[workflow], "", followUp[workflow]].join("\n");
   }
-  if (!weeks || !decision) throw new Error("Choose a frequency and a price response.");
-  const lines = [
-    "pH7Builder operator review",
-    roles[role],
-    "Priority: " + workflows[workflow].name,
-    "Weeks affected in the last four: " + frequency[weeks],
-    "At US$" + monthlyPrice + " per month for one production site: " + decisions[decision],
-    "",
-    "What happened last time and how did I handle it? ",
-  ];
+  if (!outcome && !decision) throw new Error("Choose a result or a price response.");
+  if (decision && !weeks) throw new Error("Choose a frequency before answering the price question.");
+  lines.push("Priority: " + workflows[workflow].name);
+  if (outcome) lines.push("Free check: " + outcomes[outcome]);
+  if (weeks) lines.push("Weeks affected in the last four: " + frequency[weeks]);
+  if (decision) lines.push("At US$" + monthlyPrice + " per month for one production site: " + decisions[decision]);
+  lines.push("", "What happened last time and how did I handle it? ");
+  if (workflow === "access") {
+    lines.push("What did I verify before deciding what to do? Leave out member details and payment references.");
+  }
   if (workflow === "signup") {
     lines.push("Which step did I check and what did I decide to do next? ");
   }
-  if (decision === "budget") {
+  if (!decision) {
+    lines.push("What, if anything, still takes work? ");
+  } else if (decision === "budget") {
     lines.push("What would I need to measure before paying? ", "When would I review the result? ");
   } else {
     lines.push(decision === "discuss" ? "What result would justify paying each month? " : "What led me to that choice? ");

@@ -1,4 +1,4 @@
-import { installCommand, releaseSourceUrl, releaseZipUrl, site, siteCosts, trialCommand } from "./site";
+import { hostingGuide, hostingQuestions, hostingRequest, installCommand, productionGuide, releaseZipUrl, site, siteCosts, tokenCommand, trialCommand } from "./site";
 import { coreCompatibilityLabel, marketplaceProducts } from "./marketplace";
 import { formatUsd } from "../lib/marketplace.mjs";
 
@@ -16,7 +16,7 @@ export const agentPages: AgentPage[] = [
     description: site.description,
     body: `pH7Builder, formerly pH7CMS, is a self-hosted PHP application. It gives builders an established starting point for profiles, discovery, matchmaking, messaging, memberships, moderation and administration.
 
-The published ${site.latestRelease} release supports PHP 8.3 through 8.5 and requires MySQL 8.0 or newer, HTTPS, URL rewriting, and a compatible Apache or nginx web server. It is MIT-licensed and runs on infrastructure selected by the operator.
+The published ${site.latestRelease} release uses ${site.latestReleaseRequirements}. It is MIT-licensed and runs on infrastructure selected by the operator.
 
 The website includes clearly labelled interactive concepts for social dating, a focused social network and private matchmaking. They show how the same foundation can support different member experiences without pretending that a generated preview is a finished application.
 
@@ -108,7 +108,23 @@ Open http://localhost:8080 on that computer. Use the private token from the last
 
 ## Published release ${site.latestRelease}
 
-The [release ZIP](${releaseZipUrl}) includes production dependencies. Check the [SHA-256 checksum](${releaseZipUrl}.sha256) before extracting it. Follow the [production quick start](${releaseSourceUrl}/docs/QUICK_START.md).
+The [release ZIP](${releaseZipUrl}) includes production dependencies. Check the [SHA-256 checksum](${releaseZipUrl}.sha256) before extracting it. For a fresh site, follow [steps 1–5 of the production guide](${productionGuide}) to prepare an empty database, permissions and HTTPS.
+
+In a private terminal on the server, run this once as the deployment user from the folder containing \`_install\`.
+
+\`\`\`console
+${tokenCommand}
+\`\`\`
+
+Keep the token private. Enter it at \`/_install/\` on your HTTPS site. Use the same token to resume setup. Save the admin URL, choose **Remove the installer** and [lock down the site](${productionGuide}#6-lock-the-installation-down). [Check where setup stopped](${site.origin}/tools/operator-review/#setup).
+
+## Check a hosting plan before you pay
+
+${hostingRequest}
+
+${hostingQuestions.map(question => "- " + question).join("\n")}
+
+Leave FFmpeg blank unless you process uploaded videos. See the [full extension list](${hostingGuide}).
 
 ## Composer installation
 

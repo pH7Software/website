@@ -7,7 +7,7 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { brandPalettes, scheduleChecks, reviewTime, reviewRenewals, reviewExpiries, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, decisions, frequency, roles } =
+const { brandPalettes, scheduleChecks, reviewTime, reviewRenewals, reviewExpiries, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, outcomes, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("activation compares rates even when more members finish the step", () => {
@@ -177,6 +177,50 @@ test("operator choices stay distinct and the draft excludes cost inputs", () => 
   }
 });
 
+test("owners can report a free result without answering the price question", () => {
+  for (const job of Object.keys(workflows)) {
+    for (const [key, answer] of Object.entries(outcomes)) {
+      const note = interviewDraft("team", job, undefined, undefined, key);
+      assert.ok(note.includes("Free check: " + answer));
+      assert.ok(note.includes(workflows[job].name));
+      assert.doesNotMatch(note, /US\$|trial|budget|price|monthly|weeks affected|led me to that choice|undefined/i);
+    }
+  }
+  const weekly = interviewDraft("team", "signup", "weekly", undefined, "stuck");
+  assert.ok(weekly.includes(frequency.weekly));
+  assert.match(weekly, /Which step did I check/);
+  assert.ok(!weekly.includes("US$"));
+  assert.throws(() => interviewDraft("owner", "access", undefined, "budget", "done"));
+});
+
+test("the free outcome and price answer describe separate choices", () => {
+  const buyer = interviewDraft("owner", "renewal", "repeat", "budget", "done");
+  assert.ok(buyer.includes(outcomes.done));
+  assert.ok(buyer.includes(decisions.budget));
+  assert.ok(buyer.includes("US$59"));
+  assert.ok(!interviewDraft("owner", "renewal", "repeat", "free").includes("Free check:"));
+  assert.ok(!interviewDraft("owner", "setup", "repeat", "budget", "done").includes("Free check:"));
+});
+
+test("an operator can invite one research reply independently of a price answer", () => {
+  const permission = "You may reply once by email with questions about my experience.";
+  for (const job of [...Object.keys(workflows), ...Object.keys(alternatives)]) {
+    const unpriced = interviewDraft("owner", job, undefined, undefined, "done");
+    const invited = interviewDraft("owner", job, undefined, undefined, "done", true);
+    assert.ok(invited.includes(permission));
+    assert.equal(invited.replace(permission + "\n", ""), unpriced);
+    assert.doesNotMatch(invited, /59|trial|@|hourly|minutes/i);
+  }
+  for (const answer of Object.keys(decisions)) {
+    const priced = interviewDraft("owner", "access", "weekly", answer);
+    assert.doesNotMatch(priced, /reply once/i);
+    assert.equal(interviewDraft("owner", "access", "weekly", answer, undefined, "false"), priced);
+    const invited = interviewDraft("owner", "access", "weekly", answer, "done", true);
+    assert.equal(invited.split(permission).length, 2);
+    assert.ok(invited.includes(decisions[answer]));
+  }
+});
+
 test("the activation follow-up asks for a decision and omits the operator's counts", () => {
   const draft = interviewDraft("owner", "signup", "weekly", "discuss");
   assert.match(draft, /Which step did I check and what did I decide/);
@@ -203,6 +247,23 @@ test("an unlisted priority or no problem never implies an offer or a buying deci
     assert.equal(draft, interviewDraft("owner", job));
   }
   assert.throws(() => interviewDraft("owner", "access"));
+});
+
+test("access reviews keep unconfirmed payments out of corrections and new revenue", () => {
+  const log = reviewSheet("access", new Date(2026, 11, 28));
+  assert.match(log, /Count each payment once/);
+  assert.equal(log.split("Still unverified: ___").length - 1, 2);
+  assert.match(log, /Access errors confirmed: ___  Corrected: ___/);
+  assert.match(log, /separately from new sales/);
+  assert.doesNotMatch(log, /PayPal ID|email address|order number/i);
+});
+
+test("access feedback asks about the decision without collecting a payment record", () => {
+  const draft = interviewDraft("owner", "access", undefined, undefined, "done");
+  assert.match(draft, /What did I verify before deciding/);
+  assert.match(draft, /Leave out member details and payment references/);
+  assert.doesNotMatch(draft, /US\$|pending|expired|refund|dispute|group ID|weekly list|Still unverified/i);
+  assert.doesNotMatch(interviewDraft("owner", "renewal", "weekly", "budget"), /What did I verify before deciding/);
 });
 
 test("checking access at signup stays separate from reviewing a payment", () => {
@@ -273,8 +334,15 @@ test("a private log measures each recurring task without carrying over calculato
     assert.ok(sheet.includes(workflows[task].action));
     assert.ok(sheet.includes(workflows[task].measure));
     assert.equal(sheet.split(label).length - 1, 2);
-    assert.match(sheet, /Dec 28, 2026 to Jan 3, 2027/);
-    assert.match(sheet, /Jan 4, 2027 to Jan 10, 2027/);
+    if (task === "renewal") {
+      assert.match(sheet, /On Dec 28, 2026, count .*Check that same group on Jan 4, 2027/);
+      assert.match(sheet, /On Jan 4, 2027, count .*Check that same group on Jan 11, 2027/);
+      assert.match(sheet, /Plan: ___  Site time: ___/);
+    } else {
+      assert.match(sheet, /Dec 28, 2026 to Jan 3, 2027/);
+      assert.match(sheet, /Jan 4, 2027 to Jan 10, 2027/);
+      assert.doesNotMatch(sheet, /same group|Plan: ___/);
+    }
     assert.ok(sheet.includes(task === "signup" ? "Review on Jan 18, 2027" : "Review on Jan 11, 2027"));
     assert.match(sheet, /full month of comparable work/);
     assert.match(sheet, /proposed US\$59 a month/);
