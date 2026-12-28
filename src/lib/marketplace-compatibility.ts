@@ -7,7 +7,15 @@ export function checkModuleVersions(
 ) {
   const statuses = requirements.map(range => marketplaceCompatibility(range, core ?? "", php ?? ""));
   const warnings = statuses.map(status => {
-    if (!core) return "Enter your pH7Builder version.";
+    if (core === null) return "Enter your pH7Builder version.";
+    if (core === "") {
+      if (status.php === "outside" || status.php === "invalid") {
+        return compatibilityWarning({ core: "within", php: status.php });
+      }
+      return php === ""
+        ? "Find both versions under Tool → Info in your admin panel."
+        : "Find your pH7Builder version under Tool → Info → Software.";
+    }
     if (status.core === "within" && status.php === "unchecked") {
       return php === null ? "Enter your PHP version." : "Find your PHP version under Tool → Info → PHP Configuration.";
     }
@@ -17,9 +25,9 @@ export function checkModuleVersions(
   const matches = warnings.filter(warning => !warning).length;
   const total = warnings.length;
   const allMatch = total > 0 && matches === total;
-  let summary = `${matches} of ${total} modules match.`;
+  let summary = `${matches} of ${total} modules match these versions.`;
   if (allMatch) {
-    summary = total === 1 ? "Both versions match." : `All ${total} modules match.`;
+    summary = total === 1 ? "This module supports these versions." : `All ${total} modules support these versions.`;
   } else if (statuses.every(status => status.core === "below")) {
     summary = "Your pH7Builder version is below the minimum.";
   } else if (warnings[0] && warnings.every(message => message === warnings[0])) {
