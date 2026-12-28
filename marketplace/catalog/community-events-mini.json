@@ -89,7 +89,7 @@
     "status": "verified",
     "verifiedAt": "2026-12-28",
     "checks": [
-      "The listed ZIP passed installation, first use and clean removal on the pH7Builder 20.3.0 candidate with PHP 8.5.1 and MySQL 8.4.11. Tested with synthetic accounts against core build 1a78af8bc6eb.",
+      "Tested on pH7Builder 20.3.0 with PHP 8.5.1, MySQL 8.4.11 and synthetic accounts. Module Manager installed and removed the listed ZIP. Members filled the last place, withdrew an RSVP and downloaded the event calendar file.",
       "The listed ZIP passed Module Manager installation, first use and clean removal on pH7Builder 20.2.0 with synthetic data. Verification run 51863359081.",
       "PHP syntax and focused event policy checks",
       "Exact release package verified by SHA-256 and byte size",
