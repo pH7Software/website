@@ -192,10 +192,10 @@ test("the instant check keeps a newly published release separate from each modul
   const all = checkModuleVersions([current, next], "20.2.0", "8.5");
   assert.equal(all.allMatch, true);
   assert.equal(all.needsUpgrade, false);
-  assert.equal(all.summary, "All 2 modules match.");
+  assert.equal(all.summary, "All 2 modules support these versions.");
   const partial = checkModuleVersions([current, next], "21.0.0", "8.6");
   assert.equal(partial.allMatch, false);
-  assert.equal(partial.summary, "1 of 2 modules match.");
+  assert.equal(partial.summary, "1 of 2 modules match these versions.");
   assert.equal(partial.needsUpgrade, false);
   assert.match(partial.warnings[0], /newer/);
   assert.equal(partial.warnings[1], null);
@@ -215,6 +215,9 @@ test("an unfinished version check keeps upgrade warnings and distinguishes unkno
   assert.match(old.summary, /below/);
   assert.match(old.warnings[0], /below/);
   for (const [core, php, hint] of [
+    ["", "8.4", /Tool → Info → Software/],
+    ["", "", /Find both versions/],
+    ["", "8.6", /outside the tested range/],
     [null, "8.4", /Enter your pH7Builder version/],
     ["20.2.0", null, /Enter your PHP version/],
     ["20.2.0", "", /PHP Configuration/],
