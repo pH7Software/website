@@ -1,6 +1,6 @@
 ---
 import { getCollection } from "astro:content";
-import { phpVersions, site } from "../data/site";
+import { phpVersions, releaseSourceUrl, site } from "../data/site";
 import { coreCompatibilityLabel, phpCompatibilityLabel, type MarketplaceProduct } from "../data/marketplace";
 import { marketplaceAvailability } from "../lib/marketplace.mjs";
 import { checkModuleVersions } from "../lib/marketplace-compatibility";
@@ -17,6 +17,10 @@ const coreVersions = [...new Set([site.latestRelease, ...versions])];
 const defaults = checkModuleVersions(products.map(product => product.compatibility), site.latestRelease, phpVersions[0]);
 const ranges = products.map(product => `pH7Builder ${coreCompatibilityLabel(product)} · PHP ${phpCompatibilityLabel(product)}`);
 const sharedRange = new Set(ranges).size === 1;
+const sharedPhp = products.every(product => product.compatibility.php === products[0].compatibility.php);
+const hostHint = sharedPhp
+  ? `Ask your host if your site can run PHP ${phpCompatibilityLabel(products[0])}.`
+  : "Ask your host which PHP versions are available for your site.";
 const fields = [
   { name: "core", label: "pH7Builder", options: coreVersions, latest: "Latest" },
   { name: "php", label: "PHP", options: phpVersions, latest: "Latest supported" },
@@ -55,7 +59,8 @@ const fields = [
           <span>PHP {phpCompatibilityLabel(products[0])}</span>
         </span>
       )}
-      <a href="/doc/en/upgrade/" data-upgrade hidden>Read the upgrade guide</a>
+      <p data-host-hint hidden={!defaults.needsPhpChange}>{hostHint}</p>
+      <a href={releaseSourceUrl + "/docs/UPGRADING.md"} data-upgrade hidden={!defaults.needsUpgrade}>Read the upgrade guide</a>
     </div>
     <button type="button" data-reset hidden>Use defaults</button>
   </div>
@@ -84,6 +89,7 @@ const fields = [
     const reset = panel.querySelector<HTMLButtonElement>("[data-reset]")!;
     const summary = panel.querySelector<HTMLElement>("[data-summary]")!;
     const resultBox = panel.querySelector<HTMLElement>("[data-match]")!;
+    const hostHint = panel.querySelector<HTMLElement>("[data-host-hint]")!;
     const upgrade = panel.querySelector<HTMLAnchorElement>("[data-upgrade]")!;
     const details = panel.querySelector<HTMLDetailsElement>(".module-list")!;
     const rows = [...panel.querySelectorAll<HTMLElement>("[data-product-compatibility]")];
@@ -113,6 +119,7 @@ const fields = [
       const result = checkModuleVersions(requirements, versions.core, versions.php);
       summary.textContent = result.summary;
       resultBox.dataset.match = result.allMatch ? "yes" : "check";
+      hostHint.hidden = !result.needsPhpChange;
       upgrade.hidden = !result.needsUpgrade;
       rows.forEach((row, index) => {
         const outcome = row.querySelector<HTMLElement>("[data-compatibility-outcome]")!;
@@ -203,6 +210,7 @@ const fields = [
   .result { padding: 1rem; border-radius: .65rem; background: #fff0c7; }
   .result[data-match="yes"] { background: #ecf9cc; }
   .result strong { display: block; }
+  .result [data-host-hint] { font-size: .9rem; margin-top: .3rem; }
   .result a { font-weight: 650; font-size: .9rem; }
   .result [role="status"] { position: relative; padding-left: 2.1rem; }
   .result [role="status"]::before {

@@ -30,6 +30,7 @@ export function checkModuleVersions(
     return compatibilityWarning(status);
   });
   const needsUpgrade = statuses.some(status => status.core === "below");
+  const needsPhpChange = statuses.length > 0 && statuses.every(status => status.php === "outside");
   const matches = warnings.filter(warning => !warning).length;
   const total = warnings.length;
   const allMatch = total > 0 && matches === total;
@@ -39,5 +40,5 @@ export function checkModuleVersions(
   } else if (warnings[0] && warnings.every(message => message === warnings[0])) {
     summary = warnings[0];
   }
-  return { warnings, allMatch, summary, needsUpgrade };
+  return { warnings, allMatch, summary, needsUpgrade, needsPhpChange };
 }

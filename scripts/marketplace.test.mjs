@@ -228,6 +228,19 @@ test("the catalogue and checkout flag both unsupported versions in one result", 
   assert.doesNotMatch(check("20.2.0", "8.2.11").summary, /pH7Builder/);
 });
 
+test("hosting guidance only appears when PHP is outside every module’s tested range", () => {
+  const current = { pH7Builder: { min: "20.0.2", maxExclusive: "20.3.1" }, php: ">=8.3 <8.6" };
+  const next = { ...current, php: ">=8.4 <8.7" };
+  const check = (php, core = "20.3.0") => checkModuleVersions([current, next], core, php);
+  assert.equal(check("8.2.11").needsPhpChange, true);
+  assert.equal(check("8.7").needsPhpChange, true);
+  assert.equal(check("8.2", "20.0.1").needsUpgrade, true);
+  assert.equal(check("8.2", "20.0.1").needsPhpChange, true);
+  for (const php of ["8.3", "8.4", "8.6", "8.5-dev", "", null]) {
+    assert.equal(check(php).needsPhpChange, false);
+  }
+});
+
 test("an unfinished version check keeps upgrade warnings and distinguishes unknown PHP from a blank entry", () => {
   const ranges = [product.compatibility];
   const check = (core, php) => checkModuleVersions(ranges, core, php);
