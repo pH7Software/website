@@ -129,6 +129,25 @@ export function reviewTime(minutes: number, hourlyValue: number, remaining?: num
   return { value, requiredMinutes, savedMinutes, canCover, gapCentMinutes };
 }
 
+const minuteFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+
+export function duration(minutes: number) {
+  if (minutes > 0 && minutes < 0.1) return "less than 0.1 minutes";
+  const amount = minuteFormat.format(minutes);
+  return amount + (amount === "1" ? " minute" : " minutes");
+}
+
+export function describeWorkload(before: number, after: number, count: number, saved: number) {
+  const actual = before === after
+    ? "You spent the same time both months."
+    : `You spent ${duration(Math.abs(after - before))} ${after > before ? "more" : "less"} than in the earlier month.`;
+  const items = count.toLocaleString("en-US") + (count === 1 ? " item" : " items");
+  const estimate = after + saved;
+  const comparison = saved === 0 ? "You matched that pace."
+    : `You used ${duration(after)}, ${duration(Math.abs(saved))} ${saved > 0 ? "less" : "more"}.`;
+  return `${actual} At your earlier pace, ${items} would have taken ${duration(estimate)}. ${comparison}`;
+}
+
 // Keep the gap in sixtieths of a cent so rounding time to cents cannot erase a shortfall.
 export function reviewRenewals(contribution: number, time?: ReturnType<typeof reviewTime>, eligible?: number) {
   const cents = Math.round(contribution * 100);
