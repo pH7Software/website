@@ -16,6 +16,14 @@ export function checkModuleVersions(
         ? "Find both versions under Tool → Info in your admin panel."
         : "Find your pH7Builder version under Tool → Info → Software.";
     }
+    if (status.core === "below") {
+      return status.php === "outside"
+        ? "pH7Builder is below the minimum and PHP is outside the tested range."
+        : "Your pH7Builder version is below the minimum.";
+    }
+    if (status.core === "above" && status.php === "outside") {
+      return "pH7Builder is newer than the tested range. PHP is also outside the range.";
+    }
     if (status.core === "within" && status.php === "unchecked") {
       return php === null ? "Enter your PHP version." : "Find your PHP version under Tool → Info → PHP Configuration.";
     }
@@ -28,8 +36,6 @@ export function checkModuleVersions(
   let summary = `${matches} of ${total} modules match these versions.`;
   if (allMatch) {
     summary = total === 1 ? "This module supports these versions." : `All ${total} modules support these versions.`;
-  } else if (statuses.every(status => status.core === "below")) {
-    summary = "Your pH7Builder version is below the minimum.";
   } else if (warnings[0] && warnings.every(message => message === warnings[0])) {
     summary = warnings[0];
   }

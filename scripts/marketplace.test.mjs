@@ -209,6 +209,25 @@ test("the instant check keeps a newly published release separate from each modul
   assert.equal(checkModuleVersions([current], "20.2.0-rc1", "8.5").allMatch, false);
 });
 
+test("the catalogue and checkout flag both unsupported versions in one result", () => {
+  const range = { pH7Builder: { min: "20.0.2", maxExclusive: "20.3.1" }, php: ">=8.3 <8.6" };
+  const check = (core, php) => checkModuleVersions([range, range], core, php);
+  for (const [version, hint, upgrade] of [
+    ["20.0.1", /below/, true],
+    ["20.3.1", /newer/, false],
+  ]) {
+    const result = check(version, "8.2.11");
+    assert.equal(result.allMatch, false);
+    assert.equal(result.needsUpgrade, upgrade);
+    assert.match(result.summary, hint);
+    assert.match(result.summary, /PHP.*outside/);
+    assert.deepEqual(result.warnings, [result.summary, result.summary]);
+    assert.equal(checkModuleVersions([range], version, "8.2.11").summary, result.summary);
+    assert.doesNotMatch(check(version, "8.5").summary, /PHP/);
+  }
+  assert.doesNotMatch(check("20.2.0", "8.2.11").summary, /pH7Builder/);
+});
+
 test("an unfinished version check keeps upgrade warnings and distinguishes unknown PHP from a blank entry", () => {
   const ranges = [product.compatibility];
   const check = (core, php) => checkModuleVersions(ranges, core, php);
