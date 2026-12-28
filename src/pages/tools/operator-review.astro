@@ -95,21 +95,32 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
         <fieldset id="signup-check" class="count-check" hidden>
           <legend>Compare two signup weeks</legend>
           <p>Pick one step. Compare two full signup weeks that ended at least seven days ago. Count each person once. Enter 0 for a confirmed zero. Leave unknown counts blank.</p>
-          <details>
+          <label for="signup-step">Which step are you checking?</label>
+          <select id="signup-step">
+            <option value="general">Confirmation, payment or another step</option>
+            <option value="message">Sent a first message</option>
+            <option value="reply">Heard back after writing</option>
+          </select>
+          <div id="mail-guide" hidden>
+            <p>In the 20.x development build with Mail enabled, open <strong>Admin → Site statistics → Activity after signup</strong>. Record the dates and totals for the earlier group today. Return seven days later for the next group.</p>
+            <p id="step-guide"></p>
+            <p>Use totals only. Deleted messages can lower both counts.</p>
+          </div>
+          <details id="general-counts">
             <summary>Where can I find the counts?</summary>
             <p><strong>Email confirmation</strong>Use signup and confirmation dates to count members who confirmed within seven days. If you only have today’s status, leave the fields blank and try the phone check below.</p>
             <p>Under <b>Member registrations → Pending account activation</b>, use <strong>Review members</strong> if available to see who still needs your approval that week. This is a live count. A member who confirmed on day nine has left the queue but missed the seven-day window.</p>
             <p><strong>First payment</strong>In Admin → Billing → Memberships List, look for “Last 30 days and first-week payments”. Enter the new accounts for each week under “Signups” and the number who paid through PayPal under “Finished in 7 days”.</p>
           </details>
           <div class="pair">
-            {["Earlier week", "Later week"].map((period) => (
+            {["Earlier", "Later"].map((period) => (
               <div>
-                <strong>{period}</strong>
-                <label>Signups
-                  <input type="number" inputmode="numeric" min="0" max={Number.MAX_SAFE_INTEGER} required aria-label={period + " signups"} />
+                <strong id={period}>{period} week</strong>
+                <label><span data-base id={period + "-base"}>Signups</span>
+                  <input type="number" inputmode="numeric" min="0" max={Number.MAX_SAFE_INTEGER} required aria-labelledby={period + " " + period + "-base"} />
                 </label>
-                <label>Finished in 7 days
-                  <input type="number" inputmode="numeric" min="0" max={Number.MAX_SAFE_INTEGER} required aria-label={period + " finished in 7 days"} />
+                <label><span data-done id={period + "-done"}>Finished in 7 days</span>
+                  <input type="number" inputmode="numeric" min="0" max={Number.MAX_SAFE_INTEGER} required aria-labelledby={period + " " + period + "-done"} />
                 </label>
               </div>
             ))}
@@ -341,6 +352,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
   const expiryCounts = Array.from(expiryCheck.querySelectorAll("input"));
   const expiryResult = document.querySelector<HTMLElement>("#expiry-result")!;
   const signupCheck = document.querySelector<HTMLFieldSetElement>("#signup-check")!;
+  const signupStep = signupCheck.querySelector<HTMLSelectElement>("#signup-step")!;
   const counts = Array.from(signupCheck.querySelectorAll("input"));
   const signupResult = document.querySelector<HTMLElement>("#signup-result")!;
   const percent = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
@@ -412,6 +424,38 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     expiryResult.textContent = sample + queue + hold;
   }
 
+  const signupSteps = {
+    general: {
+      base: "Signups", done: "Finished in 7 days", metric: "Completion", outcome: "finished", verb: "finish",
+      error: "Each week’s completions must fit within that week’s signups.", guide: "",
+    },
+    message: {
+      base: "Signups", done: "Sent a message", metric: "The share of members who wrote", outcome: "sent a message", verb: "write",
+      error: "Each week’s senders must fit within that week’s signups.",
+      guide: "Use all accounts in the signup group and the number who wrote to another member in their first seven days. If nobody wrote, check whether a test account on the starting plan can find someone and send a message.",
+    },
+    reply: {
+      base: "Sent a message", done: "Heard back", metric: "The reply rate among senders", outcome: "heard back", verb: "hear back",
+      error: "Count only people in that signup group who sent a message and then heard back.",
+      guide: "If 20 of 80 new members wrote and 5 heard back, enter 20 and 5. Both messages must fall within seven days of signup. A later message from the same person can be about another topic.",
+    },
+  };
+  function selectedStep() {
+    return signupSteps[signupStep.value as keyof typeof signupSteps];
+  }
+
+  function setSignupStep() {
+    const { base, done, guide } = selectedStep();
+    signupCheck.querySelector<HTMLElement>("#mail-guide")!.hidden = !guide;
+    signupCheck.querySelector<HTMLDetailsElement>("#general-counts")!.hidden = Boolean(guide);
+    signupCheck.querySelector<HTMLElement>("#step-guide")!.textContent = guide;
+    for (const label of signupCheck.querySelectorAll<HTMLElement>("[data-base]")) label.textContent = base;
+    for (const label of signupCheck.querySelectorAll<HTMLElement>("[data-done]")) label.textContent = done;
+    const values = showingExample ? ["50", "30", "70", "35"] : [];
+    counts.forEach((input, index) => input.value = values[index] ?? "");
+    showActivation();
+  }
+
   function showActivation() {
     signupResult.textContent = "";
     if (job.value !== "signup") return;
@@ -421,15 +465,21 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     }
     if (counts.some(input => !input.value)) return;
     const [before, first, after, second] = counts.map(input => input.valueAsNumber);
+    const { metric, outcome: outcomeLabel, error, verb } = selectedStep();
     if (first > before || second > after) {
-      signupResult.textContent = "Each week’s completions must fit within that week’s signups.";
+      signupResult.textContent = error;
       return;
     }
     const sample = showingExample ? "Sample · " : "";
     const { previous, recent, change, unfinished, additional } = compareActivation(before, first, after, second);
+    if (signupStep.value === "reply" && change === null) {
+      const rate = (value: number | null) => value === null ? "no senders" : percent.format(value) + "% heard back";
+      signupResult.textContent = sample + `Earlier week: ${rate(previous)}. Later week: ${rate(recent)}. Check who could send before comparing reply rates.`;
+      return;
+    }
     if (change === null) {
-      const earlier = previous === null ? "Earlier week: no signups." : `Earlier week: ${percent.format(previous)}% finished.`;
-      const later = recent === null ? "Later week: no signups." : `Later week: ${percent.format(recent)}% finished.`;
+      const earlier = previous === null ? "Earlier week: no signups." : `Earlier week: ${percent.format(previous)}% ${outcomeLabel}.`;
+      const later = recent === null ? "Later week: no signups." : `Later week: ${percent.format(recent)}% ${outcomeLabel}.`;
       const next = recent === null
         ? "If you expected signups, open your public signup link in a private window and check that the form loads."
         : "Compare with another full week that had signups.";
@@ -442,12 +492,15 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
       : `${change < 0 ? "Down" : "Up"} ${distance} percentage ${distance === "1" ? "point" : "points"}`;
     const rates = percent.format(previous) === percent.format(recent) && change !== 0
       ? `Both rates round to ${percent.format(recent)}%.`
-      : `Completion went from ${percent.format(previous)}% to ${percent.format(recent)}%.`;
+      : `${metric} went from ${percent.format(previous)}% to ${percent.format(recent)}%.`;
     const benchmark = additional > 0
-      ? ` To reach the earlier rate, ${(second + additional).toLocaleString("en-US")} would have needed to finish (${additional.toLocaleString("en-US")} more).`
+      ? ` To reach the earlier rate, ${(second + additional).toLocaleString("en-US")} would have needed to ${verb} (${additional.toLocaleString("en-US")} more).`
+      : "";
+    const followUp = signupStep.value === "reply" && unfinished > 0
+      ? " Use two test accounts to check inbox delivery and whether the recipient’s plan allows a reply."
       : "";
     signupResult.textContent = sample + `${rates} ${movement}. `
-      + `${unfinished.toLocaleString("en-US")} of ${after.toLocaleString("en-US")} in the later group hadn’t finished by day seven.` + benchmark;
+      + `${unfinished.toLocaleString("en-US")} of ${after.toLocaleString("en-US")} in the later group hadn’t ${outcomeLabel} by day seven.` + benchmark + followUp;
   }
 
   function setVolumeMode() {
@@ -645,8 +698,8 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     for (const count of expiryCounts) count.value = "";
     showExpiries();
     signupCheck.hidden = job.value !== "signup";
-    for (const count of counts) count.value = "";
-    showActivation();
+    if (signupCheck.hidden) signupStep.selectedIndex = 0;
+    setSignupStep();
     compareVolume.checked = false;
     earlier.value = later.value = "";
     setVolumeMode();
@@ -672,7 +725,8 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
   }
 
   expiryCheck.addEventListener("input", showExpiries);
-  signupCheck.addEventListener("input", showActivation);
+  signupStep.addEventListener("change", setSignupStep);
+  for (const count of counts) count.addEventListener("input", showActivation);
   compareVolume.addEventListener("change", () => {
     remaining.value = "";
     setVolumeMode();
@@ -700,9 +754,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
     showingExample = true;
     resetFeedback();
     if (job.value === "signup") {
-      const sample = ["50", "30", "70", "35"];
-      counts.forEach((input, index) => input.value = sample[index]);
-      showActivation();
+      setSignupStep();
     }
     if (job.value === "renewal") {
       const sample = ["12", "6", "3", "1"];
@@ -728,6 +780,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
   document.querySelector("#own-check")!.addEventListener("click", restartCheck);
   document.querySelector("#clear")!.addEventListener("click", () => {
     job.selectedIndex = 0;
+    signupStep.selectedIndex = 0;
     restartCheck();
   });
   const shortcut = location.hash.slice(1);
@@ -793,7 +846,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
   .count-check .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
   .count-check label { font-size: .9rem; }
   .count-check strong { display: block; margin: .2rem 0 .5rem; }
-  #expiry-check details, #access-check { margin-bottom: 1rem; }
+  #signup-step, #general-counts, #expiry-check details, #access-check { margin-bottom: 1rem; }
   .count-result:empty { display: none; }
   .count-result { margin: 0 0 1rem; color: var(--ink); }
   .count-result, #estimate { background: var(--blue-soft); padding: .9rem; border-radius: .5rem; font-weight: 650; }

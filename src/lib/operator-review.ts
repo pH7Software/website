@@ -204,7 +204,7 @@ export function hasProposal(priority: Priority): priority is Workflow {
 
 const weeklyMeasures = {
   access: "Payments checked: ___  Still unverified: ___\nAccess errors confirmed: ___  Corrected: ___",
-  signup: "Signups: ___  Finished the same step within seven days: ___  Step: ___",
+  signup: "Signups: ___  Finished the same step within seven days: ___  Step: ___\nFor replies, use senders as the base. Sent a message: ___  Heard back in the first seven days: ___",
   renewal: "Memberships due: ___  Renewed automatically: ___  Other confirmed renewals: ___\nExcluded: ___  Unverified: ___  Left to review: ___",
   operations: "Runs due: ___  Completions confirmed: ___  Missed runs: ___  Unknown: ___",
 } satisfies Record<Workflow, string>;
