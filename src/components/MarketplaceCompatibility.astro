@@ -94,38 +94,40 @@ const fields = [
     const fields = [...form.querySelectorAll("select")].map(select => {
       const input = select.parentElement!.querySelector("input")!;
       const initial = select.options[0].value;
-      function set(value: string) {
-        const known = [...select.options].some(option => option.value === value && value !== "other");
+      function set(value: string | null) {
+        const known = value !== null && value !== "other" && [...select.options].some(option => option.value === value);
         select.value = known ? value : "other";
         input.hidden = known;
-        input.value = known ? "" : value;
+        input.value = known ? "" : value ?? "";
       }
-      return { select, input, initial, set, read: () => select.value === "other" ? input.value.trim() : select.value };
+      function read() {
+        // An empty custom entry is distinct from choosing “I’m not sure” (an empty option).
+        return select.value === "other" ? input.value.trim() || null : select.value;
+      }
+      return { select, input, initial, set, read };
     });
     const [core, php] = fields;
 
     function update(save = true) {
       const versions = { core: core.read(), php: php.read() };
       const result = checkModuleVersions(requirements, versions.core, versions.php);
-      const incomplete = php.select.value === "other" && !versions.php;
-      const message = incomplete ? "Enter your PHP version." : result.summary;
-      summary.textContent = message;
+      summary.textContent = result.summary;
       resultBox.dataset.match = result.allMatch ? "yes" : "check";
       upgrade.hidden = !result.needsUpgrade;
       rows.forEach((row, index) => {
         const outcome = row.querySelector<HTMLElement>("[data-compatibility-outcome]")!;
-        outcome.textContent = incomplete ? message : result.warnings[index] ?? "Both versions match.";
+        outcome.textContent = result.warnings[index] ?? "Both versions match.";
       });
       if (result.warnings.some(item => item !== result.warnings[0])) details.open = true;
       if (reminder && warning) {
-        warning.textContent = result.allMatch ? "" : message;
+        warning.textContent = result.allMatch ? "" : result.summary;
         reminder.hidden = result.allMatch;
       }
 
       reset.hidden = versions.core === core.initial && versions.php === php.initial;
       if (!save) return;
       try {
-        if (reset.hidden || !versions.core || incomplete) sessionStorage.removeItem(key);
+        if (reset.hidden) sessionStorage.removeItem(key);
         else sessionStorage.setItem(key, JSON.stringify(versions));
       } catch { /* Storage is optional. */ }
     }
@@ -135,7 +137,8 @@ const fields = [
         const saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
         for (const field of fields) {
           const value = saved?.[field.select.name];
-          field.set(typeof value === "string" ? value.slice(0, 24) : field.initial);
+          if (typeof value === "string") field.set(value.slice(0, 24));
+          else field.set(value === null ? null : field.initial);
         }
       } catch { /* The form works without tab storage. */ }
       update(false);

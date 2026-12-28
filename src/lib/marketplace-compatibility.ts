@@ -2,11 +2,17 @@ import { compatibilityWarning, marketplaceCompatibility, type MarketplaceProduct
 
 export function checkModuleVersions(
   requirements: readonly MarketplaceProduct["compatibility"][],
-  core: string,
-  php: string,
+  core: string | null,
+  php: string | null,
 ) {
-  const statuses = requirements.map(range => marketplaceCompatibility(range, core, php));
-  const warnings = statuses.map(compatibilityWarning);
+  const statuses = requirements.map(range => marketplaceCompatibility(range, core ?? "", php ?? ""));
+  const warnings = statuses.map(status => {
+    if (!core) return "Enter your pH7Builder version.";
+    if (status.core === "within" && status.php === "unchecked") {
+      return php === null ? "Enter your PHP version." : "Find your PHP version under Tool → Info → PHP Configuration.";
+    }
+    return compatibilityWarning(status);
+  });
   const needsUpgrade = statuses.some(status => status.core === "below");
   const matches = warnings.filter(warning => !warning).length;
   const total = warnings.length;
