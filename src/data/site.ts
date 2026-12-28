@@ -24,9 +24,9 @@ export const site = {
   },
   sponsorUrl: "https://github.com/sponsors/pH-7",
   contactEmail: "hello@ph7builder.com",
-  latestRelease: "20.2.0",
-  latestReleaseDate: "24 December 2026",
-  latestReleaseUrl: "https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/tag/v20.2.0",
+  latestRelease: "20.3.0",
+  latestReleaseDate: "28 December 2026",
+  latestReleaseUrl: "https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/tag/v20.3.0",
   latestReleaseRequirements: `PHP ${phpRange}, MySQL (8.4 LTS recommended for new sites), HTTPS, URL rewriting, and Apache or nginx`,
 } as const;
 
