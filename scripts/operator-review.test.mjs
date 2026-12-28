@@ -372,6 +372,7 @@ test("a private log measures each recurring task without carrying over calculato
 test("the log counts calendar days and gives new members the full activation window", () => {
   const start = new Date(2024, 1, 26);
   const report = reviewSheet("signup", start);
+  assert.equal(report.split("For replies, use senders as the base").length - 1, 2);
   assert.ok(report.includes("Feb 26, 2024 to Mar 3, 2024 · check on Mar 11, 2024"));
   assert.ok(report.includes("Mar 4, 2024 to Mar 10, 2024 · check on Mar 18, 2024"));
   assert.match(report, /Review on Mar 18, 2024/);
