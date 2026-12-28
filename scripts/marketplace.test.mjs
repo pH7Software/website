@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { checkModuleVersions } from "../src/lib/marketplace-compatibility.ts";
 import { productManifests } from "../marketplace/catalog/index.mjs";
 
 import {
@@ -183,4 +184,25 @@ test("a version warning clears only once both published requirements match", () 
   assert.match(check("20.2.1", "8.5"), /newer/);
   assert.match(check("20.0.1", "8.5"), /upgrade/);
   assert.match(check("20.2", "8.5"), /complete pH7Builder/);
+});
+
+test("the instant check keeps a newly published release separate from each module’s tested range", () => {
+  const current = { pH7Builder: { min: "20.0.2", maxExclusive: "20.2.1" }, php: ">=8.3 <8.6" };
+  const next = { pH7Builder: { min: "20.2.0", maxExclusive: "21.1.0" }, php: ">=8.4 <8.7" };
+  const all = checkModuleVersions([current, next], "20.2.0", "8.5");
+  assert.equal(all.allMatch, true);
+  assert.equal(all.needsUpgrade, false);
+  assert.equal(all.summary, "All 2 modules match.");
+  const partial = checkModuleVersions([current, next], "21.0.0", "8.6");
+  assert.equal(partial.allMatch, false);
+  assert.equal(partial.summary, "1 of 2 modules match.");
+  assert.equal(partial.needsUpgrade, false);
+  assert.match(partial.warnings[0], /newer/);
+  assert.equal(partial.warnings[1], null);
+  const old = checkModuleVersions([current], "20.0.1", "8.5");
+  assert.equal(old.needsUpgrade, true);
+  assert.match(old.summary, /below/);
+  assert.match(checkModuleVersions([current], "20.2.0", "").summary, /Check PHP/);
+  assert.match(checkModuleVersions([current], "20.2.0", "8.6.1").summary, /outside/);
+  assert.equal(checkModuleVersions([current], "20.2.0-rc1", "8.5").allMatch, false);
 });

@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { formatUsd } from "../src/lib/marketplace.mjs";
 import { supportGaps } from "./review-marketplace-support.mjs";
 import { productManifests } from "../marketplace/catalog/index.mjs";
+import { phpRange, phpVersions, site } from "../src/data/site.ts";
 import { buildMapAreas } from "../src/data/build-map.ts";
 import marketplace from "../marketplace/config.json" with { type: "json" };
 import { checkModulePage, checkRecoveryPage } from "./verify-marketplace-storefront.mjs";
@@ -276,6 +277,11 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
   const catalogue = await readFile(marketplaceIndex, "utf8");
   const guide = await readFile(marketplaceMarkdown, "utf8");
   const catalogueProducts = productManifests.filter((item) => item.verification.status !== "retired");
+  const defaults = [...catalogue.matchAll(/<option value="([^"]+)" selected\b/g)].map(option => option[1]);
+  if (defaults[0] !== site.latestRelease || defaults[1] !== phpVersions[0] ||
+      !catalogue.includes("data-summary") || !catalogue.includes("data-compatibility-outcome")) {
+    failures.add("Marketplace must show the latest release and its supported PHP default with an immediate result.");
+  }
   const cards = catalogue.match(/<article\b[^>]*class="marketplace-card"[^>]*>.*?<\/article>/gs) ?? [];
   if ((catalogue.match(/<div class="marketplace-grid"/g) ?? []).length !== 1
     || cards.length !== catalogueProducts.length) {
@@ -449,7 +455,7 @@ if (await exists(path.join(dist, ".well-known/ard.json"))) {
 if (await exists(path.join(dist, "index.html"))) {
   const homepage = await readFile(path.join(dist, "index.html"), "utf8");
   if (!homepage.includes("Build it yourself") || !homepage.includes("Work with the creator")) failures.add("Homepage does not expose the independent and professional paths");
-  if (!homepage.includes("pH7Builder, formerly pH7CMS") || !homepage.includes("PHP 8.3–8.5") || !homepage.includes("MySQL (8.4 LTS recommended)")) failures.add("Homepage does not expose the current product identity and requirements");
+  if (!homepage.includes("pH7Builder, formerly pH7CMS") || !homepage.includes("PHP " + phpRange) || !homepage.includes("MySQL (8.4 LTS recommended)")) failures.add("Homepage does not expose the current product identity and requirements");
   if (!homepage.includes("data-map-card") || !homepage.includes(`/blob/v${currentRelease}/_protected/app/system/`)) failures.add("Homepage build map is missing its visual card or version-pinned source links");
   if (!homepage.includes('href="/build-map/trust/"') || !homepage.includes("Share this area")) failures.add("Homepage build map is missing its public share pages");
   if (!homepage.includes('"SoftwareApplication"') || !homepage.includes('"SoftwareSourceCode"') || !homepage.includes('"Organization"')) failures.add("Homepage structured data does not identify the software and publisher entities");

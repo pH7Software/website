@@ -158,6 +158,13 @@ and delivery independently for each request.
 
 ## Maintenance
 
+The compatibility checker opens on the latest stable pH7Builder release and
+the highest PHP series it supports. The hourly release sync reads the PHP
+range from the stable tag’s `composer.json`. Published release notes populate
+the core menu. Each module’s reviewed manifest determines its own result,
+so a new core release can appear before modules have caught up. Use **Other
+version** for a patch or an installation outside the menus.
+
 ### Before a core or PHP upgrade
 
 Check a proposed stable core version against the catalogue offline. Add a PHP
