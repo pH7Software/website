@@ -24,11 +24,11 @@
   },
   "version": "1.0.0",
   "releasedAt": "2026-12-23",
-  "updatedAt": "2026-12-23",
+  "updatedAt": "2026-12-28",
   "compatibility": {
     "pH7Builder": {
       "min": "20.0.2",
-      "maxExclusive": "20.2.1"
+      "maxExclusive": "20.3.1"
     },
     "php": ">=8.3 <8.6"
   },
@@ -89,8 +89,9 @@
   },
   "verification": {
     "status": "verified",
-    "verifiedAt": "2026-12-26",
+    "verifiedAt": "2026-12-28",
     "checks": [
+      "The listed ZIP passed installation, first use and clean removal on the pH7Builder 20.3.0 candidate with PHP 8.5.1 and MySQL 8.4.11. Tested with synthetic accounts against core build 1a78af8bc6eb.",
       "The listed ZIP passed Module Manager installation, first use and clean removal on pH7Builder 20.2.0 with synthetic data. Verification run 51863359081.",
       "PHP syntax, baseline policy and comparison behaviour passed on PHP 8.5.",
       "PHPStan level 0 passed against the current pH7Builder 20.x source.",
