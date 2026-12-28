@@ -28,6 +28,16 @@ export function formatReleaseDate(publishedAt) {
   }).format(new Date(publishedAt));
 }
 
+// The tagged core declares a contiguous range of PHP minor versions.
+function supportedPhpVersions(constraint) {
+  const range = /^>=(\d+)\.(\d+) <(\d+)\.(\d+)$/.exec(constraint);
+  if (!range || range[1] !== range[3] || Number(range[4]) <= Number(range[2]) || Number(range[4]) > 99) {
+    throw new Error("Review the PHP versions in the tagged composer.json before publishing this release.");
+  }
+  const end = Number(range[4]);
+  return Array.from({ length: end - Number(range[2]) }, (_, i) => range[1] + "." + (end - 1 - i));
+}
+
 export function updateSiteRelease(source, release) {
   const replacements = [
     [/latestRelease: "[^"]+"/, `latestRelease: "${release.version}"`],
@@ -105,7 +115,16 @@ export async function syncLatestRelease({ root = projectRoot, fetchImpl = fetch,
 
   const sitePath = path.join(root, "src/data/site.ts");
   const originalSite = await readFile(sitePath, "utf8");
-  const updatedSite = updateSiteRelease(originalSite, release);
+  let updatedSite = updateSiteRelease(originalSite, release);
+  if (updatedSite !== originalSite) {
+    const url = `https://raw.githubusercontent.com/pH7Software/pH7-Social-Dating-CMS/v${release.version}/composer.json`;
+    const manifest = JSON.parse(await fetchText(fetchImpl, url, headers));
+    const versions = supportedPhpVersions(manifest.require?.php);
+    const pattern = /export const phpVersions = \[[^\]]+\] as const/;
+    if (!pattern.test(updatedSite)) throw new Error("Missing PHP release metadata.");
+    const series = versions.map(version => JSON.stringify(version)).join(", ");
+    updatedSite = updatedSite.replace(pattern, `export const phpVersions = [${series}] as const`);
+  }
   if (updatedSite !== originalSite) await writeFile(sitePath, updatedSite);
 
   const articlesDirectory = path.join(root, "src/content/articles");
