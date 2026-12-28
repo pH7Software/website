@@ -302,7 +302,7 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
   </div>
 </BaseLayout>
 <script>
-  import { compareActivation, decisions, frequency, outcomes, hasProposal, interviewDraft, maxItems, monthlyPrice, reviewRenewals, reviewExpiries, reviewSheet, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
+  import { compareActivation, decisions, describeWorkload, duration, frequency, outcomes, hasProposal, interviewDraft, maxItems, monthlyPrice, reviewRenewals, reviewExpiries, reviewSheet, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
   const evidence = document.querySelector<HTMLSelectElement>("#evidence")!;
   const action = document.querySelector<HTMLElement>("#action")!;
@@ -494,22 +494,14 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
       threshold.textContent = sample + (result.canCover
         ? `You’d need to save at least ${result.requiredMinutes} whole minutes each month to cover US$${monthlyPrice}.`
         : "Even saving all this time would fall short. Stick with the free check if time is your only cost.");
+    } else if (compare) {
+      const comparison = describeWorkload(minutes.valueAsNumber, minutesAfter, later.valueAsNumber, saved);
+      const guidance = result.canCover ? "The estimated saving covers the proposed fee if you can use that time."
+        : "You’d still need " + currency.format(Math.ceil(result.gapCentMinutes / 60) / 100) + " in other benefits to break even.";
+      threshold.textContent = sample + comparison + " " + guidance + " Check that the work was equally thorough.";
     } else {
-      const absolute = Math.abs(saved);
-      const amount = absolute < 0.1 && absolute > 0 ? "less than 0.1" : percent.format(absolute);
-      const duration = amount + (amount === "1" ? " minute" : " minutes");
-      const difference = saved === 0 ? "No change in time" : duration + (saved < 0 ? " of extra work" : " saved");
-      if (compare) {
-        const count = later.valueAsNumber;
-        const sameWork = minutes.valueAsNumber * count / earlier.valueAsNumber;
-        const volume = count.toLocaleString("en-US") + (count === 1 ? " item" : " items");
-        const guidance = result.canCover ? "Time alone would cover the proposed fee."
-          : "Time alone falls short by " + currency.format(Math.ceil(result.gapCentMinutes / 60) / 100) + ".";
-        threshold.textContent = `${sample}At the earlier pace, ${volume} would take about ${percent.format(sameWork)} minutes. `
-          + `You spent ${minutesAfter.toLocaleString("en-US")} minutes. ${difference} at the later volume. ${guidance} Check that the work was equally thorough.`;
-        showRenewals(result);
-        return;
-      }
+      const difference = saved === 0 ? "No change in time"
+        : duration(Math.abs(saved)) + (saved < 0 ? " of extra work" : " saved");
       const shortfall = currency.format(Math.ceil(result.gapCentMinutes / 60) / 100);
       threshold.textContent = `${sample}${difference} per month. ` + (result.canCover
         ? "That would cover the fee in time alone. Check your actual hours before deciding."
@@ -534,10 +526,9 @@ import { alternatives, brandPalettes, decisions, frequency, outcomes, maxItems, 
       return;
     }
     const { needed, shortfall } = reviewRenewals(contribution.valueAsNumber, time, pool);
+    if (needed === 0) return;
     const sample = showingExample ? "Sample · " : "";
-    if (needed === 0) {
-      renewalResult.textContent = sample + "Your estimated time saving covers the fee on its own.";
-    } else if (needed === null) {
+    if (needed === null) {
       renewalResult.textContent = sample + "At zero contribution, extra renewals cannot close the gap.";
     } else if (shortfall > 0) {
       const limit = pool === 0 ? "No missed renewals to recover." : "Even recovering all of them would fall short.";

@@ -7,7 +7,7 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { brandPalettes, scheduleChecks, reviewTime, reviewRenewals, reviewExpiries, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, outcomes, decisions, frequency, roles } =
+const { brandPalettes, scheduleChecks, describeWorkload, reviewTime, reviewRenewals, reviewExpiries, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, outcomes, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("activation compares rates even when more members finish the step", () => {
@@ -97,6 +97,19 @@ test("a quiet month cannot masquerade as a saving and identical workloads use th
   assert.equal(same.savedMinutes, 0);
   assert.equal(reviewRenewals(20, same).needed, 3);
   assert.deepEqual(reviewTime(201, 19.99, 63, { earlier: 11, later: 11 }), reviewTime(201, 19.99, 63));
+});
+
+test("monthly hours and the estimate for the same work can move in opposite directions", () => {
+  const summary = (before, after, earlier, later) => {
+    const result = reviewTime(before, 40, after, { earlier, later });
+    return describeWorkload(before, after, later, result.savedMinutes);
+  };
+  assert.equal(summary(120, 150, 10, 20),
+    "You spent 30 minutes more than in the earlier month. At your earlier pace, 20 items would have taken 240 minutes. You used 150 minutes, 90 minutes less.");
+  assert.equal(summary(120, 90, 20, 10),
+    "You spent 30 minutes less than in the earlier month. At your earlier pace, 10 items would have taken 60 minutes. You used 90 minutes, 30 minutes more.");
+  assert.match(summary(60, 60, 2, 2), /same time.*matched/i);
+  assert.match(summary(1, 0, 100, 1), /1 minute less.*1 item would have taken less than 0.1 minutes/);
 });
 
 test("a fractional minute cannot turn a shortfall into a covered fee", () => {
