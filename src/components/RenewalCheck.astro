@@ -1,0 +1,73 @@
+---
+import { monthlyPrice, reviewRenewals } from "../lib/operator-review";
+
+const example = 20;
+const renewalsNeeded = reviewRenewals(example).needed;
+---
+<section class="shell owner-check" aria-labelledby="growth-question">
+  <div>
+    <p class="eyebrow">Already running a community?</p>
+    <h2 id="growth-question">What would a missed renewal cost you?</h2>
+    <p>Start with a single plan. Set aside cancellations and automatic renewals. Match the remaining expiries to confirmed payments before following up.</p>
+    <a class="text-link" href="/tools/operator-review/#renewal">Try the free renewal checklist <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="worksheet">
+    <p class="caption">pH7Builder Growth Engine · Proposed price</p>
+    <p>Would a weekly renewal report be worth US${monthlyPrice} a month for one site?</p>
+    <div class="example" hidden>
+      <label for="net-renewal">Net amount per renewal (US$)</label>
+      <input type="number" min="0" max="100000" step="0.01" required inputmode="decimal" id="net-renewal" value={example} aria-describedby="net-hint" />
+      <small id="net-hint">Example amount. Deduct fees and direct costs first.</small>
+    </div>
+    <p class="answer" role="status" aria-atomic="true" data-threshold>
+      At US${example} per renewal, {renewalsNeeded} extra renewals per month would cover the fee.
+    </p>
+    <p class="note">Count only renewals you would have missed. Your figures stay in this browser. This subscription is still a proposal.</p>
+  </div>
+</section>
+
+<script>
+  import { reviewRenewals } from "../lib/operator-review";
+  const net = document.querySelector<HTMLInputElement>("#net-renewal")!;
+  const answer = document.querySelector<HTMLElement>("[data-threshold]")!;
+  function showThreshold() {
+    if (!net.validity.valid) {
+      answer.textContent = "Enter US$0 to US$100,000 with up to two decimal places.";
+      return;
+    }
+    const { needed } = reviewRenewals(net.valueAsNumber);
+    if (needed === null) {
+      answer.textContent = "At zero margin, renewals alone cannot cover the fee.";
+      return;
+    }
+    answer.textContent = needed === 1
+      ? "One extra renewal per month would cover the fee."
+      : `${needed.toLocaleString("en-US")} extra renewals per month would cover the fee.`;
+  }
+  net.closest<HTMLElement>(".example")!.hidden = false;
+  net.addEventListener("input", showThreshold);
+  showThreshold();
+</script>
+
+<style>
+  .owner-check {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.5rem, 5vw, 5rem);
+    align-items: center;
+    padding-block: clamp(2rem, 5vw, 4.5rem);
+    border-block-start: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  h2 { max-width: 16ch; font-size: clamp(2rem, 4vw, 3.5rem); }
+  p { margin-block: 0 1rem; max-width: 50ch; }
+  .worksheet { padding: clamp(1rem, 3vw, 2rem); background: var(--blue-soft); border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: 5px 5px var(--ink); }
+  .caption { font-weight: 750; font-size: .9rem; line-height: 1.45; }
+  .example:not([hidden]) { display: grid; gap: .4rem; }
+  label { font-weight: 700; }
+  input { padding: .5rem .75rem; min-height: 44px; width: 100%; min-width: 0; background: var(--paper-strong); color: var(--ink); font: 700 1.25rem var(--sans); border: 1px solid currentColor; border-radius: .5rem; }
+  .answer { margin-block: 1rem .75rem; border-left: .3rem solid var(--ink); padding-left: .75rem; font-weight: 750; font-size: 1.15rem; line-height: 1.4; }
+  .note, small { font-size: .9rem; line-height: 1.55; color: var(--ink-soft); }
+  .note { margin-bottom: 0; }
+  @media (max-width: 760px) { .owner-check { grid-template-columns: minmax(0, 1fr); } }
+</style>

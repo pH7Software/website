@@ -260,6 +260,16 @@ if (await exists(path.join(dist, "sitemap.xml"))) {
   }
 }
 
+// Owners must be able to reach the free renewal review from either entry point.
+const reviewPage = await readFile(path.join(dist, "tools/operator-review/index.html"), "utf8");
+if (!reviewPage.includes('id="renewal"') || !reviewPage.includes('value="renewal"')) {
+  failures.add("The renewal link needs a visible destination and a renewal option");
+}
+for (const file of ["index.html", "marketplace/index.html"]) {
+  const page = await readFile(path.join(dist, file), "utf8");
+  if (!page.includes('href="/tools/operator-review/#renewal"')) failures.add(file + " lost the free renewal check");
+}
+
 const recoveryPath = "marketplace/recover/index.html";
 if (await exists(path.join(dist, recoveryPath))) {
   try {
