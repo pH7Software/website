@@ -68,6 +68,22 @@ test("verified products require release evidence", () => {
   assert.throws(() => validateProductManifest(missingChecksum), /checksum/);
 });
 
+test("release gate rejects empty compatibility ranges and missing or repeated evidence", () => {
+  for (const maxExclusive of ["20.0.1", "20.0.2"]) {
+    const manifest = verifiedProduct();
+    manifest.compatibility.pH7Builder.maxExclusive = maxExclusive;
+    assert.throws(() => validateProductManifest(manifest), /lower bound/);
+  }
+  const manifest = verifiedProduct();
+  manifest.compatibility.php = ">=8.5 <8.3";
+  assert.throws(() => validateProductManifest(manifest), /lower bound/);
+  for (const checks of [["lint", " smoke ", "smoke"], ["lint", "build", "  "], ["lint", "build", null]]) {
+    const invalid = verifiedProduct();
+    invalid.verification.checks = checks;
+    assert.throws(() => validateProductManifest(invalid), /verification evidence/);
+  }
+});
+
 test("catalogue validates previous purchased package metadata", () => {
   const current = verifiedProduct();
   const version = "0.9.0";

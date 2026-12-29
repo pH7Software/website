@@ -52,7 +52,8 @@ or real sales justify pay-as-you-go infrastructure.
 
 `candidate` is public for review but cannot be purchased. `verified` requires
 an exact semantic version, non-placeholder SHA-256 checksum, package size and
-at least three recorded checks. `retired` is excluded from catalogue routes.
+at least three distinct, nonblank recorded checks. Both declared compatibility
+ranges must include their own minimum version. `retired` is excluded from catalogue routes.
 The validator rejects a purchasable product unless it is verified.
 
 The catalogue manifests provide the reviewed compatibility and release evidence.
