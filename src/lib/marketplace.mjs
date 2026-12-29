@@ -11,7 +11,8 @@ const assert = (condition, message) => {
 const isPositiveInteger = (value) => Number.isSafeInteger(value) && value > 0;
 
 export const parseUsdCents = (value) => {
-  const normalized = typeof value === "number" ? String(value) : String(value).trim();
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  const normalized = String(value).trim();
   if (!/^(?:0|[1-9]\d{0,13})(?:\.\d{1,2})?$/.test(normalized)) return null;
 
   const [dollars, fraction = ""] = normalized.split(".");

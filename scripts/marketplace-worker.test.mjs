@@ -264,6 +264,15 @@ test("sandbox maintenance gate remains private while allowing verified lifecycle
   const config = await worker.fetch(request("/v1/config"), env);
   assert.deepEqual(await config.json(), { enabled: false, environment: "sandbox" });
 
+  const privateConfig = await worker.fetch(request("/v1/config", {
+    headers: { "X-Marketplace-Sandbox-Token": env.SANDBOX_TEST_SECRET },
+  }), env);
+  assert.deepEqual(await privateConfig.json(), { enabled: true, environment: "sandbox", clientId: env.PAYPAL_CLIENT_ID });
+  const invalidConfig = await worker.fetch(request("/v1/config", {
+    headers: { "X-Marketplace-Sandbox-Token": "invalid" },
+  }), env);
+  assert.equal(invalidConfig.status, 403);
+
   const denied = await createOrder(worker, env, "sandbox-denied-key-1");
   assert.equal(denied.status, 403);
   assert.equal(client.state.createCalls, 0);

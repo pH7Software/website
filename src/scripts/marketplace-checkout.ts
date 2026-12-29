@@ -1,3 +1,4 @@
+import { preparePayPalSession } from "./paypal-button";
 import { orderIdPattern, recoveryOrderStorageKey } from "./purchase-recovery-handoff";
 import { checkoutStorageKey, findCheckout, type PendingCheckout } from "../lib/checkout-order";
 
@@ -54,6 +55,9 @@ let checkingAvailability = false;
 let preparingCheckout = false;
 let returnedCheckout: ReturnType<typeof findCheckout> = null;
 let verifyingPayment = false;
+const paypalButton = panel?.querySelector<HTMLElement>("[data-paypal-v6]");
+let sdkSession: Awaited<ReturnType<typeof preparePayPalSession>> = null;
+let sdkOrderId: string | undefined;
 const minimum = Number(panel?.dataset.minimum ?? "0");
 const suggested = Number(panel?.dataset.suggested ?? "0");
 const contributionProduct = { pricing: { minimum, currency: "USD" } } as const;
@@ -94,6 +98,8 @@ const updateAmount = () => {
     contributionFeedback.textContent = contributionMessage({ amount: amount ?? "", minimum, suggested });
   }
   if (contributionFields) contributionFields.disabled = preparingCheckout;
+  if (paypalButton) paypalButton.hidden = !sdkSession || !checkoutReady || !isPayable;
+  if (submit) submit.hidden = !checkoutReady || Boolean(sdkSession && isPayable);
   if (submit) submit.disabled = submit.hidden || !isPayable || preparingCheckout;
 };
 
@@ -239,6 +245,7 @@ async function checkAvailability() {
     const ready = isMarketplaceCheckoutReady(config, sandboxAllowed);
     if (ready) environment = config.environment;
     setCheckoutReady(ready);
+    if (ready && config.clientId && paypalButton) void enableSdkButton(config.clientId);
   } catch {
     setCheckoutReady(false);
     if (checkoutAvailability) checkoutAvailability.textContent = "Couldn’t reach PayPal checkout. Check your connection and try again.";
@@ -298,9 +305,74 @@ window.addEventListener("pageshow", (event) => {
   updateAmount();
 });
 
+async function createCheckoutOrder(amount: string) {
+  if (!environment || !apiOrigin || !productId || !productVersion) throw new Error("Checkout is unavailable.");
+  const idempotencyKey = crypto.randomUUID();
+  const order = await requestJson(`${apiOrigin}/v1/orders`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
+    },
+    body: JSON.stringify({ productId, productVersion, amount, currency: "USD" }),
+  });
+  if (typeof order.orderId !== "string" || !orderIdPattern.test(order.orderId)
+    || !isPayPalApprovalUrl(order.approvalUrl, environment, order.orderId)) {
+    throw new Error("PayPal checkout link is invalid.");
+  }
+  const pending: PendingCheckout = { orderId: order.orderId, idempotencyKey };
+  sessionStorage.setItem(checkoutStorageKey(productId, productVersion, order.orderId), JSON.stringify(pending));
+  return { orderId: order.orderId as string, approvalUrl: order.approvalUrl as string };
+}
+
+async function enableSdkButton(clientId: string) {
+  if (!paypalButton) return;
+  const restore = (message: string) => {
+    sdkOrderId = undefined;
+    preparingCheckout = false;
+    showStatus(message);
+    updateAmount();
+  };
+  try {
+    sdkSession = await preparePayPalSession(clientId, environment === "sandbox", {
+      onApprove({ orderId }) {
+        if (!sdkOrderId || sdkOrderId !== orderId) {
+          restore("This approval could not be matched to your order. Use purchase recovery if needed.");
+          return;
+        }
+        const receiptUrl = new URL(location.href);
+        receiptUrl.searchParams.set("checkout", "return");
+        receiptUrl.searchParams.set("token", orderId);
+        location.assign(receiptUrl.href);
+      },
+      onCancel() { restore("Checkout cancelled."); },
+      onError() { restore("PayPal could not finish checkout. Please try again."); },
+    });
+    if (!sdkSession) return;
+    paypalButton.addEventListener("click", async () => {
+      const amount = selectedAmount();
+      if (preparingCheckout || !sdkSession || !isPayableAmount(amount)) return;
+      preparingCheckout = true;
+      updateAmount();
+      try {
+        const order = createCheckoutOrder(amount).then(({ orderId }) => {
+          sdkOrderId = orderId;
+          return { orderId };
+        });
+        await sdkSession.start({ presentationMode: "auto" }, order);
+      } catch {
+        restore("PayPal could not open checkout. Please try again.");
+      }
+    });
+    updateAmount();
+  } catch {
+    // The standard hosted checkout stays available if the SDK cannot load.
+  }
+}
+
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (isPayPalReturn || preparingCheckout) return;
+  if (isPayPalReturn || preparingCheckout || sdkSession) return;
   if (!checkoutReady || !environment || !apiOrigin || !productId || !productVersion) {
     showStatus("Checkout is temporarily paused.");
     return;
@@ -316,21 +388,7 @@ form?.addEventListener("submit", async (event) => {
   showStatus("Preparing secure PayPal checkout…");
 
   try {
-    const idempotencyKey = crypto.randomUUID();
-    const order = await requestJson(`${apiOrigin}/v1/orders`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Idempotency-Key": idempotencyKey,
-      },
-      body: JSON.stringify({ productId, productVersion, amount, currency: "USD" }),
-    });
-    if (typeof order.orderId !== "string" || !orderIdPattern.test(order.orderId)
-      || !isPayPalApprovalUrl(order.approvalUrl, environment, order.orderId)) {
-      throw new Error("PayPal checkout link is invalid.");
-    }
-    const pending: PendingCheckout = { orderId: order.orderId, idempotencyKey };
-    sessionStorage.setItem(checkoutStorageKey(productId, productVersion, order.orderId), JSON.stringify(pending));
+    const order = await createCheckoutOrder(amount);
     window.location.assign(order.approvalUrl);
   } catch {
     showStatus("PayPal checkout could not be opened. Please try again.");

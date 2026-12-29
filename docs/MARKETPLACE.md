@@ -100,6 +100,23 @@ can be displayed.
 All pay-what-you-wish amounts receive the same complete package. Higher
 contributions support maintenance; they never unlock hidden product behaviour.
 
+## PayPal button rehearsal
+
+The default build uses the hosted approval flow. To test PayPal’s official
+JavaScript SDK v6 button, set `PUBLIC_MARKETPLACE_PAYPAL_V6=true` at build time
+in the isolated preview. Point the preview at its Sandbox Worker. A private
+test proxy must supply the sandbox rehearsal header server-side for
+configuration, order creation and capture. Never put the rehearsal credential
+in a public build or browser. Public sandbox configuration stays disabled.
+
+The SDK loads only for eligible checkout pages after the Worker confirms
+availability. Buyers whose browser cannot load the SDK or whose PayPal method
+is ineligible can use hosted checkout. Both flows use the same Worker order,
+session match, capture, receipt and recovery. Before enabling v6 on the live
+site, verify a sandbox buyer can cancel, approve, return to the correct product
+and download the exact ZIP on desktop and mobile. Treat that as a separate
+check from Worker simulations.
+
 ## Payment and delivery flow
 
 1. The browser requests safe checkout configuration from the Worker.

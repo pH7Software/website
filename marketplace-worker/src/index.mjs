@@ -472,7 +472,11 @@ export const createMarketplaceWorker = ({
       }
       if (request.method === "GET" && url.pathname === "/v1/config") {
         requireOrigin(request, env);
-        const enabled = publicPurchasesEnabled(env);
+        let enabled = publicPurchasesEnabled(env);
+        if (sandboxTestMode(env) && request.headers.has("X-Marketplace-Sandbox-Token")) {
+          await requirePurchasesEnabled(request, env);
+          enabled = true;
+        }
         return json(request, env, {
           enabled,
           environment: env.PAYPAL_ENVIRONMENT === "production" ? "production" : "sandbox",
