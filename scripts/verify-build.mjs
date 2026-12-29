@@ -296,6 +296,10 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
   for (const product of catalogueProducts) {
     const route = `/marketplace/${product.id}/`;
     const productPage = path.join(dist, route.slice(1), "index.html");
+    const card = cards.find(item => item.includes(`href="${route}"`));
+    if (!card?.includes(`id="version-result-${product.id}"`) || !catalogue.includes(`data-module-id="${product.id}"`)) {
+      failures.add(`Missing version feedback on the catalogue card for ${product.id}`);
+    }
     if (!catalogue.includes(route) || !guide.includes(product.name) || !guide.includes(route)) {
       failures.add(`Marketplace catalogue or agent guide omits ${product.id}`);
     }
