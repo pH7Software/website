@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -62,14 +62,18 @@ const deploy = () => wrangler(["deploy", "--keep-vars"]);
 const verifyGate = async (enabled) => {
   const expected = enabled ? 403 : 503;
   let lastStatus;
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const check = await fetch(`${sandboxOrigin}/v1/config`, { headers: { Origin: "https://ph7builder.com" }, signal: AbortSignal.timeout(30_000) });
+  // Edge locations may serve the preceding deployment briefly. Only retry an expected closed state.
+  const attempts = 20;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const probe = randomUUID();
+    const check = await fetch(`${sandboxOrigin}/v1/config?probe=${probe}`, { cache: "no-store", headers: { Origin: "https://ph7builder.com" }, signal: AbortSignal.timeout(30_000) });
     const publicConfig = await check.json();
     if (publicConfig.enabled === true || publicConfig.environment !== "sandbox") throw new Error("Unexpected public Sandbox configuration.");
-    const denied = await fetch(`${sandboxOrigin}/v1/orders`, { method: "POST", headers: { Origin: "https://ph7builder.com", "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(30_000) });
+    const denied = await fetch(`${sandboxOrigin}/v1/orders?probe=${probe}`, { cache: "no-store", method: "POST", headers: { Origin: "https://ph7builder.com", "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(30_000) });
     lastStatus = denied.status;
     if (check.ok && publicConfig.enabled === false && lastStatus === expected) return;
-    if (attempt < 5) await new Promise((resolve) => setTimeout(resolve, 3000));
+    if (![403, 503].includes(lastStatus)) throw new Error(`Unexpected public Sandbox order response (${lastStatus}).`);
+    if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, 3000));
   }
   throw new Error(`Sandbox checkout gate did not settle to ${expected} (received ${lastStatus}).`);
 };
