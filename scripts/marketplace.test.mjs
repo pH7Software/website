@@ -165,7 +165,7 @@ test("version checks match declared ranges and reject unknown or newer core vers
   for (const module of productManifests.filter((item) => item.purchasable)) {
     assert.equal(marketplaceCompatibility(module.compatibility, "20.2.0").core, "within", module.id);
     assert.equal(marketplaceCompatibility(module.compatibility, "20.3.0").core, "within", module.id);
-    assert.equal(marketplaceCompatibility(module.compatibility, "20.3.1").core, "above", module.id);
+    assert.equal(marketplaceCompatibility(module.compatibility, module.compatibility.pH7Builder.maxExclusive).core, "above", module.id);
   }
   assert.equal(marketplaceCompatibility(compatibility, "20.1.0-rc1").core, "invalid");
   assert.equal(marketplaceCompatibility(compatibility, "20.1").core, "invalid");
@@ -183,7 +183,7 @@ test("a version warning clears only once both published requirements match", () 
   assert.match(check("20.2.0", "8.6.1"), /PHP version is outside/);
   assert.match(check("20.2.0", "8.5-dev"), /stable PHP/);
   assert.equal(check("20.3.0", "8.5"), null);
-  assert.match(check("20.3.1", "8.5"), /newer/);
+  assert.match(check(product.compatibility.pH7Builder.maxExclusive, "8.5"), /newer/);
   assert.match(check("20.0.1", "8.5"), /upgrade/);
   assert.match(check("20.2", "8.5"), /complete pH7Builder/);
 });
