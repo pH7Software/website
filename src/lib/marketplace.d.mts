@@ -61,7 +61,6 @@ export type MarketplaceProduct = {
   purchasable: boolean;
 };
 
-export const maximumContribution: number;
 export function parseUsdCents(value: string | number): number | null;
 export function normalizeUsdAmount(value: string | number): string | null;
 export function formatUsd(value: string | number): string;

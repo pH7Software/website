@@ -1,7 +1,7 @@
 import { orderIdPattern, recoveryOrderStorageKey } from "./purchase-recovery-handoff";
 import { checkoutStorageKey, findCheckout, type PendingCheckout } from "../lib/checkout-order";
 
-import { contributionMessage, isContributionAllowed, isMarketplaceCheckoutReady, isPayPalApprovalUrl, maximumContribution, normalizeUsdAmount } from "../lib/marketplace.mjs";
+import { contributionMessage, isContributionAllowed, isMarketplaceCheckoutReady, isPayPalApprovalUrl, normalizeUsdAmount } from "../lib/marketplace.mjs";
 
 type MarketplaceApiConfig = {
   enabled: boolean;
@@ -57,7 +57,7 @@ let verifyingPayment = false;
 const minimum = Number(panel?.dataset.minimum ?? "0");
 const suggested = Number(panel?.dataset.suggested ?? "0");
 const contributionProduct = { pricing: { minimum, currency: "USD" } } as const;
-const customAmountPattern = new RegExp(String.raw`^\d{0,${String(maximumContribution).length}}(?:[.,]\d{0,2})?$`);
+const customAmountPattern = /^\d*(?:[.,]\d{0,2})?$/u;
 const formatTotal = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 let lastCustomAmount = "";
 
@@ -89,7 +89,7 @@ const updateAmount = () => {
     customAmount.setAttribute("aria-invalid", String(isCustom && !isPayable && customAmount.value !== ""));
   }
   if (customAmountLabel) customAmountLabel.hidden = !isCustom;
-  if (finalAmount) finalAmount.textContent = isPayable ? `${formatTotal.format(Number(amount))} USD` : "—";
+  if (finalAmount) finalAmount.textContent = isPayable ? `${formatTotal.format(amount as Intl.StringNumericLiteral)} USD` : "—";
   if (contributionFeedback) {
     contributionFeedback.textContent = contributionMessage({ amount: amount ?? "", minimum, suggested });
   }
