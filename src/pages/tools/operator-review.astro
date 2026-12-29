@@ -42,9 +42,14 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
                 {brandPalettes.map(({ name, background, ink, hover }) => (
                   <option value={background} data-ink={ink} data-hover={hover}>{name}</option>
                 ))}
+                <option value="custom">My own colour</option>
               </select>
             </label>
           </div>
+          <label id="custom-brand" hidden>Pick your button colour
+            <input id="custom-fill" type="color" value={brandPalettes[0].background} />
+            <small>Text and hover colours adjust automatically. Try a few shades before saving your logo.</small>
+          </label>
           <label>Where will you use the PNG?
             <select id="artwork" aria-describedby="icon-hint">
               <option value="logo">Logo tab · {site.latestRelease}</option>
@@ -320,6 +325,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
   </div>
 </BaseLayout>
 <script>
+  import { customButtonPalette } from "../../lib/build-prompt";
   import { compareActivation, decisions, describeWorkload, duration, frequency, outcomes, hasProposal, interviewDraft, maxItems, monthlyPrice, reviewRenewals, reviewExpiries, reviewSheet, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
   const evidence = document.querySelector<HTMLSelectElement>("#evidence")!;
@@ -616,13 +622,23 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
   const studioUpload = document.querySelector<HTMLElement>("#studio-upload")!;
   const kit = document.querySelector<HTMLElement>("#button-kit")!;
 
-  function previewPalette() {
+  const customFill = document.querySelector<HTMLInputElement>("#custom-fill")!;
+  const customBrand = document.querySelector<HTMLElement>("#custom-brand")!;
+
+  function selectedBrand() {
+    if (palette.value === "custom") return customButtonPalette(customFill.value);
     const { ink, hover } = palette.selectedOptions[0].dataset;
-    const colours = [palette.value, ink!, hover!];
+    return { background: palette.value, ink: ink!, hover: hover! };
+  }
+
+  function previewPalette() {
+    customBrand.hidden = palette.value !== "custom";
+    const { background, ink, hover } = selectedBrand();
+    const colours = [background, ink, hover];
     kit.querySelectorAll("dd").forEach((field, i) => { field.textContent = colours[i]; });
-    kit.style.setProperty("--kit-fill", palette.value);
-    kit.style.setProperty("--kit-ink", ink!);
-    kit.style.setProperty("--kit-hover", hover!);
+    kit.style.setProperty("--kit-fill", background);
+    kit.style.setProperty("--kit-ink", ink);
+    kit.style.setProperty("--kit-hover", hover);
     previewIcon();
   }
 
@@ -647,9 +663,10 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
       iconHint.textContent = "Use one or two letters or digits.";
       return;
     }
-    ctx.fillStyle = palette.value;
+    const { background, ink } = selectedBrand();
+    ctx.fillStyle = background;
     ctx.fillRect(0, 0, icon.width, icon.height);
-    ctx.fillStyle = palette.selectedOptions[0].dataset.ink!;
+    ctx.fillStyle = ink;
     ctx.textAlign = "center";
     ctx.font = `800 ${studio ? 256 : 28}px system-ui, sans-serif`;
     const { actualBoundingBoxAscent, actualBoundingBoxDescent } = ctx.measureText(initials);
@@ -670,7 +687,11 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
 
   artwork.addEventListener("change", previewIcon);
   letters.addEventListener("input", previewIcon);
-  palette.addEventListener("change", previewPalette);
+  palette.addEventListener("change", () => {
+    if (palette.value !== "custom") customFill.value = palette.value;
+    previewPalette();
+  });
+  customFill.addEventListener("input", previewPalette);
 
   const extraQuestions: Partial<Record<Priority, string>> = {
     setup: "What happened when you tried to open the site?",
@@ -747,6 +768,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     minutes.value = hourly.value = "";
     letters.value = letters.defaultValue;
     palette.selectedIndex = 0;
+    customFill.value = customFill.defaultValue;
     artwork.selectedIndex = 0;
     showTask();
     showValue();
@@ -820,6 +842,8 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     .skip-cost { display: inline-block; margin-bottom: 1.1rem; }
   }
   #membership, #brand { scroll-margin-top: 16rem; }
+  #custom-brand[hidden] { display: none; }
+  #custom-fill { min-height: 3rem; padding: .2rem; cursor: pointer; }
   .icon-strip {
     display: flex;
     align-items: center;
