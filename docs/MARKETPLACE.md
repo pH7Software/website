@@ -52,7 +52,8 @@ or real sales justify pay-as-you-go infrastructure.
 
 `candidate` is public for review but cannot be purchased. `verified` requires
 an exact semantic version, non-placeholder SHA-256 checksum, package size and
-at least three recorded checks. `retired` is excluded from catalogue routes.
+at least three distinct, nonblank recorded checks. Both declared compatibility
+ranges must include their own minimum version. `retired` is excluded from catalogue routes.
 The validator rejects a purchasable product unless it is verified.
 
 The catalogue manifests provide the reviewed compatibility and release evidence.
@@ -164,6 +165,24 @@ range from the stable tag’s `composer.json`. Published release notes populate
 the core menu. Each module’s reviewed manifest determines its own result,
 so a new core release can appear before modules have caught up. Use **Other
 version** for a patch or an installation outside the menus.
+
+### Keeping core support current
+
+Release sync announces a stable core independently of module support. The
+hourly maintenance check waits for a successful main-branch package run.
+It reads a separate compatibility report using the existing read-only
+artifact access. The publishing job receives version and checksum metadata
+only. A listed ZIP must match the filename, byte size and SHA-256 tested on
+every supported stable release through the website version. Missing evidence,
+a different candidate build or an untested release leaves the range unchanged.
+
+The site validates the catalogue, runs the full build and checks the release
+transition before updating compatibility metadata on main and dispatching Pages.
+Only the 20.x range can advance this way. Review new majors, PHP requirements
+and changes to the products themselves through the normal release process.
+For a retry, run Marketplace maintenance on main after private checks pass.
+Use `node scripts/sync-marketplace-compatibility.mjs --pending` to see if
+the website is waiting for a tested release.
 
 ### Before a core or PHP upgrade
 
