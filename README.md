@@ -4,22 +4,25 @@ This repository contains the static Astro website for
 [pH7Builder](https://ph7builder.com), the open-source foundation for
 independently owned dating, matchmaking and community products.
 
-The application itself lives in the
-[pH7Builder source repository](https://github.com/pH7Software/pH7-Social-Dating-CMS).
+## Start here
 
-## Requirements
-
-- Node.js 24, as recorded in `.nvmrc`
-- npm, using the committed lockfile
+- **Try pH7Builder on your computer.** Follow the [Docker walkthrough in the application repository](https://github.com/pH7Software/pH7-Social-Dating-CMS#local-evaluation-with-docker). It takes you from an empty checkout to the browser installer.
+- **Launch a community on your server.** Get the versioned ZIP from the [latest stable release](https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/latest) and follow the [production installation guide](https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/20.x/docs/QUICK_START.md).
+- **Change this website.** Use the local setup below to preview the pages, including the [official marketplace](https://ph7builder.com/marketplace/).
 
 ## Local development
 
+With Node.js 24 (see [`.nvmrc`](.nvmrc)) and npm installed, run:
+
 ```console
+git clone https://github.com/pH7Software/website.git
+cd website
 npm ci
 npm run dev
 ```
 
-The development server runs at `http://127.0.0.1:4321` by default.
+Open <http://127.0.0.1:4321> to see the website. If you already have the
+repository, run the last two commands from its root.
 
 ## Verification
 

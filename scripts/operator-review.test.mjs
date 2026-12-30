@@ -378,3 +378,12 @@ test("the log counts calendar days and gives new members the full activation win
   assert.match(report, /Review on Mar 18, 2024/);
   assert.equal(start.getDate(), 26);
 });
+
+test("a monthly renewal threshold rounds up to a whole member", () => {
+  for (const [amount, needed] of [[0, null], [0.01, 5900], [19.66, 4], [19.67, 3], [20, 3], [58.99, 2], [59, 1], [100000, 1]]) {
+    assert.equal(reviewRenewals(amount).needed, needed);
+  }
+  for (const invalid of [Number.NaN, -1, 20.001, 100000.01]) {
+    assert.throws(() => reviewRenewals(invalid), RangeError);
+  }
+});

@@ -18,7 +18,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     <noscript>Enable JavaScript to use the calculator. You can also <a href="/doc/">read the setup guides</a>.</noscript>
     <div class="work" id="setup">
       <div class="inputs">
-        <label for="job">Which task took the most time?</label>
+        <label id="renewal" for="job">Which task took the most time?</label>
         <select id="job">
           <option value="">Choose a task</option>
           {Object.entries(workflows).map(([key, item]) => <option value={key}>{item.name}</option>)}
@@ -42,9 +42,14 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
                 {brandPalettes.map(({ name, background, ink, hover }) => (
                   <option value={background} data-ink={ink} data-hover={hover}>{name}</option>
                 ))}
+                <option value="custom">My own colour</option>
               </select>
             </label>
           </div>
+          <label id="custom-brand" hidden>Pick your button colour
+            <input id="custom-fill" type="color" value={brandPalettes[0].background} />
+            <small>Text and hover colours adjust automatically. Try a few shades before saving your logo.</small>
+          </label>
           <label>Where will you use the PNG?
             <select id="artwork" aria-describedby="icon-hint">
               <option value="logo">Logo tab · {site.latestRelease}</option>
@@ -250,7 +255,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
         <p id="weeks-hint">Choose “Unsure” if you’ve lost track. You can compare costs privately.</p>
       </div>
       <div id="offer" hidden>
-        <h2>Would you use this every week?</h2>
+        <h2>Would you use pH7Builder Growth Engine every week?</h2>
         <p>I’m exploring <span id="proposal"></span>. You’d set it up yourself, with email support. You can keep using this check for free.</p>
         <p>My proposed price is <strong>US${monthlyPrice} a month for one production site</strong>. I’m considering a 14-day trial without a card, followed by an explicit choice to subscribe. You could cancel online and keep access through the paid period. This is a proposal. There’s nothing to buy here.</p>
         <div id="follow-up" hidden>
@@ -320,6 +325,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
   </div>
 </BaseLayout>
 <script>
+  import { customButtonPalette } from "../../lib/build-prompt";
   import { compareActivation, decisions, describeWorkload, duration, frequency, outcomes, hasProposal, interviewDraft, maxItems, monthlyPrice, reviewRenewals, reviewExpiries, reviewSheet, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
   const evidence = document.querySelector<HTMLSelectElement>("#evidence")!;
@@ -616,13 +622,23 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
   const studioUpload = document.querySelector<HTMLElement>("#studio-upload")!;
   const kit = document.querySelector<HTMLElement>("#button-kit")!;
 
-  function previewPalette() {
+  const customFill = document.querySelector<HTMLInputElement>("#custom-fill")!;
+  const customBrand = document.querySelector<HTMLElement>("#custom-brand")!;
+
+  function selectedBrand() {
+    if (palette.value === "custom") return customButtonPalette(customFill.value);
     const { ink, hover } = palette.selectedOptions[0].dataset;
-    const colours = [palette.value, ink!, hover!];
+    return { background: palette.value, ink: ink!, hover: hover! };
+  }
+
+  function previewPalette() {
+    customBrand.hidden = palette.value !== "custom";
+    const { background, ink, hover } = selectedBrand();
+    const colours = [background, ink, hover];
     kit.querySelectorAll("dd").forEach((field, i) => { field.textContent = colours[i]; });
-    kit.style.setProperty("--kit-fill", palette.value);
-    kit.style.setProperty("--kit-ink", ink!);
-    kit.style.setProperty("--kit-hover", hover!);
+    kit.style.setProperty("--kit-fill", background);
+    kit.style.setProperty("--kit-ink", ink);
+    kit.style.setProperty("--kit-hover", hover);
     previewIcon();
   }
 
@@ -647,9 +663,10 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
       iconHint.textContent = "Use one or two letters or digits.";
       return;
     }
-    ctx.fillStyle = palette.value;
+    const { background, ink } = selectedBrand();
+    ctx.fillStyle = background;
     ctx.fillRect(0, 0, icon.width, icon.height);
-    ctx.fillStyle = palette.selectedOptions[0].dataset.ink!;
+    ctx.fillStyle = ink;
     ctx.textAlign = "center";
     ctx.font = `800 ${studio ? 256 : 28}px system-ui, sans-serif`;
     const { actualBoundingBoxAscent, actualBoundingBoxDescent } = ctx.measureText(initials);
@@ -670,7 +687,11 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
 
   artwork.addEventListener("change", previewIcon);
   letters.addEventListener("input", previewIcon);
-  palette.addEventListener("change", previewPalette);
+  palette.addEventListener("change", () => {
+    if (palette.value !== "custom") customFill.value = palette.value;
+    previewPalette();
+  });
+  customFill.addEventListener("input", previewPalette);
 
   const extraQuestions: Partial<Record<Priority, string>> = {
     setup: "What happened when you tried to open the site?",
@@ -747,6 +768,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     minutes.value = hourly.value = "";
     letters.value = letters.defaultValue;
     palette.selectedIndex = 0;
+    customFill.value = customFill.defaultValue;
     artwork.selectedIndex = 0;
     showTask();
     showValue();
@@ -791,7 +813,9 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     restartCheck();
   });
   const shortcut = location.hash.slice(1);
-  if (["setup", "brand", "membership", "signup", "access", "renewal", "operations"].includes(shortcut)) job.value = shortcut;
+  if (shortcut && Array.from(job.options).some(option => option.value === shortcut)) {
+    job.value = shortcut;
+  }
   startTask();
 </script>
 
@@ -799,13 +823,14 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
   .review [hidden] { display: none; }
   .review { max-width: 66rem; padding-block: clamp(2.5rem, 6vw, 5rem); }
   header { margin-bottom: 2rem; }
-  h1 { font-size: clamp(2.55rem, 6vw, 4.8rem); margin-bottom: 1rem; }
+  h1 { font-size: clamp(2.4rem, 5vw, 4.5rem); margin-bottom: 1rem; }
   h1 span { text-decoration: underline var(--coral) .08em; text-underline-offset: .1em; }
   h2 { font-size: clamp(1.7rem, 3vw, 2.45rem); margin-bottom: 1rem; }
   .work:not(:has(.finding:not([hidden]))) { grid-template-columns: minmax(0, 39rem); }
-  .work { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 4vw, 3rem); align-items: center; }
+  .work { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 4vw, 3rem); align-items: center; }
   .inputs, .finding, label, .response { min-width: 0; }
   .finding { border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper-strong); box-shadow: var(--shadow); padding: clamp(1rem, 3vw, 2rem); }
+  #renewal { scroll-margin-block-start: 7rem; }
   label { display: block; font-weight: 750; font-size: .95rem; }
   select, input { scroll-margin-block: 6rem; display: block; font-size: 1rem; width: 100%; min-height: 3rem; background: var(--paper-strong); padding: .6rem; border: 1px solid var(--line-dark); border-radius: .4rem; margin: .45rem 0 1.1rem; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
@@ -820,6 +845,8 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     .skip-cost { display: inline-block; margin-bottom: 1.1rem; }
   }
   #membership, #brand { scroll-margin-top: 16rem; }
+  #custom-brand[hidden] { display: none; }
+  #custom-fill { min-height: 3rem; padding: .2rem; cursor: pointer; }
   .icon-strip {
     display: flex;
     align-items: center;

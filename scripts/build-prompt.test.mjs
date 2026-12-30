@@ -24,6 +24,7 @@ const {
   buildAgents,
   generateBuildShareCardSummary,
   getBuildPalette,
+  customButtonPalette,
   maximumDesignNotesLength,
   maximumIdeaLength,
   slugifyBuildProductName,
@@ -160,6 +161,22 @@ test("a valid brand accent appears with contrasting text in both exports", () =>
   assert.match(generateBuildBlueprint(input), /"accent":"#19306b","accentInk":"#ffffff"/);
   assert.equal(getBuildPalette("after-hours", "#fffcee").accentInk, "#000000");
   assert.equal(getBuildPalette("after-hours", "#bad").accent, "#e7ff70");
+});
+
+test("custom logo and hover colours use one readable label even near the ink switch", () => {
+  for (const background of ["#000000", "#ffffff", "#757575", "#767676", "#00aaff", "#f40015", "#332277"]) {
+    const { ink, hover } = customButtonPalette(background);
+    assert.match(hover, /^#[0-9a-f]{6}$/);
+    assert.notEqual(hover, background);
+    assert.equal(ink, getBuildPalette(undefined, background).accentInk);
+    assert.equal(ink, getBuildPalette(undefined, hover).accentInk);
+    if (["#000000", "#ffffff"].includes(background)) continue;
+    const direction = ink === "#ffffff" ? -1 : 1;
+    for (const index of [1, 3, 5]) {
+      const channel = hex => parseInt(hex.slice(index, index + 2), 16);
+      assert.ok(direction * (channel(hover) - channel(background)) >= 0);
+    }
+  }
 });
 
 test("the verified add-on enters the files only when explicitly selected", () => {
