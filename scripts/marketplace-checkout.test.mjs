@@ -14,7 +14,7 @@ const script = ts.transpileModule(source, {
 
 const settle = () => new Promise(setImmediate);
 
-async function checkout(start) {
+async function checkout(start, offer = { hidden: false }) {
   const button = new EventTarget();
   const submit = { focused: false, focus() { this.focused = true; } };
   const form = Object.assign(new EventTarget(), {
@@ -31,6 +31,7 @@ async function checkout(start) {
     },
     querySelector(selector) {
       if (selector === ".contribution-form") return form;
+      if (selector === "[data-checkout-offer]") return offer;
       if (selector === "[data-paypal-v6]") return button;
       return null;
     },
@@ -71,6 +72,17 @@ async function checkout(start) {
   return { button, submit, form, calls, redirects };
 }
 
+test("a hidden offer cannot restart either payment flow", async () => {
+  const offer = { hidden: true };
+  let starts = 0;
+  const page = await checkout(async () => { starts++; }, offer);
+  page.form.dispatchEvent(new Event("submit"));
+  await settle();
+  assert.equal(starts, 0);
+  assert.deepEqual(page.calls, []);
+  assert.deepEqual(page.redirects, []);
+});
+
 for (const [failure, start] of [
   ["reports an error", async (callbacks, order) => {
     const approval = await order;
@@ -80,13 +92,19 @@ for (const [failure, start] of [
   ["cannot start", async () => { throw new Error("PayPal unavailable"); }],
 ]) {
   test(`when the PayPal button ${failure}, buyers can still choose hosted checkout`, async () => {
-    const page = await checkout(start);
+    const offer = { hidden: false };
+    const page = await checkout(start, offer);
     assert.equal(page.button.hidden, true);
     assert.equal(page.submit.hidden, false);
     assert.equal(page.submit.disabled, false);
     assert.equal(page.submit.focused, true);
     assert.deepEqual(page.calls, ["/v1/orders"]);
     assert.deepEqual(page.redirects, []);
+    offer.hidden = true;
+    page.form.dispatchEvent(new Event("submit"));
+    await settle();
+    assert.deepEqual(page.calls, ["/v1/orders"]);
+    offer.hidden = false;
     page.form.dispatchEvent(new Event("submit"));
     await settle();
     assert.deepEqual(page.calls, ["/v1/orders", "/v1/orders"]);
