@@ -306,6 +306,23 @@ window.addEventListener("pageshow", (event) => {
   updateAmount();
 });
 
+function beginCheckout(): boolean {
+  // The PayPal return needs this tab to remember the order, even with the SDK.
+  const key = "marketplace:storage-check";
+  try {
+    sessionStorage.setItem(key, "1");
+    sessionStorage.removeItem(key);
+  } catch {
+    showStatus("Allow site storage or try another browser so we can match your PayPal order. No new order was created.");
+    return false;
+  }
+
+  preparingCheckout = true;
+  updateAmount();
+  showStatus("Preparing secure PayPal checkout…");
+  return true;
+}
+
 async function createCheckoutOrder(amount: string) {
   if (!environment || !apiOrigin || !productId || !productVersion) throw new Error("Checkout is unavailable.");
   const idempotencyKey = crypto.randomUUID();
@@ -368,8 +385,7 @@ async function enableSdkButton(clientId: string) {
     paypalButton.addEventListener("click", async () => {
       const amount = selectedAmount();
       if (preparingCheckout || offer?.hidden || !sdkSession || !isPayableAmount(amount)) return;
-      preparingCheckout = true;
-      updateAmount();
+      if (!beginCheckout()) return;
       // A cancelled attempt can finish creating its order after the buyer retries.
       const attempt: { orderId?: string } = {};
       activeAttempt = attempt;
@@ -405,10 +421,7 @@ form?.addEventListener("submit", async (event) => {
     return;
   }
 
-  preparingCheckout = true;
-  updateAmount();
-  showStatus("Preparing secure PayPal checkout…");
-
+  if (!beginCheckout()) return;
   try {
     const order = await createCheckoutOrder(amount);
     window.location.assign(order.approvalUrl);

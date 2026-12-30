@@ -14,7 +14,8 @@ const script = ts.transpileModule(source, {
 
 const settle = () => new Promise(setImmediate);
 
-async function openCheckout({ start, loadSession, sdkEnabled = true, firstOrder, amount = "9" } = {}) {
+async function openCheckout({ start, loadSession, sdkEnabled = true, firstOrder, storage = new Map(), amount = "9" } = {}) {
+  const status = { textContent: "" };
   const offer = { hidden: false };
   const button = new EventTarget();
   const submit = { focused: false, focus() { this.focused = true; } };
@@ -32,6 +33,7 @@ async function openCheckout({ start, loadSession, sdkEnabled = true, firstOrder,
     },
     querySelector(selector) {
       if (selector === ".contribution-form") return form;
+      if (selector === "[data-checkout-status]") return status;
       if (selector === "[data-checkout-offer]") return offer;
       if (selector === "[data-paypal-v6]") return sdkEnabled ? button : null;
       return null;
@@ -58,7 +60,11 @@ async function openCheckout({ start, loadSession, sdkEnabled = true, firstOrder,
   })) };
   runInNewContext(script, {
     window: Object.assign(new EventTarget(), { location }), document: { querySelector: () => panel },
-    location, sessionStorage: { setItem() {} }, crypto, AbortSignal, URL, URLSearchParams, fetch, exports: {},
+    sessionStorage: {
+      setItem(key, value) { storage.set(key, value); },
+      removeItem(key) { storage.delete(key); },
+    },
+    location, crypto, AbortSignal, URL, URLSearchParams, fetch, exports: {},
     require(id) {
       if (id === "../lib/checkout-order") return checkoutOrder;
       if (id === "./purchase-recovery-handoff") return handoff;
@@ -74,11 +80,11 @@ async function openCheckout({ start, loadSession, sdkEnabled = true, firstOrder,
     },
   });
   await settle();
-  return { button, submit, form, calls, redirects, offer, sdkLoads };
+  return { button, submit, form, calls, redirects, offer, sdkLoads, status };
 }
 
-async function checkout(start, { hideBeforeClick = false } = {}) {
-  const page = await openCheckout({ start });
+async function checkout(start, { hideBeforeClick = false, storage } = {}) {
+  const page = await openCheckout({ start, storage });
   const { button, submit, offer } = page;
   assert.equal(button.hidden, false);
   assert.equal(submit.hidden, true);
@@ -117,12 +123,47 @@ test("a slow SDK cannot replace a hosted checkout already in progress", async ()
   assert.equal(page.redirects.length, 1);
 });
 
+test("blocked tab storage stops the PayPal button before an order and permits a later retry", async () => {
+  const storage = new Map();
+  storage.set = () => { throw new Error("Browser storage denied"); };
+  let starts = 0;
+  const page = await checkout(async (callbacks, order) => {
+    starts++;
+    callbacks.onApprove(await order);
+  }, { storage });
+  assert.match(page.status.textContent, /storage/i);
+  assert.equal(starts, 0);
+  assert.deepEqual(page.calls, []);
+  assert.deepEqual(page.redirects, []);
+
+  storage.set = Map.prototype.set;
+  page.button.dispatchEvent(new Event("click"));
+  await settle();
+  assert.equal(starts, 1);
+  assert.equal(storage.size, 1);
+  assert.deepEqual(page.calls, ["/v1/orders"]);
+  assert.equal(page.redirects.length, 1);
+});
+
 test("the form rejects a seventh dollar digit even if browser input filtering is skipped", async () => {
   const page = await openCheckout({ amount: "1000000", sdkEnabled: false });
   assert.equal(page.submit.disabled, true);
   page.form.dispatchEvent(new Event("submit"));
   await settle();
   assert.deepEqual(page.calls, []);
+});
+
+test("hosted checkout checks tab storage again before creating a new order", async () => {
+  const storage = new Map();
+  const page = await checkout(async () => { throw new Error("PayPal unavailable"); }, { storage });
+  assert.equal(page.submit.hidden, false);
+  storage.set = () => { throw new Error("Quota exceeded"); };
+  page.form.dispatchEvent(new Event("submit"));
+  await settle();
+  assert.match(page.status.textContent, /storage/i);
+  assert.deepEqual(page.calls, ["/v1/orders"]);
+  assert.deepEqual(page.redirects, []);
+  assert.equal(page.submit.disabled, false);
 });
 
 test("a hidden offer cannot restart either payment flow", async () => {
