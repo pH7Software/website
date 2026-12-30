@@ -292,6 +292,11 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
       failures.add(`Missing Marketplace owner option for ${destination}`);
     }
   }
+  for (const destination of ["/marketplace/recover/", "/marketplace/support/"]) {
+    if (!catalogue.split('<section class="owner-options"', 1)[0].includes(`href="${destination}"`)) {
+      failures.add(`Buyer help must come before paid plans: ${destination}`);
+    }
+  }
   const catalogueProducts = productManifests.filter((item) => item.verification.status !== "retired");
   const defaults = [...catalogue.matchAll(/<option value="([^"]+)" selected\b/g)].map(option => option[1]);
   if (defaults[0] !== site.latestRelease || defaults[1] !== phpVersions[0] ||
@@ -322,6 +327,9 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
         failures.add(`${route} ${error.message}`);
       }
       if (eligible) {
+        if (!html.includes('href="/marketplace/recover/"') || !html.includes('href="/marketplace/support/"')) {
+          failures.add(`Missing buyer help for ${product.id}`);
+        }
         if (!html.includes('id="check-compatibility"') || !html.includes('data-compatibility-outcome')
           || !html.includes('data-version-reminder hidden') || !html.includes('href="#check-compatibility"')) {
           failures.add(`Missing version check or reminder for ${product.id}`);
