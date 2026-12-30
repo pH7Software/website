@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { checkModuleVersions } from "../src/lib/marketplace-compatibility.ts";
 import { productManifests } from "../marketplace/catalog/index.mjs";
 
 import {
@@ -11,6 +12,7 @@ import {
   isMarketplaceCheckoutReady,
   marketplaceAvailability,
   marketplaceCompatibility,
+  compatibilityWarning,
   normalizeUsdAmount,
   parseUsdCents,
   validateMarketplaceConfig,
@@ -64,6 +66,22 @@ test("verified products require release evidence", () => {
   const missingChecksum = verifiedProduct();
   missingChecksum.package.sha256 = "missing";
   assert.throws(() => validateProductManifest(missingChecksum), /checksum/);
+});
+
+test("release gate rejects empty compatibility ranges and missing or repeated evidence", () => {
+  for (const maxExclusive of ["20.0.1", "20.0.2"]) {
+    const manifest = verifiedProduct();
+    manifest.compatibility.pH7Builder.maxExclusive = maxExclusive;
+    assert.throws(() => validateProductManifest(manifest), /lower bound/);
+  }
+  const manifest = verifiedProduct();
+  manifest.compatibility.php = ">=8.5 <8.3";
+  assert.throws(() => validateProductManifest(manifest), /lower bound/);
+  for (const checks of [["lint", " smoke ", "smoke"], ["lint", "build", "  "], ["lint", "build", null]]) {
+    const invalid = verifiedProduct();
+    invalid.verification.checks = checks;
+    assert.throws(() => validateProductManifest(invalid), /verification evidence/);
+  }
 });
 
 test("catalogue validates previous purchased package metadata", () => {
@@ -162,7 +180,8 @@ test("version checks match declared ranges and reject unknown or newer core vers
   assert.equal(marketplaceCompatibility(compatibility, "20.0.1").core, "below");
   for (const module of productManifests.filter((item) => item.purchasable)) {
     assert.equal(marketplaceCompatibility(module.compatibility, "20.2.0").core, "within", module.id);
-    assert.equal(marketplaceCompatibility(module.compatibility, "20.2.1").core, "above", module.id);
+    assert.equal(marketplaceCompatibility(module.compatibility, "20.3.0").core, "within", module.id);
+    assert.equal(marketplaceCompatibility(module.compatibility, module.compatibility.pH7Builder.maxExclusive).core, "above", module.id);
   }
   assert.equal(marketplaceCompatibility(compatibility, "20.1.0-rc1").core, "invalid");
   assert.equal(marketplaceCompatibility(compatibility, "20.1").core, "invalid");
@@ -171,4 +190,91 @@ test("version checks match declared ranges and reject unknown or newer core vers
   assert.equal(marketplaceCompatibility(compatibility, "20.1.0").php, "unchecked");
   assert.equal(marketplaceCompatibility(compatibility, "20.1.0", "8.5-dev").php, "invalid");
   assert.equal(marketplaceCompatibility({ ...compatibility, php: "^8.3" }, "20.1.0", "9.0").php, "outside");
+});
+
+test("a version warning clears only once both published requirements match", () => {
+  const check = (core, php) => compatibilityWarning(marketplaceCompatibility(product.compatibility, core, php));
+  assert.equal(check("20.2.0", "8.5.1"), null);
+  assert.match(check("20.2.0", ""), /Check PHP/);
+  assert.match(check("20.2.0", "8.6.1"), /PHP version is outside/);
+  assert.match(check("20.2.0", "8.5-dev"), /stable PHP/);
+  assert.equal(check("20.3.0", "8.5"), null);
+  assert.match(check(product.compatibility.pH7Builder.maxExclusive, "8.5"), /newer/);
+  assert.match(check("20.0.1", "8.5"), /upgrade/);
+  assert.match(check("20.2", "8.5"), /complete pH7Builder/);
+});
+
+test("the instant check keeps a newly published release separate from each module’s tested range", () => {
+  const current = { pH7Builder: { min: "20.0.2", maxExclusive: "20.2.1" }, php: ">=8.3 <8.6" };
+  const next = { pH7Builder: { min: "20.2.0", maxExclusive: "21.1.0" }, php: ">=8.4 <8.7" };
+  const all = checkModuleVersions([current, next], "20.2.0", "8.5");
+  assert.equal(all.allMatch, true);
+  assert.equal(all.needsUpgrade, false);
+  assert.equal(all.summary, "All 2 modules support these versions.");
+  const partial = checkModuleVersions([current, next], "21.0.0", "8.6");
+  assert.equal(partial.allMatch, false);
+  assert.equal(partial.summary, "1 of 2 modules match these versions.");
+  assert.equal(partial.needsUpgrade, false);
+  assert.match(partial.warnings[0], /newer/);
+  assert.equal(partial.warnings[1], null);
+  const old = checkModuleVersions([current], "20.0.1", "8.5");
+  assert.equal(old.needsUpgrade, true);
+  assert.match(old.summary, /below/);
+  assert.match(checkModuleVersions([current], "20.2.0", "").summary, /PHP Configuration/);
+  assert.match(checkModuleVersions([current], "20.2.0", "8.6.1").summary, /outside/);
+  assert.equal(checkModuleVersions([current], "20.2.0-rc1", "8.5").allMatch, false);
+});
+
+test("the catalogue and checkout flag both unsupported versions in one result", () => {
+  const range = { pH7Builder: { min: "20.0.2", maxExclusive: "20.3.1" }, php: ">=8.3 <8.6" };
+  const check = (core, php) => checkModuleVersions([range, range], core, php);
+  for (const [version, hint, upgrade] of [
+    ["20.0.1", /below/, true],
+    ["20.3.1", /newer/, false],
+  ]) {
+    const result = check(version, "8.2.11");
+    assert.equal(result.allMatch, false);
+    assert.equal(result.needsUpgrade, upgrade);
+    assert.match(result.summary, hint);
+    assert.match(result.summary, /PHP.*outside/);
+    assert.deepEqual(result.warnings, [result.summary, result.summary]);
+    assert.equal(checkModuleVersions([range], version, "8.2.11").summary, result.summary);
+    assert.doesNotMatch(check(version, "8.5").summary, /PHP/);
+  }
+  assert.doesNotMatch(check("20.2.0", "8.2.11").summary, /pH7Builder/);
+});
+
+test("hosting guidance only appears when PHP is outside every module’s tested range", () => {
+  const current = { pH7Builder: { min: "20.0.2", maxExclusive: "20.3.1" }, php: ">=8.3 <8.6" };
+  const next = { ...current, php: ">=8.4 <8.7" };
+  const check = (php, core = "20.3.0") => checkModuleVersions([current, next], core, php);
+  assert.equal(check("8.2.11").needsPhpChange, true);
+  assert.equal(check("8.7").needsPhpChange, true);
+  assert.equal(check("8.2", "20.0.1").needsUpgrade, true);
+  assert.equal(check("8.2", "20.0.1").needsPhpChange, true);
+  for (const php of ["8.3", "8.4", "8.6", "8.5-dev", "", null]) {
+    assert.equal(check(php).needsPhpChange, false);
+  }
+});
+
+test("an unfinished version check keeps upgrade warnings and distinguishes unknown PHP from a blank entry", () => {
+  const ranges = [product.compatibility];
+  const check = (core, php) => checkModuleVersions(ranges, core, php);
+  const old = check("20.0.1", null);
+  assert.equal(old.needsUpgrade, true);
+  assert.match(old.summary, /below/);
+  assert.match(old.warnings[0], /below/);
+  for (const [core, php, hint] of [
+    ["", "8.4", /Tool → Info → Software/],
+    ["", "", /Find both versions/],
+    ["", "8.6", /outside the tested range/],
+    [null, "8.4", /Enter your pH7Builder version/],
+    ["20.2.0", null, /Enter your PHP version/],
+    ["20.2.0", "", /PHP Configuration/],
+  ]) {
+    const result = check(core, php);
+    assert.equal(result.allMatch, false);
+    assert.match(result.summary, hint);
+    assert.equal(result.summary, result.warnings[0]);
+  }
 });

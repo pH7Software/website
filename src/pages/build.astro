@@ -36,9 +36,16 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
           <span class="step-box">01</span>
           <div>
             <h2 id="build-input-title">Describe your idea</h2>
-            <p>Your idea stays in this browser page.</p>
+            <p>Your idea stays on this device.</p>
           </div>
         </div>
+
+        <details class="reopen">
+          <summary>Reopen a saved blueprint</summary>
+          <label for="saved-blueprint">Choose a .yaml file you saved here. Opening it replaces the current brief.</label>
+          <input id="saved-blueprint" type="file" accept=".yaml,.yml,text/yaml,application/yaml" aria-describedby="reopen-status" />
+          <p id="reopen-status" role="status"></p>
+        </details>
 
         <form id="build-form">
           <label for="application-idea">What do you want to build?</label>
@@ -97,22 +104,28 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
           <button id="prompt-tab" type="button" role="tab" aria-selected="true" aria-controls="prompt-panel">Execution prompt</button>
           <button id="blueprint-tab" type="button" role="tab" aria-selected="false" aria-controls="blueprint-panel" tabindex="-1">Portable blueprint</button>
         </div>
-        <div id="prompt-panel" role="tabpanel" aria-labelledby="prompt-tab"><pre tabindex="0"><code data-prompt-output></code></pre></div>
-        <div id="blueprint-panel" role="tabpanel" aria-labelledby="blueprint-tab" hidden><pre tabindex="0"><code data-blueprint-output></code></pre></div>
-
-        <p class="output-status" aria-live="polite"></p>
-        <div class="tool-actions">
-          <button class="button button-small" type="button" data-copy-prompt>Copy execution prompt</button>
-          <button class="button button-secondary button-small" type="button" data-copy-blueprint>Copy blueprint</button>
-          <button class="button button-secondary button-small" type="button" data-download-files>Download both files</button>
+        <div id="prompt-panel" role="tabpanel" aria-labelledby="prompt-tab">
+          <div class="tool-actions">
+            <button class="button button-small" type="button" data-copy-prompt>Copy prompt</button>
+            <button class="button button-secondary button-small" type="button" data-download-prompt>Download prompt (.md)</button>
+          </div>
+          <pre tabindex="0"><code data-prompt-output></code></pre>
         </div>
+        <div id="blueprint-panel" role="tabpanel" aria-labelledby="blueprint-tab" hidden>
+          <div class="tool-actions">
+            <button class="button button-small" type="button" data-copy-blueprint>Copy blueprint</button>
+            <button class="button button-secondary button-small" type="button" data-download-blueprint>Download blueprint (.yaml)</button>
+          </div>
+          <pre tabindex="0"><code data-blueprint-output></code></pre>
+        </div>
+        <p class="output-status" aria-live="polite"></p>
 
         <div class="output-note">
           <strong>What happens next?</strong>
           <ol>
             <li>Open a new project folder in a capable coding agent with terminal and filesystem access.</li>
             <li>Paste the execution prompt so the agent can install the foundation and apply your design.</li>
-            <li>Keep the downloaded blueprint with the application so another agent or developer can continue later.</li>
+            <li>Download the portable blueprint. Reopen it here to edit your plan on another device.</li>
           </ol>
         </div>
       </section>
@@ -150,6 +163,7 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
     generateBuildBlueprint,
     generateBuildPrompt,
     getBuildPalette,
+    reopenBuildBlueprint,
     resolveBuildDesign,
     type BuildAgentId,
     type BuildPromptInput,
@@ -201,6 +215,7 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
   };
 
   const selectTab = (selected: HTMLButtonElement) => {
+    setStatus("");
     tabs.forEach((tab) => {
       const active = tab === selected;
       tab.setAttribute("aria-selected", String(active));
@@ -236,6 +251,44 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
     selectTab(tabs[0]);
     setStatus("Your execution prompt and portable blueprint are ready.");
     root?.querySelector<HTMLElement>("#build-output-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  const fileInput = root?.querySelector<HTMLInputElement>("#saved-blueprint");
+  const fileStatus = root?.querySelector<HTMLElement>("#reopen-status");
+  fileInput?.addEventListener("change", async () => {
+    const file = fileInput.files?.[0];
+    if (!file || !fileStatus || !form || !ideaField) return;
+    const events = form.querySelector<HTMLInputElement>('[name="planEvents"]');
+    fileInput.value = "";
+    if (file.size > 64 * 1024) {
+      fileStatus.textContent = "This file is too large. Choose a blueprint under 64 KB.";
+      return;
+    }
+    fileStatus.textContent = "";
+
+    fileInput.disabled = true;
+    const source = await file.text().catch(() => "");
+    fileInput.disabled = false;
+    const plan = reopenBuildBlueprint(source, events?.value);
+    if (!plan) {
+      fileStatus.textContent = "Choose an original pH7Builder blueprint (.yaml). Your current brief is unchanged.";
+      return;
+    }
+
+    const agent = form.elements.namedItem("agentId") as RadioNodeList;
+    const design = form.elements.namedItem("designId") as RadioNodeList;
+    const accent = form.elements.namedItem("brandAccent") as HTMLInputElement;
+    const notes = form.elements.namedItem("designNotes") as HTMLTextAreaElement;
+    agent.value = plan.agentId;
+    design.value = plan.designId;
+    accent.value = plan.brandAccent;
+    notes.value = plan.designNotes;
+    if (events) events.checked = Boolean(plan.communityEventsUrl);
+    applyExamplePreview(productPreviews.find((example) => example.prompt === plan.idea) ?? productPreviews[0]);
+    ideaField.value = plan.idea;
+    ideaField.dispatchEvent(new Event("input", { bubbles: true }));
+    selectTab(tabs[0]);
+    fileStatus.textContent = "Blueprint opened. Review your idea and design before using the new prompt.";
   });
 
   root?.addEventListener("input", renderFiles);
@@ -289,10 +342,13 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
     URL.revokeObjectURL(url);
   };
 
-  root?.querySelector<HTMLButtonElement>("[data-download-files]")?.addEventListener("click", () => {
+  root?.querySelector<HTMLButtonElement>("[data-download-prompt]")?.addEventListener("click", () => {
     download(promptOutput?.textContent ?? "", "ph7builder-execution-prompt.md", "text/markdown;charset=utf-8");
+    setStatus("Save the portable blueprint too if you want to edit your idea later.");
+  });
+  root?.querySelector<HTMLButtonElement>("[data-download-blueprint]")?.addEventListener("click", () => {
     download(blueprintOutput?.textContent ?? "", "ph7builder.blueprint.yaml", "text/yaml;charset=utf-8");
-    setStatus("Execution prompt and blueprint downloaded.");
+    setStatus("Keep the YAML file to reopen your plan here.");
   });
 
   const conceptId = new URLSearchParams(window.location.search).get("concept");
@@ -323,7 +379,12 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
   #build-input-title, #build-output-title { scroll-margin-top: 6rem; }
   .panel-heading p { margin: 0.25rem 0 0; color: var(--ink-soft); }
   .step-box { display: grid; width: 3.5rem; height: 3.5rem; place-items: center; border: 2px solid var(--ink); border-radius: 0.4rem; background: var(--lime); font-family: var(--mono); font-weight: 800; }
-  form { padding-top: 1.75rem; }
+  .reopen { margin-top: 1.25rem; }
+  .reopen summary { width: fit-content; min-height: 2.75rem; padding-block: 0.5rem; font-weight: 750; cursor: pointer; }
+  .reopen label, .reopen p { display: block; margin: 0.6rem 0; font-size: 0.9rem; }
+  .reopen input { width: 100%; min-width: 0; padding-block: 0.5rem; }
+  .reopen input::file-selector-button { min-height: 2.75rem; }
+  form { padding-top: 1rem; }
   form > label, fieldset { display: grid; gap: 0.45rem; margin: 0 0 1rem; font-weight: 800; }
   textarea { width: 100%; min-height: 14rem; padding: 1rem; border: 2px solid var(--ink); border-radius: 0.5rem; background: var(--paper-strong); font-weight: 500; resize: vertical; }
   .field-help { margin: -0.6rem 0 1.5rem; text-align: right; }
@@ -350,7 +411,8 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
   .output-tabs { display: flex; gap: 0.25rem; padding-top: 1.75rem; border-bottom: 1px solid var(--line); }
   .output-tabs button { padding: 0.65rem 0.85rem; border: 0; border-bottom: 3px solid transparent; background: transparent; font-weight: 800; }
   .output-tabs button[aria-selected="true"] { border-bottom-color: var(--coral); }
-  [role="tabpanel"] pre { min-height: 38rem; max-height: 58rem; overflow: auto; padding: 1.25rem; margin: 1rem 0; border-radius: 0.5rem; background: var(--ink); color: #f3f5fb; white-space: pre-wrap; overflow-wrap: anywhere; }
+  [role="tabpanel"] .tool-actions { gap: 0.65rem; margin-top: 1rem; }
+  [role="tabpanel"] pre { max-height: min(58rem, 64dvh); overflow: auto; padding: 1.25rem; margin: 1rem 0; border-radius: 0.5rem; background: var(--ink); color: #f3f5fb; white-space: pre-wrap; overflow-wrap: anywhere; }
   [role="tabpanel"] code { font-family: var(--mono); font-size: 0.78rem; line-height: 1.65; }
   .output-status { min-height: 1.5rem; margin: 0 0 0.5rem; color: var(--ink-soft); font-size: 0.85rem; }
   .output-note { padding: 1.2rem; margin-top: 2rem; border: 1px solid var(--ink); border-left: 0.45rem solid var(--blue); background: var(--blue-soft); }

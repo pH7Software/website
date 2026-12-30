@@ -29,8 +29,15 @@ export const coreCompatibilityLabel = (product: MarketplaceProduct): string => {
     : `${min} or later, before ${maxExclusive}`;
 };
 
-export const phpCompatibilityLabel = (product: MarketplaceProduct): string =>
-  product.compatibility.php === ">=8.3 <8.6" ? "8.3–8.5" : product.compatibility.php;
+export const phpCompatibilityLabel = (product: MarketplaceProduct): string => {
+  const { php } = product.compatibility;
+  const range = php.match(/^>=(\d+)\.(\d+) <(\d+)\.(\d+)$/);
+  if (!range || range[1] !== range[3]) return php;
+  const first = Number(range[2]);
+  const last = Number(range[4]) - 1;
+  if (first > last) return php;
+  return first === last ? range[1] + "." + first : range[1] + "." + first + "–" + range[1] + "." + last;
+};
 
 // Editorial buying guidance describes real operator friction without forecasting revenue.
 export const marketplaceTradeoffs: Readonly<Record<string, string>> = Object.freeze({

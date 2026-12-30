@@ -1,4 +1,4 @@
-import { site } from "./site";
+import { hostingGuide, hostingQuestions, hostingRequest, installCommand, productionGuide, releaseZipUrl, site, siteCosts, tokenCommand, trialCommand } from "./site";
 import { coreCompatibilityLabel, marketplaceProducts } from "./marketplace";
 import { formatUsd } from "../lib/marketplace.mjs";
 
@@ -9,8 +9,6 @@ export type AgentPage = {
   body: string;
 };
 
-const installCommand = `composer create-project ph7software/ph7builder:${site.latestRelease} my-dating-app --no-dev --prefer-dist`;
-
 export const agentPages: AgentPage[] = [
   {
     path: "/",
@@ -18,7 +16,7 @@ export const agentPages: AgentPage[] = [
     description: site.description,
     body: `pH7Builder, formerly pH7CMS, is a self-hosted PHP application. It gives builders an established starting point for profiles, discovery, matchmaking, messaging, memberships, moderation and administration.
 
-The published ${site.latestRelease} release supports PHP 8.3 through 8.5 and requires MySQL 8.0 or newer, HTTPS, URL rewriting, and a compatible Apache or nginx web server. It is MIT-licensed and runs on infrastructure selected by the operator.
+The published ${site.latestRelease} release uses ${site.latestReleaseRequirements}. It is MIT-licensed and runs on infrastructure selected by the operator.
 
 The website includes clearly labelled interactive concepts for social dating, a focused social network and private matchmaking. They show how the same foundation can support different member experiences without pretending that a generated preview is a finished application.
 
@@ -89,7 +87,8 @@ The prompt covers environment inspection, stable-release selection, installation
 - The idea is not submitted to pH7Builder.
 - The tool does not call an AI model.
 - The visitor can choose Codex, Claude Code, Cursor or another capable coding agent.
-- The visitor can copy the exact preview or download both files.
+- Visitors can copy or download each file separately.
+- Visitors can reopen an original YAML blueprint on another device. The browser restores the brief locally and generates a fresh prompt.
 
 An implementation agent should have terminal and filesystem access. The generated prompt is not itself an application, and a local application is not automatically ready for production.`,
   },
@@ -97,7 +96,37 @@ An implementation agent should have terminal and filesystem access. The generate
     path: "/get-started/",
     title: "Get started with pH7Builder",
     description: `Install the latest published pH7Builder release, ${site.latestRelease}, after checking its production requirements.`,
-    body: `## Composer installation
+    body: `## Private local trial
+
+With Git, Docker Compose v2 or newer and port 8080 free, run the following in a POSIX shell. These commands use the development branch and a dedicated ph7-trial folder. Use fictional profiles on a private computer. This trial is unsuitable for a public server.
+
+\`\`\`sh
+${trialCommand}
+\`\`\`
+
+Open http://localhost:8080 on that computer. Use the private token from the last command. Keep the suggested database settings and leave FFmpeg blank. The trial has no outgoing email service. Save the admin URL and login, then remove the installer. Try the [two-account messaging check](${site.origin}/tools/operator-review/#membership).
+
+## Published release ${site.latestRelease}
+
+The [release ZIP](${releaseZipUrl}) includes production dependencies. Check the [SHA-256 checksum](${releaseZipUrl}.sha256) before extracting it. For a fresh site, follow [steps 1–5 of the production guide](${productionGuide}) to prepare an empty database, permissions and HTTPS.
+
+In a private terminal on the server, run this once as the deployment user from the folder containing \`_install\`.
+
+\`\`\`console
+${tokenCommand}
+\`\`\`
+
+Keep the token private. Enter it at \`/_install/\` on your HTTPS site. Use the same token to resume setup. Save the admin URL, choose **Remove the installer** and [lock down the site](${productionGuide}#6-lock-the-installation-down). [Check where setup stopped](${site.origin}/tools/operator-review/#setup).
+
+## Check a hosting plan before you pay
+
+${hostingRequest}
+
+${hostingQuestions.map(question => "- " + question).join("\n")}
+
+Leave FFmpeg blank unless you process uploaded videos. See the [full extension list](${hostingGuide}).
+
+## Composer installation
 
 \`\`\`console
 ${installCommand}
@@ -105,7 +134,13 @@ ${installCommand}
 
 Composer 2 is required for this source installation path. The target production environment must meet the version-specific requirements in the official documentation.
 
-For release ${site.latestRelease}, the verified baseline is PHP 8.3 through 8.5, MySQL 8.0 or newer, HTTPS, URL rewriting, and Apache or nginx.
+For release ${site.latestRelease}, the verified baseline is ${site.latestReleaseRequirements}.
+
+## ${siteCosts.title}
+
+${siteCosts.core}
+
+${siteCosts.services}
 
 ## Before production
 

@@ -30,8 +30,9 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
         <h2 id="checkout-title" data-checkout-heading>Preview your contribution.</h2>
       </div>
       <p>
-        Every contribution receives the same complete package. The recommended amount
-        supports testing, compatibility work and future fixes without a subscription.
+        Pay once for one live site and its staging copies. Every amount includes
+        the full module and {product.support.periodDays} days of email support.
+        The suggested amount helps fund compatibility testing and fixes.
       </p>
     </div>
 
@@ -85,6 +86,9 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
       </p>
 
       <div class="checkout-summary">
+        <p class="version-reminder" data-version-reminder hidden>
+          <span></span>{" "}<a href="#check-compatibility">Review versions</a>
+        </p>
         <div class="checkout-total" aria-live="polite">
           <div>
             <p data-checkout-amount-label>Contribution preview</p>
@@ -126,7 +130,7 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
     <h2 id="checkout-receipt-title" data-checkout-receipt-title tabindex="-1">Your {product.name} purchase</h2>
     <p data-checkout-receipt-status role="status">Checking your PayPal payment…</p>
     <div class="checkout-delivery" data-checkout-delivery hidden>
-      <p>Download <strong>{product.package.filename}</strong>, then follow the installation steps on this page.</p>
+      <p>Download <strong data-checkout-filename></strong> and follow the installation guide inside the ZIP for your version.</p>
       <div class="checkout-result-actions">
         <a class="button button-small" data-checkout-download>Download verified package</a>
         <a href="#installation-title">Installation steps</a>
@@ -175,12 +179,15 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
   fieldset { padding: 0; border: 0; }
   legend { margin-bottom: 0.8rem; font-weight: 800; }
   .contribution-options {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.75rem;
   }
 
   .contribution-option {
+    flex: 1 1 10.5rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: center;
@@ -204,7 +211,7 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
 
   .contribution-option > span { display: grid; }
   .contribution-option small { color: var(--ink-soft); }
-  .contribution-option input[type="radio"] { width: 1.2rem; height: 1.2rem; accent-color: var(--blue); }
+  .contribution-option input[type="radio"] { margin: 0; width: 1.2rem; height: 1.2rem; accent-color: var(--blue); }
 
   .contribution-feedback {
     min-height: 1.75rem;
@@ -241,6 +248,13 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
     border-radius: 0.55rem;
     background: var(--paper-strong);
     box-shadow: 3px 3px 0 color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+
+  .version-reminder {
+    border-left: .25rem solid var(--coral);
+    padding-left: .75rem;
+    font-size: .95rem;
+    font-weight: 650;
   }
 
   .checkout-total {
@@ -321,8 +335,7 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
   }
 
   @media (max-width: 480px) {
-    .contribution-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .contribution-option { min-height: 4.5rem; padding: 0.65rem; gap: 0.4rem; }
+    .contribution-option { flex-basis: 9.25rem; min-height: 4.5rem; padding: 0.65rem; gap: 0.4rem; }
     .checkout-summary .button { width: 100%; text-align: center; }
   }
 

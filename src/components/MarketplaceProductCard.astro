@@ -24,11 +24,18 @@ const titleId = `module-${product.id}`;
   </div>
   <h3 id={titleId}><a href={path}>{product.name}</a></h3>
   <p class="card-summary">{product.summary}</p>
-  <p class="card-compatibility">pH7Builder {coreCompatibilityLabel(product)} <span>·</span> PHP {phpCompatibilityLabel(product)}</p>
+  <p class="card-compatibility">pH7Builder {coreCompatibilityLabel(product)} <span>·</span> PHP {phpCompatibilityLabel(product)}
+    <a id={`version-result-${product.id}`} class="version-result" href="#check-compatibility" hidden></a>
+  </p>
   <div class="marketplace-card-footer">
     <div class="card-price">
       {canPurchase ? (
-        <><strong>{formatUsd(product.pricing.minimum)}</strong><span> USD minimum</span></>
+        <>
+          <span><strong>{formatUsd(product.pricing.minimum)}</strong> USD minimum</span>
+          {product.pricing.suggested > product.pricing.minimum && (
+            <span>{formatUsd(product.pricing.suggested)} suggested</span>
+          )}
+        </>
       ) : (
         <strong>{availability.label}</strong>
       )}
@@ -74,10 +81,19 @@ const titleId = `module-${product.id}`;
   .card-summary { margin: 0 0 1.5rem; color: var(--ink-soft); font-size: 1rem; line-height: 1.6; }
   .card-compatibility { margin: auto 0 1rem; color: var(--ink-soft); font-size: .8rem; line-height: 1.5; }
   .card-compatibility span { margin-inline: .15rem; }
+  .version-result:not([hidden]) {
+    display: block;
+    width: fit-content;
+    padding-block: .4rem;
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: .18em;
+  }
   .marketplace-card-footer { border-top: 1px solid var(--line); padding-top: 1rem; }
-  .card-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem; }
-  .card-price strong { font-size: 1.35rem; line-height: 1.2; }
-  .card-price span { color: var(--ink-soft); font-size: .75rem; }
+  .card-price { display: grid; gap: .15rem; }
+  .card-price strong { color: var(--ink); font-size: 1.35rem; line-height: 1.2; }
+  .card-price span { color: var(--ink-soft); font-size: .82rem; line-height: 1.35; }
   .card-action { min-height: 2.75rem; border-width: 1px; box-shadow: none; border-radius: .55rem; white-space: nowrap; }
   .card-action:hover { box-shadow: 2px 2px 0 var(--ink); transform: none; }
   @media (max-width: 360px) { .card-action { width: 100%; } }

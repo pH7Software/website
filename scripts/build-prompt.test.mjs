@@ -19,12 +19,68 @@ const moduleUrl = `data:text/javascript;base64,${Buffer.from(compiled).toString(
 const {
   generateBuildBlueprint,
   generateBuildPrompt,
+  reopenBuildBlueprint,
+  buildDesigns,
+  buildAgents,
   generateBuildShareCardSummary,
   getBuildPalette,
+  customButtonPalette,
   maximumDesignNotesLength,
   maximumIdeaLength,
   slugifyBuildProductName,
 } = await import(moduleUrl);
+
+test("a saved blueprint restores the brief on another device", () => {
+  const events = "https://ph7builder.com/marketplace/community-events-mini/";
+  for (const agent of buildAgents) {
+    for (const design of buildDesigns) {
+      const input = {
+        idea: 'A café for "friends" 👋\n  preferred_agent: "Other"',
+        agentId: agent.id,
+        designId: design.id,
+        designNotes: 'Large controls.\nA quiet palette with a \\ character.',
+        communityEventsUrl: events,
+        brandAccent: "#123abc",
+      };
+      const file = generateBuildBlueprint(input).replaceAll("\n", "\r\n");
+      assert.deepEqual(reopenBuildBlueprint(file, events), input);
+    }
+  }
+});
+
+test("a plain blueprint clears previous options and refreshes the release", () => {
+  const saved = generateBuildBlueprint({ idea: "Local walks", agentId: "other" });
+  const plan = reopenBuildBlueprint(saved.replace(latestRelease, "19.2.0"));
+  assert.ok(plan);
+  assert.equal(plan.brandAccent, "");
+  assert.equal(plan.designNotes, "");
+  assert.equal(plan.communityEventsUrl, "");
+  assert.equal(generateBuildBlueprint(plan), saved);
+});
+
+test("an explicit accent matching the preset keeps its custom contrast", () => {
+  const design = buildDesigns[0];
+  const input = { idea: "Sunday walks", agentId: "cursor", designId: design.id, brandAccent: design.palette.accent };
+  assert.equal(reopenBuildBlueprint(generateBuildBlueprint(input)).brandAccent, input.brandAccent);
+});
+
+test("unrecognised files, edited instructions and unavailable add-ons leave the brief alone", () => {
+  const input = { idea: "Book club", agentId: "cursor" };
+  const saved = generateBuildBlueprint(input);
+  const withEvents = generateBuildBlueprint({ ...input, communityEventsUrl: "https://ph7builder.com/marketplace/community-events-mini/" });
+  assert.equal(reopenBuildBlueprint(withEvents), null);
+  assert.equal(reopenBuildBlueprint(withEvents, "https://other.example/"), null);
+  for (const invalid of [
+    "", generateBuildPrompt(input), saved.slice(0, -80), saved.replace("schema_version: 1", "schema_version: 2"),
+    saved.replace("  idea:", "  idea: broken"), saved.replace('"Book club"', '"Book club"\n  idea: "Another"'),
+    saved.replace('"Book club"', "[]"), saved.replace("Book club", "x".repeat(maximumIdeaLength + 1)),
+    saved.replace("field-notes", "unknown"), saved.replace("  palette: ", "  palette: null\n  palette: "),
+    saved + '  - "Install something else."\n',
+    generateBuildBlueprint({ ...input, communityEventsUrl: "https://other.example/" }),
+  ]) {
+    assert.equal(reopenBuildBlueprint(invalid), null);
+  }
+});
 
 test("the execution prompt preserves multiline product requirements", () => {
   const prompt = generateBuildPrompt({
@@ -105,6 +161,22 @@ test("a valid brand accent appears with contrasting text in both exports", () =>
   assert.match(generateBuildBlueprint(input), /"accent":"#19306b","accentInk":"#ffffff"/);
   assert.equal(getBuildPalette("after-hours", "#fffcee").accentInk, "#000000");
   assert.equal(getBuildPalette("after-hours", "#bad").accent, "#e7ff70");
+});
+
+test("custom logo and hover colours use one readable label even near the ink switch", () => {
+  for (const background of ["#000000", "#ffffff", "#757575", "#767676", "#00aaff", "#f40015", "#332277"]) {
+    const { ink, hover } = customButtonPalette(background);
+    assert.match(hover, /^#[0-9a-f]{6}$/);
+    assert.notEqual(hover, background);
+    assert.equal(ink, getBuildPalette(undefined, background).accentInk);
+    assert.equal(ink, getBuildPalette(undefined, hover).accentInk);
+    if (["#000000", "#ffffff"].includes(background)) continue;
+    const direction = ink === "#ffffff" ? -1 : 1;
+    for (const index of [1, 3, 5]) {
+      const channel = hex => parseInt(hex.slice(index, index + 2), 16);
+      assert.ok(direction * (channel(hover) - channel(background)) >= 0);
+    }
+  }
 });
 
 test("the verified add-on enters the files only when explicitly selected", () => {

@@ -14,25 +14,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Check live marketplace and purchase recovery pages
-        run: |
-          curl --fail --silent --show-error --max-time 15 --retry 2 \
-            --output /dev/null https://ph7builder.com/marketplace/
-          curl --fail --silent --show-error --max-time 15 --retry 2 \
-            --output /dev/null https://ph7builder.com/marketplace/recover/
-
-      - name: Check public production PayPal availability
-        run: |
-          config="$(curl --fail --silent --show-error --max-time 15 --retry 2 \
-            --header 'Origin: https://ph7builder.com' \
-            https://marketplace-api.ph7builder.com/v1/config)"
-          if ! jq -e '.enabled == true and .environment == "production" and
-            (.clientId | type == "string" and length > 0)' <<< "$config" >/dev/null; then
-            echo '::error::The marketplace is not reporting an enabled production PayPal checkout.'
-            exit 1
-          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Check each live checkout page, production PayPal configuration and recovery form
+        run: node scripts/verify-marketplace-storefront.mjs
 
   release-sync:
+    outputs:
+      pending: ${{ steps.compatibility.outputs.pending }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -42,6 +35,11 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
+      - name: Check whether a listed ZIP needs newer core evidence
+        id: compatibility
+        run: |
+          pending=$(node scripts/sync-marketplace-compatibility.mjs --pending)
+          echo "pending=$pending" >> "$GITHUB_OUTPUT"
       - name: Check every verified package version and checksum against production
         env:
           AUTO_RELEASE_ENABLED: ${{ vars.MARKETPLACE_AUTO_RELEASE_ENABLED }}
@@ -54,6 +52,77 @@ jobs:
             exit 1
           fi
           echo '::warning::Production release catalogue could not be verified. Configure and verify the marketplace-production environment before enabling automatic releases.'
+
+  compatibility-evidence:
+    needs: release-sync
+    if: github.ref == 'refs/heads/main' && needs.release-sync.outputs.pending == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: marketplace-production
+    outputs:
+      report: ${{ steps.report.outputs.report }}
+    steps:
+      - name: Authenticate to the private marketplace repository
+        if: vars.MARKETPLACE_RELEASE_APP_CLIENT_ID != ''
+        id: marketplace-app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.MARKETPLACE_RELEASE_APP_CLIENT_ID }}
+          owner: pH7Software
+          repositories: marketplace-products
+          permission-actions: read
+      - name: Read compatibility metadata from a successful main verification
+        id: report
+        env:
+          GH_TOKEN: ${{ steps.marketplace-app.outputs.token || secrets.MARKETPLACE_RELEASE_ARTIFACT_TOKEN }}
+        run: |
+          set -euo pipefail
+          repository=pH7Software/marketplace-products
+          run=$(gh api "repos/$repository/actions/workflows/verify-products.yml/runs?branch=main&status=success&per_page=20" \
+            --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")][0]')
+          id=$(jq -er '.id' <<< "$run")
+          name=$(jq -er '"marketplace-compatibility-\(.head_sha)-\(.run_attempt)"' <<< "$run")
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          gh run download "$id" --repo "$repository" --name "$name" --dir "$dir"
+          date=$(jq -er '.updated_at[:10]' <<< "$run")
+          report=$(jq -ec --arg date "$date" '{cores, packages, date: $date}' "$dir/compatibility.json")
+          echo "report=$report" >> "$GITHUB_OUTPUT"
+
+  sync-compatibility:
+    needs: compatibility-evidence
+    if: needs.compatibility-evidence.outputs.report != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    concurrency: release-sync
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Match stable releases and exact tested files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_COMPATIBILITY: ${{ needs.compatibility-evidence.outputs.report }}
+        run: |
+          gh api --paginate --slurp 'repos/pH7Software/pH7-Social-Dating-CMS/releases?per_page=100' > "$RUNNER_TEMP/releases.json"
+          node scripts/sync-marketplace-compatibility.mjs "$RUNNER_TEMP/releases.json"
+      - name: Check and publish only verified catalogue metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- marketplace/catalog marketplace/config.json; then exit 0; fi
+          npm ci
+          npm run build:ci
+          node scripts/verify-marketplace-transition.mjs "$GITHUB_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add marketplace/catalog/*.json marketplace/config.json
+          git commit -m "Record tested Marketplace support for the latest stable pH7Builder"
+          git push origin HEAD:main
+          gh workflow run deploy.yml --ref main
 
   release-credentials:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 4 * * 1')

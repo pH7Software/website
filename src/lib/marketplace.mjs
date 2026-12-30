@@ -79,6 +79,9 @@ export const validateProductManifest = (product) => {
   assert(semanticVersionPattern.test(product.compatibility?.pH7Builder?.min), `${product.id}: minimum pH7Builder version is invalid.`);
   assert(semanticVersionPattern.test(product.compatibility?.pH7Builder?.maxExclusive), `${product.id}: maximum pH7Builder version is invalid.`);
   assert(/^(?:\^\d+\.\d+|>=\d+\.\d+ <\d+\.\d+)$/.test(product.compatibility?.php), `${product.id}: PHP compatibility is invalid.`);
+  const minimumPhp = product.compatibility.php.match(/\d+\.\d+/)[0];
+  const lowerBounds = marketplaceCompatibility(product.compatibility, product.compatibility.pH7Builder.min, minimumPhp);
+  assert(lowerBounds.core === "within" && lowerBounds.php === "within", `${product.id}: compatibility range must include its lower bound.`);
   assert(Array.isArray(product.dependencies), `${product.id}: dependencies must be an array.`);
   assert(Array.isArray(product.contents) && product.contents.length >= 3, `${product.id}: package contents are incomplete.`);
   assert(product.installation?.target === `_repository/module/${product.id}/`, `${product.id}: installation target is invalid.`);
@@ -104,7 +107,8 @@ export const validateProductManifest = (product) => {
 
   if (product.verification.status !== "candidate") {
     assert(datePattern.test(product.verification.verifiedAt), `${product.id}: verification date is invalid.`);
-    assert(Array.isArray(product.verification.checks) && product.verification.checks.length >= 3, `${product.id}: verification evidence is incomplete.`);
+    assert(Array.isArray(product.verification.checks) && product.verification.checks.every((check) => typeof check === "string" && check.trim())
+      && new Set(product.verification.checks.map((check) => check.trim())).size >= 3, `${product.id}: verification evidence is incomplete.`);
     validateVerifiedPackage(product.id, product.package);
   }
   if (product.verification.status !== "verified") {
@@ -256,3 +260,13 @@ export const marketplaceCompatibility = (compatibility, coreVersion, phpVersion 
     : compare(php, phpMin) >= 0 && compare(php, phpMax) < 0 ? "within" : "outside";
   return { core: coreStatus, php: phpStatus };
 };
+
+export function compatibilityWarning({ core, php }) {
+  if (core === "invalid") return "Enter the complete pH7Builder version, such as 20.2.0.";
+  if (core === "below") return "Your pH7Builder version is below the minimum. Review the upgrade guide first.";
+  if (core === "above") return "Your pH7Builder version is newer than the tested range.";
+  if (php === "invalid") return "Enter a stable PHP version, such as 8.5.1.";
+  if (php === "outside") return "Your PHP version is outside the tested range.";
+  if (php === "unchecked") return "Check PHP compatibility before purchasing.";
+  return null;
+}

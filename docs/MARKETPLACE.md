@@ -52,7 +52,8 @@ or real sales justify pay-as-you-go infrastructure.
 
 `candidate` is public for review but cannot be purchased. `verified` requires
 an exact semantic version, non-placeholder SHA-256 checksum, package size and
-at least three recorded checks. `retired` is excluded from catalogue routes.
+at least three distinct, nonblank recorded checks. Both declared compatibility
+ranges must include their own minimum version. `retired` is excluded from catalogue routes.
 The validator rejects a purchasable product unless it is verified.
 
 The catalogue manifests provide the reviewed compatibility and release evidence.
@@ -169,12 +170,65 @@ and delivery independently for each request.
 
 ## Maintenance
 
-The daily storefront job checks the public catalogue and recovery page and
-expects the Worker to report enabled production checkout. It makes read-only
-requests. A passing run confirms storefront availability. A separate daily release-sync
-job compares every verified product version, checksum, purchase status and
-minimum price with the deployed Worker, including packages published before
-automated releases. Until the
+The compatibility checker opens on the latest stable pH7Builder release and
+the highest PHP series it supports. The hourly release sync reads the PHP
+range from the stable tag’s `composer.json`. Published release notes populate
+the core menu. Each module’s reviewed manifest determines its own result,
+so a new core release can appear before modules have caught up. Use **Other
+version** for a patch or an installation outside the menus.
+
+### Keeping core support current
+
+Release sync announces a stable core independently of module support. The
+hourly maintenance check waits for a successful main-branch package run.
+It reads a separate compatibility report using the existing read-only
+artifact access. The publishing job receives version and checksum metadata
+only. A listed ZIP must match the filename, byte size and SHA-256 tested on
+every supported stable release through the website version. Missing evidence,
+a different candidate build or an untested release leaves the range unchanged.
+
+The site validates the catalogue, runs the full build and checks the release
+transition before updating compatibility metadata on main and dispatching Pages.
+Only the 20.x range can advance this way. Review new majors, PHP requirements
+and changes to the products themselves through the normal release process.
+For a retry, run Marketplace maintenance on main after private checks pass.
+Use `node scripts/sync-marketplace-compatibility.mjs --pending` to see if
+the website is waiting for a tested release.
+
+### Before a core or PHP upgrade
+
+Check a proposed stable core version against the catalogue offline. Add a PHP
+version to check both ranges. For example, to rehearse 21.0.0 with PHP 8.6, run
+
+```console
+node scripts/review-marketplace-support.mjs 21.0.0 8.6
+```
+
+Exit code 1 signals invalid input or a gap. Each finding names the exact module
+version to retest. A match only confirms the declared range. Before extending it,
+install the reviewed ZIP, exercise the main task, test upgrades and uninstall
+on staging. If maintenance is no longer viable, propose retirement for owner
+review and preserve downloads for existing buyers.
+
+Release sync and weekly builds check the website’s recommended core version.
+Warnings let the core update proceed while older sites keep their modules.
+
+### Routine checks
+
+The hourly storefront check runs `node scripts/verify-marketplace-storefront.mjs`.
+It reads the public catalogue, each listed module page, purchase recovery form
+and production PayPal configuration. An error names the module path and the
+missing or outdated checkout details. Check the deployed Pages build against
+the reviewed manifest first. Preview and paused modules must keep checkout closed.
+Both the build and the hourly job check that each eligible module has a
+receipt with the order ID, payment retry, download and recovery link. They check
+the recovery form separately, including the fields and the download link
+inside the result. The live job only reads public pages and configuration.
+It cannot confirm a payment or download a buyer’s ZIP.
+
+The hourly release-sync job compares the deployed Worker with the reviewed
+version, checksum, purchase status and minimum price of every verified module.
+This includes packages published before automated releases. Until the
 production release environment is configured, unavailable release status or
 drift generates a workflow warning. Once automatic releases are enabled it
 fails the maintenance run. A production deployment must always pass the exact

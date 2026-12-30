@@ -24,11 +24,11 @@
   },
   "version": "1.0.0",
   "releasedAt": "2026-12-23",
-  "updatedAt": "2026-12-23",
+  "updatedAt": "2026-12-28",
   "compatibility": {
     "pH7Builder": {
       "min": "20.0.2",
-      "maxExclusive": "20.2.1"
+      "maxExclusive": "20.3.1"
     },
     "php": ">=8.3 <8.6"
   },
@@ -88,8 +88,9 @@
   },
   "verification": {
     "status": "verified",
-    "verifiedAt": "2026-12-26",
+    "verifiedAt": "2026-12-28",
     "checks": [
+      "Tested on pH7Builder 20.3.0 with PHP 8.5.1, MySQL 8.4.11 and synthetic accounts. Module Manager installed and removed the listed ZIP. A member dismissed a suggestion for one session. The operator checked the aggregate report.",
       "The listed ZIP passed Module Manager installation, first use and clean removal on pH7Builder 20.2.0 with synthetic data. Verification run 51863359081.",
       "PHP syntax, eligibility policy and PHPStan level 0 passed against the current pH7Builder 20.x source.",
       "MySQL 8.4 classified recent, completed, pending, dismissed and existing-member states and verified aggregate-only reporting.",
