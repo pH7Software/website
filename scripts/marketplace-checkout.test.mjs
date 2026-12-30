@@ -14,7 +14,8 @@ const script = ts.transpileModule(source, {
 
 const settle = () => new Promise(setImmediate);
 
-async function checkout(start, { hideBeforeClick = false } = {}) {
+async function checkout(start, { hideBeforeClick = false, storage = new Map() } = {}) {
+  const status = { textContent: "" };
   const offer = { hidden: false };
   const button = new EventTarget();
   const submit = { focused: false, focus() { this.focused = true; } };
@@ -32,6 +33,7 @@ async function checkout(start, { hideBeforeClick = false } = {}) {
     },
     querySelector(selector) {
       if (selector === ".contribution-form") return form;
+      if (selector === "[data-checkout-status]") return status;
       if (selector === "[data-checkout-offer]") return offer;
       if (selector === "[data-paypal-v6]") return button;
       return null;
@@ -56,7 +58,11 @@ async function checkout(start, { hideBeforeClick = false } = {}) {
   }) };
   runInNewContext(script, {
     window: Object.assign(new EventTarget(), { location }), document: { querySelector: () => panel },
-    location, sessionStorage: { setItem() {} }, crypto, AbortSignal, URL, URLSearchParams, fetch, exports: {},
+    sessionStorage: {
+      setItem(key, value) { storage.set(key, value); },
+      removeItem(key) { storage.delete(key); },
+    },
+    location, crypto, AbortSignal, URL, URLSearchParams, fetch, exports: {},
     require(id) {
       if (id === "../lib/checkout-order") return checkoutOrder;
       if (id === "./purchase-recovery-handoff") return handoff;
@@ -74,8 +80,43 @@ async function checkout(start, { hideBeforeClick = false } = {}) {
   offer.hidden = hideBeforeClick;
   button.dispatchEvent(new Event("click"));
   await settle();
-  return { button, submit, form, calls, redirects, offer };
+  return { button, submit, form, calls, redirects, offer, status };
 }
+
+test("blocked tab storage stops the PayPal button before an order and permits a later retry", async () => {
+  const storage = new Map();
+  storage.set = () => { throw new Error("Browser storage denied"); };
+  let starts = 0;
+  const page = await checkout(async (callbacks, order) => {
+    starts++;
+    callbacks.onApprove(await order);
+  }, { storage });
+  assert.match(page.status.textContent, /storage/i);
+  assert.equal(starts, 0);
+  assert.deepEqual(page.calls, []);
+  assert.deepEqual(page.redirects, []);
+
+  storage.set = Map.prototype.set;
+  page.button.dispatchEvent(new Event("click"));
+  await settle();
+  assert.equal(starts, 1);
+  assert.equal(storage.size, 1);
+  assert.deepEqual(page.calls, ["/v1/orders"]);
+  assert.equal(page.redirects.length, 1);
+});
+
+test("hosted checkout checks tab storage again before creating a new order", async () => {
+  const storage = new Map();
+  const page = await checkout(async () => { throw new Error("PayPal unavailable"); }, { storage });
+  assert.equal(page.submit.hidden, false);
+  storage.set = () => { throw new Error("Quota exceeded"); };
+  page.form.dispatchEvent(new Event("submit"));
+  await settle();
+  assert.match(page.status.textContent, /storage/i);
+  assert.deepEqual(page.calls, ["/v1/orders"]);
+  assert.deepEqual(page.redirects, []);
+  assert.equal(page.submit.disabled, false);
+});
 
 test("a hidden offer cannot restart either payment flow", async () => {
   let starts = 0;
