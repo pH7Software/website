@@ -59,6 +59,8 @@ export const primaryNavigation = [
   { label: "Changelog", href: "/changelog/" },
 ] as const;
 
+export const agentMarkdown = { href: "/ai-builders/index.md", download: "ph7builder-agent-guide.md" };
+
 export const footerNavigation = [
   {
     title: "Build",
@@ -85,7 +87,7 @@ export const footerNavigation = [
     links: [
       { label: "AI builder guide", href: "/ai-builders/" },
       { label: "Agent skills", href: "/ai-builders/#skills" },
-      { label: "Guide in Markdown", href: "/ai-builders/index.md" },
+      { label: "Download guide (.md)", ...agentMarkdown },
       { label: "llms.txt", href: "/llms.txt" },
       { label: "Skills manifest (JSON)", href: "/.well-known/ard.json" },
     ],

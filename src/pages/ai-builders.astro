@@ -4,7 +4,9 @@ import ArrowIcon from "../components/ArrowIcon.astro";
 import CtaBand from "../components/CtaBand.astro";
 import CopyTextButton from "../components/CopyTextButton.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { installCommand, site } from "../data/site";
+import { agentMarkdown, installCommand, site } from "../data/site";
+
+const guideUrl = new URL(agentMarkdown.href, site.origin).href;
 ---
 
 <BaseLayout title="pH7Builder for AI builders" description="Give Codex, Claude Code or another AI coding agent an established open-source dating and community foundation to understand, customise and test." path="/ai-builders/">
@@ -33,6 +35,8 @@ import { installCommand, site } from "../data/site";
       <h3>Start with a plan</h3>
       <p>{starterPrompt}</p>
       <CopyTextButton value={starterPrompt} label="Copy starter prompt" successMessage="Prompt copied." />
+      <p class="guide-url">Markdown guide<br /><a {...agentMarkdown}>{guideUrl}</a></p>
+      <CopyTextButton value={guideUrl} label="Copy Markdown link" successMessage="Guide link copied." />
     </aside>
   </section>
 
@@ -125,6 +129,7 @@ import { installCommand, site } from "../data/site";
   .skill-guide li p { margin: .35rem 0 0; color: var(--ink-soft); }
   .skill-guide aside { padding: clamp(1.25rem, 3vw, 2rem); background: var(--paper-strong); border: 1px solid var(--ink); border-radius: 1rem; }
   .skill-guide aside h3 { margin: 0; }
+  .guide-url { border-top: 1px solid var(--line); padding-top: 1rem; font-family: var(--mono); font-size: .88rem; }
   .skill-guide aside p { overflow-wrap: anywhere; }
   .skill-guide,
   .install-grid,
