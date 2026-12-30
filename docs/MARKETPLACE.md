@@ -111,7 +111,9 @@ in a public build or browser. Public sandbox configuration stays disabled.
 
 The SDK loads only for eligible checkout pages after the Worker confirms
 availability. Buyers whose browser cannot load the SDK or whose PayPal method
-is ineligible can use hosted checkout. Both flows use the same Worker order,
+is ineligible can use hosted checkout. When the button fails to open or reports
+an error, the standard button returns. A buyer must choose it to retry. Cancelling
+keeps the SDK button available. Both flows use the same Worker order,
 session match, capture, receipt and recovery. Before enabling v6 on the live
 site, verify a sandbox buyer can cancel, approve, return to the correct product
 and download the exact ZIP on desktop and mobile. Treat that as a separate

@@ -333,9 +333,16 @@ async function enableSdkButton(clientId: string) {
     showStatus(message);
     updateAmount();
   };
+  const useHostedCheckout = (message: string) => {
+    if (!sdkSession) return;
+    sdkSession = null;
+    restore(message);
+    if (submit && !submit.hidden && !submit.disabled) submit.focus({ preventScroll: true });
+  };
   try {
     sdkSession = await preparePayPalSession(clientId, environment === "sandbox", {
       onApprove({ orderId }) {
+        if (!sdkSession || !preparingCheckout) return;
         if (!sdkOrderId || sdkOrderId !== orderId) {
           restore("This approval could not be matched to your order. Use purchase recovery if needed.");
           return;
@@ -345,8 +352,12 @@ async function enableSdkButton(clientId: string) {
         receiptUrl.searchParams.set("token", orderId);
         location.assign(receiptUrl.href);
       },
-      onCancel() { restore("Checkout cancelled."); },
-      onError() { restore("PayPal could not finish checkout. Please try again."); },
+      onCancel() {
+        if (sdkSession && preparingCheckout) restore("Checkout cancelled.");
+      },
+      onError() {
+        useHostedCheckout("Check your PayPal activity before trying again with the standard button.");
+      },
     });
     if (!sdkSession) return;
     paypalButton.addEventListener("click", async () => {
@@ -354,14 +365,16 @@ async function enableSdkButton(clientId: string) {
       if (preparingCheckout || !sdkSession || !isPayableAmount(amount)) return;
       preparingCheckout = true;
       updateAmount();
+      const order = createCheckoutOrder(amount).then(({ orderId }) => {
+        if (sdkSession && preparingCheckout) sdkOrderId = orderId;
+        return { orderId };
+      });
       try {
-        const order = createCheckoutOrder(amount).then(({ orderId }) => {
-          sdkOrderId = orderId;
-          return { orderId };
-        });
         await sdkSession.start({ presentationMode: "auto" }, order);
       } catch {
-        restore("PayPal could not open checkout. Please try again.");
+        useHostedCheckout("PayPal could not open. You can continue with the standard PayPal button.");
+        // The SDK can fail before it starts waiting for the Worker response.
+        await order.catch(() => {});
       }
     });
     updateAmount();
