@@ -27,6 +27,14 @@ export const normalizeUsdAmount = (value) => {
   return cents === null ? null : (cents / 100).toFixed(2);
 };
 
+// Only reviewed archive names and hex digests may become shell arguments.
+export const moduleStageCommand = (filename, sha256) => {
+  if (typeof filename !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*-\d+\.\d+\.\d+\.zip$/.test(filename)
+    || typeof sha256 !== "string" || !sha256Pattern.test(sha256)) return null;
+
+  return `php _tools/cli/ph7cms module:stage ~/${filename} ${sha256}`;
+};
+
 export const formatUsd = (value) => {
   const cents = parseUsdCents(value);
   if (cents === null) throw new Error("Cannot format an invalid USD amount.");

@@ -1,3 +1,4 @@
+import { showPurchasedPackage } from "./marketplace-package";
 import { orderIdPattern, recoveryOrderStorageKey } from "./purchase-recovery-handoff";
 import { checkoutStorageKey, findCheckout, type PendingCheckout } from "../lib/checkout-order";
 
@@ -46,8 +47,10 @@ const checkoutEligible = panel?.dataset.marketplaceCheckout === "eligible";
 const sandboxAllowed = panel?.dataset.sandboxAllowed === "true";
 const productId = panel?.dataset.productId;
 const productVersion = panel?.dataset.productVersion;
-const receiptFilename = delivery?.querySelector<HTMLElement>("[data-checkout-filename]");
-const isPayPalReturn = new URLSearchParams(window.location.search).get("checkout") === "return";
+// Keep only a recovery hint per module, even when the listing changes version.
+const receiptKey = `marketplace-receipt:${productId}`;
+const checkoutOutcome = new URLSearchParams(window.location.search).get("checkout");
+const isPayPalReturn = checkoutOutcome === "return";
 let environment: MarketplaceApiConfig["environment"] | undefined;
 let checkoutReady = false;
 let checkingAvailability = false;
@@ -135,7 +138,7 @@ copyOrder?.addEventListener("click", async () => {
 
 const checkReturnedPayment = async () => {
   if (!returnedCheckout || verifyingPayment) return;
-  const { orderId, idempotencyKey, filename, key } = returnedCheckout;
+  const { orderId, idempotencyKey, key } = returnedCheckout;
   verifyingPayment = true;
   if (retry) retry.disabled = true;
   showStatus("Verifying payment…");
@@ -155,15 +158,16 @@ const checkReturnedPayment = async () => {
     }
 
     if (download && delivery) {
-      if (receiptFilename) receiptFilename.textContent = filename;
+      showPurchasedPackage(delivery, capture);
       download.href = capture.downloadUrl;
       delivery.hidden = false;
     }
     if (retry) retry.hidden = true;
     try {
       sessionStorage.removeItem(key);
+      sessionStorage.setItem(receiptKey, orderId);
     } catch {
-      // The verified download is still available if storage becomes inaccessible.
+      // The payment was confirmed even if this tab cannot remember the order ID.
     }
     clearCheckoutReturn(new URL(window.location.href));
     showStatus("Payment verified. Keep the order ID for purchase recovery.");
@@ -192,29 +196,70 @@ result?.querySelector("[data-checkout-recovery]")?.addEventListener("click", () 
   }
 });
 
-const handlePayPalReturn = async () => {
-  const url = new URL(window.location.href);
-  const outcome = url.searchParams.get("checkout");
-  if (outcome !== "return" && outcome !== "cancelled") return;
+function showOrderId(orderId: string) {
+  if (receiptOrder && orderTools) {
+    receiptOrder.textContent = orderId;
+    orderTools.hidden = false;
+  }
+}
 
+function restoreReceipt(): boolean {
+  const forget = result?.querySelector<HTMLButtonElement>("[data-checkout-forget-order]");
+  if (!productId || !offer || !result || !receiptStatus || !receiptOrder || !orderTools || !forget) return false;
+
+  let orderId: string | null;
+  try {
+    orderId = sessionStorage.getItem(receiptKey);
+  } catch {
+    return false;
+  }
+  if (!orderId || !orderIdPattern.test(orderId)) return false;
+
+  offer.hidden = true;
+  result.hidden = false;
+  showOrderId(orderId);
+  receiptStatus.textContent = "Need the ZIP again? Recover your download with this order ID and your PayPal email. No second payment needed.";
+  forget.hidden = false;
+  forget.addEventListener("click", () => {
+    try {
+      sessionStorage.removeItem(receiptKey);
+      if (sessionStorage.getItem(recoveryOrderStorageKey) === orderId) {
+        sessionStorage.removeItem(recoveryOrderStorageKey);
+      }
+    } catch {
+      receiptStatus.textContent = "Your browser couldn’t clear this order ID. Close this tab to end the session.";
+      return;
+    }
+    receiptOrder.textContent = "";
+    orderTools.hidden = true;
+    result.hidden = true;
+    offer.hidden = false;
+    checkoutHeading?.focus();
+    void checkAvailability();
+  });
+  return true;
+}
+
+const handlePayPalReturn = async () => {
+  if (checkoutOutcome !== "return" && checkoutOutcome !== "cancelled") return;
+  const url = new URL(window.location.href);
   const orderId = url.searchParams.get("token");
   if (orderId && orderIdPattern.test(orderId) && productId) {
     try {
       returnedCheckout = findCheckout(sessionStorage, productId, orderId);
-      if (outcome === "cancelled" && returnedCheckout) sessionStorage.removeItem(returnedCheckout.key);
+      if (checkoutOutcome === "cancelled" && returnedCheckout) sessionStorage.removeItem(returnedCheckout.key);
     } catch {
       // Keep manual recovery available when the browser blocks storage.
     }
   }
-  if (outcome === "cancelled") {
+  if (checkoutOutcome === "cancelled") {
     clearCheckoutReturn(url);
     showStatus("Checkout cancelled. No payment was captured.");
     return;
   }
 
   if (orderId && orderIdPattern.test(orderId) && receiptOrder && orderTools) {
-    receiptOrder.textContent = orderId;
-    orderTools.hidden = false;
+    showOrderId(orderId);
   }
   if (!returnedCheckout) {
     showStatus("This browser could not match the returning PayPal order. Use purchase recovery for a completed payment.");
@@ -227,7 +272,7 @@ const handlePayPalReturn = async () => {
 retry?.addEventListener("click", checkReturnedPayment);
 
 async function checkAvailability() {
-  if (!apiOrigin || !checkoutEligible || isPayPalReturn || checkoutReady || checkingAvailability) return;
+  if (!apiOrigin || !checkoutEligible || isPayPalReturn || offer?.hidden || checkoutReady || checkingAvailability) return;
   checkingAvailability = true;
   refreshAvailability?.setAttribute("aria-disabled", "true");
   if (checkoutAvailability) checkoutAvailability.textContent = "Checking PayPal availability…";
@@ -268,6 +313,7 @@ if (isPayPalReturn) {
 } else if (checkoutEligible && apiOrigin) {
   void (async () => {
     try {
+      if (!checkoutOutcome && restoreReceipt()) return;
       await handlePayPalReturn();
     } catch {
       showStatus("Checkout could not be restored in this browser. Use purchase recovery for a completed payment.");
@@ -300,7 +346,7 @@ window.addEventListener("pageshow", (event) => {
 
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (isPayPalReturn || preparingCheckout) return;
+  if (isPayPalReturn || offer?.hidden || preparingCheckout) return;
   if (!checkoutReady || !environment || !apiOrigin || !productId || !productVersion) {
     showStatus("Checkout is temporarily paused.");
     return;
