@@ -102,6 +102,9 @@ const schema = {
             <span>{formatUsd(product.pricing.suggested)} suggested · One-time payment</span>
           </p>
         )}
+        {canCheckOut && (
+          <p class="buyer-help">Already bought {product.name}? <a href="/marketplace/recover/">Recover your download</a> or <a href="/marketplace/support/">get included help</a>.</p>
+        )}
         <div class="product-meta">
           <span>{isVerified ? "Version" : "Candidate"} {product.version}</span>
           <span>{isVerified ? "Tested with" : "Documented for"} pH7Builder {coreVersionLabel}</span>
@@ -365,6 +368,8 @@ const schema = {
     color: var(--ink);
     box-shadow: 0 4px 16px rgba(24, 19, 45, .05);
   }
+  .buyer-help { font-size: .94rem; margin-block: .8rem; }
+  .buyer-help a { font-weight: 700; }
   .ticket-label { color: var(--ink-soft); font-family: var(--mono); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
   .ticket-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem; margin-block: .6rem 1rem; }
   .ticket-price strong { font-family: var(--serif); font-size: clamp(3.4rem, 6vw, 5rem); line-height: 1; }

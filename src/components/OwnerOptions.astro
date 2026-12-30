@@ -22,7 +22,7 @@ const minimum = Math.min(...available.map(product => product.pricing.minimum));
   <div>
     <p class="cost">{available.length ? `From ${formatUsd(minimum)} USD · Pay once` : "Module previews"}</p>
     <h2>Add a feature</h2>
-    <p>Let members reserve a place at an event or vote on the next one. {available.length > 0 && "The minimum buys the full module."}</p>
+    <p>Choose a module for a specific job. Check your versions before paying. {available.length > 0 && "The minimum buys the full module."}</p>
     <a href="#check-compatibility">Check my versions</a>
   </div>
   <div id="maintainer">
