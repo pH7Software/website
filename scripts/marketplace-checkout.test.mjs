@@ -14,14 +14,14 @@ const script = ts.transpileModule(source, {
 
 const settle = () => new Promise(setImmediate);
 
-async function checkout(start, { hideBeforeClick = false } = {}) {
+async function openCheckout({ start, loadSession, sdkEnabled = true, firstOrder, amount = "9" } = {}) {
   const offer = { hidden: false };
   const button = new EventTarget();
   const submit = { focused: false, focus() { this.focused = true; } };
   const form = Object.assign(new EventTarget(), {
     querySelector(selector) {
       if (selector === "[data-checkout-submit]") return submit;
-      if (selector.includes("contribution")) return { value: "9" };
+      if (selector.includes("contribution")) return { value: amount };
       return null;
     },
   });
@@ -33,10 +33,11 @@ async function checkout(start, { hideBeforeClick = false } = {}) {
     querySelector(selector) {
       if (selector === ".contribution-form") return form;
       if (selector === "[data-checkout-offer]") return offer;
-      if (selector === "[data-paypal-v6]") return button;
+      if (selector === "[data-paypal-v6]") return sdkEnabled ? button : null;
       return null;
     },
   };
+  let sdkLoads = 0;
   const calls = [];
   const redirects = [];
   const location = {
@@ -49,11 +50,12 @@ async function checkout(start, { hideBeforeClick = false } = {}) {
     }
     calls.push(new URL(url).pathname);
     const orderId = "TESTORDER000" + calls.length;
+    if (calls.length === 1 && firstOrder) await firstOrder;
     return Response.json({ orderId, approvalUrl: "https://www.paypal.com/checkoutnow?token=" + orderId });
   };
-  const sdk = { preparePayPalSession: async (_clientId, _sandbox, callbacks) => ({
+  const sdk = { preparePayPalSession: loadSession ?? (async (_clientId, _sandbox, callbacks) => ({
     start: (_options, order) => start(callbacks, order),
-  }) };
+  })) };
   runInNewContext(script, {
     window: Object.assign(new EventTarget(), { location }), document: { querySelector: () => panel },
     location, sessionStorage: { setItem() {} }, crypto, AbortSignal, URL, URLSearchParams, fetch, exports: {},
@@ -63,19 +65,65 @@ async function checkout(start, { hideBeforeClick = false } = {}) {
       if (id === "./marketplace-package") {
         return { showPurchasedPackage() { assert.fail("A payment attempt cannot display a purchased ZIP"); } };
       }
-      if (id === "./paypal-button") return sdk;
+      if (id === "./paypal-button") {
+        sdkLoads++;
+        return sdk;
+      }
       if (id === "../lib/marketplace.mjs") return marketplace;
       throw new Error(id);
     },
   });
   await settle();
+  return { button, submit, form, calls, redirects, offer, sdkLoads };
+}
+
+async function checkout(start, { hideBeforeClick = false } = {}) {
+  const page = await openCheckout({ start });
+  const { button, submit, offer } = page;
   assert.equal(button.hidden, false);
   assert.equal(submit.hidden, true);
   offer.hidden = hideBeforeClick;
   button.dispatchEvent(new Event("click"));
   await settle();
-  return { button, submit, form, calls, redirects, offer };
+  return page;
 }
+
+for (const [label, options] of [
+  ["disabled", { sdkEnabled: false }],
+  ["ineligible", { loadSession: async () => null }],
+  ["blocked", { loadSession: async () => { throw new Error("SDK unavailable"); } }],
+]) {
+  test(`hosted checkout is usable when the SDK is ${label}`, async () => {
+    const page = await openCheckout(options);
+    assert.equal(page.sdkLoads, options.sdkEnabled === false ? 0 : 1);
+    assert.equal(page.submit.hidden, false);
+    assert.equal(page.submit.disabled, false);
+    page.form.dispatchEvent(new Event("submit"));
+    await settle();
+    assert.deepEqual(page.calls, ["/v1/orders"]);
+    assert.deepEqual(page.redirects, ["https://www.paypal.com/checkoutnow?token=TESTORDER0001"]);
+  });
+}
+
+test("a slow SDK cannot replace a hosted checkout already in progress", async () => {
+  const adapter = Promise.withResolvers();
+  const page = await openCheckout({ loadSession: () => adapter.promise });
+  page.form.dispatchEvent(new Event("submit"));
+  adapter.resolve({ start() { assert.fail("Hosted checkout already started"); } });
+  await settle();
+  assert.equal(page.button.hidden, true);
+  assert.equal(page.submit.hidden, false);
+  assert.deepEqual(page.calls, ["/v1/orders"]);
+  assert.equal(page.redirects.length, 1);
+});
+
+test("the form rejects a seventh dollar digit even if browser input filtering is skipped", async () => {
+  const page = await openCheckout({ amount: "1000000", sdkEnabled: false });
+  assert.equal(page.submit.disabled, true);
+  page.form.dispatchEvent(new Event("submit"));
+  await settle();
+  assert.deepEqual(page.calls, []);
+});
 
 test("a hidden offer cannot restart either payment flow", async () => {
   let starts = 0;
@@ -123,6 +171,24 @@ test("cancelling keeps the PayPal button available without starting another orde
   assert.deepEqual(page.redirects, []);
 });
 
+test("a cancelled order arriving after a retry cannot replace the new order", async () => {
+  const first = Promise.withResolvers();
+  const attempts = [];
+  const page = await openCheckout({
+    firstOrder: first.promise,
+    start(callbacks, order) { attempts.push({ callbacks, order }); },
+  });
+  page.button.dispatchEvent(new Event("click"));
+  attempts[0].callbacks.onCancel();
+  page.button.dispatchEvent(new Event("click"));
+  const current = await attempts[1].order;
+  first.resolve();
+  await attempts[0].order;
+  attempts[1].callbacks.onApprove(current);
+  assert.deepEqual(page.redirects, [
+    "https://example.test/marketplace/release-rehearsal/?checkout=return&token=TESTORDER0002",
+  ]);
+});
 
 test("only the matching approval can return to the receipt for verification", async () => {
   const unmatched = await checkout(async (callbacks, order) => {

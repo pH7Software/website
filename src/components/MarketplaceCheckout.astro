@@ -1,7 +1,7 @@
 ---
 import type { MarketplaceProduct } from "../data/marketplace";
 import { marketplace } from "../data/marketplace";
-import { contributionLabel, contributionMessage, formatUsd } from "../lib/marketplace.mjs";
+import { contributionLabel, contributionMessage, formatUsd, maximumContribution } from "../lib/marketplace.mjs";
 
 type Props = {
   product: MarketplaceProduct;
@@ -73,7 +73,7 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
             required
             disabled
           />
-          <small id="contribution-format">Enter US dollars with up to two decimal places.</small>
+          <small id="contribution-format">Maximum {formatUsd(maximumContribution)} USD.</small>
         </label>
       </fieldset>
 

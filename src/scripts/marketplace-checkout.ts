@@ -1,7 +1,7 @@
 import { orderIdPattern, recoveryOrderStorageKey } from "./purchase-recovery-handoff";
 import { checkoutStorageKey, findCheckout, type PendingCheckout } from "../lib/checkout-order";
 
-import { contributionMessage, isContributionAllowed, isMarketplaceCheckoutReady, isPayPalApprovalUrl, normalizeUsdAmount } from "../lib/marketplace.mjs";
+import { contributionMessage, isContributionAllowed, isMarketplaceCheckoutReady, isPayPalApprovalUrl, maximumContribution, normalizeUsdAmount } from "../lib/marketplace.mjs";
 import type { preparePayPalSession } from "./paypal-button";
 
 type MarketplaceApiConfig = {
@@ -57,11 +57,11 @@ let returnedCheckout: ReturnType<typeof findCheckout> = null;
 let verifyingPayment = false;
 const paypalButton = panel?.querySelector<HTMLElement>("[data-paypal-v6]");
 let sdkSession: Awaited<ReturnType<typeof preparePayPalSession>> = null;
-let sdkOrderId: string | undefined;
+let activeAttempt: { orderId?: string } | undefined;
 const minimum = Number(panel?.dataset.minimum ?? "0");
 const suggested = Number(panel?.dataset.suggested ?? "0");
 const contributionProduct = { pricing: { minimum, currency: "USD" } } as const;
-const customAmountPattern = /^\d*(?:[.,]\d{0,2})?$/u;
+const customAmountPattern = new RegExp(String.raw`^\d{0,${String(maximumContribution).length}}(?:[.,]\d{0,2})?$`);
 const formatTotal = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 let lastCustomAmount = "";
 
@@ -93,7 +93,7 @@ const updateAmount = () => {
     customAmount.setAttribute("aria-invalid", String(isCustom && !isPayable && customAmount.value !== ""));
   }
   if (customAmountLabel) customAmountLabel.hidden = !isCustom;
-  if (finalAmount) finalAmount.textContent = isPayable ? `${formatTotal.format(amount as Intl.StringNumericLiteral)} USD` : "—";
+  if (finalAmount) finalAmount.textContent = isPayable ? `${formatTotal.format(Number(amount))} USD` : "—";
   if (contributionFeedback) {
     contributionFeedback.textContent = contributionMessage({ amount: amount ?? "", minimum, suggested });
   }
@@ -300,6 +300,7 @@ customAmount?.addEventListener("input", () => {
 });
 window.addEventListener("pageshow", (event) => {
   if (!event.persisted || !preparingCheckout) return;
+  activeAttempt = undefined;
   preparingCheckout = false;
   showStatus("");
   updateAmount();
@@ -328,7 +329,7 @@ async function createCheckoutOrder(amount: string) {
 async function enableSdkButton(clientId: string) {
   if (!paypalButton) return;
   const restore = (message: string) => {
-    sdkOrderId = undefined;
+    activeAttempt = undefined;
     preparingCheckout = false;
     showStatus(message);
     updateAmount();
@@ -341,39 +342,45 @@ async function enableSdkButton(clientId: string) {
   };
   try {
     const { preparePayPalSession } = await import("./paypal-button");
-    sdkSession = await preparePayPalSession(clientId, environment === "sandbox", {
+    const session = await preparePayPalSession(clientId, environment === "sandbox", {
       onApprove({ orderId }) {
-        if (!sdkSession || !preparingCheckout) return;
-        if (!sdkOrderId || sdkOrderId !== orderId) {
+        if (!sdkSession || !activeAttempt) return;
+        if (!activeAttempt.orderId || activeAttempt.orderId !== orderId) {
           restore("This approval could not be matched to your order. Use purchase recovery if needed.");
           return;
         }
+        activeAttempt = undefined;
         const receiptUrl = new URL(location.href);
         receiptUrl.searchParams.set("checkout", "return");
         receiptUrl.searchParams.set("token", orderId);
         location.assign(receiptUrl.href);
       },
       onCancel() {
-        if (sdkSession && preparingCheckout) restore("Checkout cancelled.");
+        if (activeAttempt) restore("Checkout cancelled.");
       },
       onError() {
-        useHostedCheckout("Check your PayPal activity before trying again with the standard button.");
+        if (activeAttempt) useHostedCheckout("Check your PayPal activity before trying again with the standard button.");
       },
     });
-    if (!sdkSession) return;
+    // The buyer may already have used the hosted button while the SDK was loading.
+    if (!session || preparingCheckout || offer?.hidden || !checkoutReady) return;
+    sdkSession = session;
     paypalButton.addEventListener("click", async () => {
       const amount = selectedAmount();
       if (preparingCheckout || offer?.hidden || !sdkSession || !isPayableAmount(amount)) return;
       preparingCheckout = true;
       updateAmount();
+      // A cancelled attempt can finish creating its order after the buyer retries.
+      const attempt: { orderId?: string } = {};
+      activeAttempt = attempt;
       const order = createCheckoutOrder(amount).then(({ orderId }) => {
-        if (sdkSession && preparingCheckout) sdkOrderId = orderId;
+        attempt.orderId = orderId;
         return { orderId };
       });
       try {
-        await sdkSession.start({ presentationMode: "auto" }, order);
+        await Promise.all([sdkSession.start({ presentationMode: "auto" }, order), order]);
       } catch {
-        useHostedCheckout("PayPal could not open. You can continue with the standard PayPal button.");
+        if (activeAttempt === attempt) useHostedCheckout("PayPal could not open. You can continue with the standard PayPal button.");
         // The SDK can fail before it starts waiting for the Worker response.
         await order.catch(() => {});
       }
