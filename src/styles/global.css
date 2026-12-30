@@ -608,7 +608,7 @@ h3 {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2rem;
   padding-block: 2rem;
 }
@@ -891,6 +891,8 @@ h3 {
 }
 
 @media (max-width: 860px) {
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
   .nav-shell {
     grid-template-columns: auto 1fr auto;
   }

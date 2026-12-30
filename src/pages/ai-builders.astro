@@ -1,4 +1,5 @@
 ---
+import { agentGuide, skills, starterPrompt } from "../data/agent-skills";
 import ArrowIcon from "../components/ArrowIcon.astro";
 import CtaBand from "../components/CtaBand.astro";
 import CopyTextButton from "../components/CopyTextButton.astro";
@@ -13,9 +14,27 @@ import { installCommand, site } from "../data/site";
     <p class="lede">Give your coding agent a self-hosted dating platform with member accounts, discovery, messaging and moderation already in place. Use your build brief to focus it on the experience your members will recognise as yours.</p>
     <div class="hero-actions">
       <a class="button" href="/build/#visual-direction">Design your build brief<ArrowIcon /></a>
-      <a class="text-link" href={site.githubUrl} target="_blank" rel="noopener noreferrer">Explore the repository<ArrowIcon /><span class="sr-only"> (opens in a new tab)</span></a>
+      <a class="text-link" href="#skills">Choose an agent skill<ArrowIcon /></a>
     </div>
   </header>
+
+  <section id="skills" class="section shell skill-guide" aria-labelledby="skills-heading">
+    <div>
+      <p class="eyebrow">Agent skills</p>
+      <h2 id="skills-heading">Choose a skill for your task.</h2>
+      <p>Share the relevant link with your coding agent. Check the <a href={agentGuide}>repository instructions</a> against your installed version first.</p>
+      <ul>
+        {skills.map(({ displayName, url, description }) => (
+          <li><a href={url}>{displayName}<ArrowIcon /></a><p>{description}</p></li>
+        ))}
+      </ul>
+    </div>
+    <aside>
+      <h3>Start with a plan</h3>
+      <p>{starterPrompt}</p>
+      <CopyTextButton value={starterPrompt} label="Copy starter prompt" successMessage="Prompt copied." />
+    </aside>
+  </section>
 
   <section class="section surface">
     <div class="shell install-grid">
@@ -64,8 +83,7 @@ import { installCommand, site } from "../data/site";
         <h3>Available now</h3>
         <ul>
           <li>Composer project distribution</li>
-          <li>Repository-wide agent instructions</li>
-          <li>Official skills for installation, module development and upgrade preflight</li>
+          <li><a href={site.githubUrl}>Source code</a> with agent instructions and <a href="#skills">task-specific skills</a></li>
           <li>A browser-only blueprint generator</li>
           <li>Documented installation and production requirements</li>
           <li>Automated tests and static analysis</li>
@@ -100,6 +118,15 @@ import { installCommand, site } from "../data/site";
 <style>
   .prototype-note { max-width: 70ch; margin: 2rem 0 0; color: var(--ink-soft); }
   .prototype-note a { text-decoration: underline; text-underline-offset: 0.16em; }
+  .skill-guide { scroll-margin-top: 5rem; }
+  .skill-guide ul { list-style: none; padding: 0; margin: 2rem 0 0; }
+  .skill-guide li { border-top: 1px solid var(--line); padding: 1rem 0; }
+  .skill-guide li a { display: inline-flex; align-items: center; gap: .55rem; font-weight: 800; }
+  .skill-guide li p { margin: .35rem 0 0; color: var(--ink-soft); }
+  .skill-guide aside { padding: clamp(1.25rem, 3vw, 2rem); background: var(--paper-strong); border: 1px solid var(--ink); border-radius: 1rem; }
+  .skill-guide aside h3 { margin: 0; }
+  .skill-guide aside p { overflow-wrap: anywhere; }
+  .skill-guide,
   .install-grid,
   .readiness-grid {
     display: grid;
@@ -150,6 +177,7 @@ import { installCommand, site } from "../data/site";
   .agent-context-grid h3 { margin-top: 3rem; }
   .agent-context-grid p { color: var(--ink-soft); }
 
+  .skill-guide,
   .readiness-grid { align-items: start; }
   .readiness-grid h3 { margin-top: 0; padding-top: 0.5rem; border-top: 2px solid var(--ink); }
   .readiness-grid h3:not(:first-child) { margin-top: 2.5rem; }
@@ -161,9 +189,10 @@ import { installCommand, site } from "../data/site";
   .workflow-list span { color: var(--ink-soft); }
 
   @media (max-width: 760px) {
+    .skill-guide,
     .install-grid,
     .readiness-grid,
-    .agent-context-grid { grid-template-columns: 1fr; }
+    .agent-context-grid { grid-template-columns: minmax(0, 1fr); }
     .workflow-list li { grid-template-columns: 1fr; gap: 0.25rem; }
   }
 </style>
