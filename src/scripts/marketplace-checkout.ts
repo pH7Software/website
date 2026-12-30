@@ -290,7 +290,9 @@ async function checkAvailability() {
     const ready = isMarketplaceCheckoutReady(config, sandboxAllowed);
     if (ready) environment = config.environment;
     setCheckoutReady(ready);
-    if (ready && config.clientId && paypalButton) void enableSdkButton(config.clientId);
+    if (ready && config.environment === "sandbox" && config.clientId && paypalButton) {
+      void enableSdkButton(config.clientId);
+    }
   } catch {
     setCheckoutReady(false);
     if (checkoutAvailability) checkoutAvailability.textContent = "Couldn’t reach PayPal checkout. Check your connection and try again.";
@@ -405,7 +407,7 @@ async function enableSdkButton(clientId: string) {
   };
   try {
     const { preparePayPalSession } = await import("./paypal-button");
-    const session = await preparePayPalSession(clientId, environment === "sandbox", {
+    const session = await preparePayPalSession(clientId, {
       onApprove({ orderId }) {
         if (!sdkSession || !activeAttempt) return;
         if (!activeAttempt.orderId || activeAttempt.orderId !== orderId) {

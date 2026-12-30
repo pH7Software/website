@@ -40,6 +40,12 @@ function fixture({ listing = page, checkout = config, allow = origin, recover = 
   };
 }
 
+test("a production listing cannot expose the Sandbox PayPal button", () => {
+  const preview = page.replace("</form>", "<paypal-button hidden data-paypal-v6></paypal-button></form>");
+  assert.throws(() => checkModulePage(product, preview), /PayPal v6/);
+  checkModulePage(product, preview.replace('data-sandbox-allowed="false"', 'data-sandbox-allowed="true"'), true);
+});
+
 test("a listed preview stays closed and a retired product needs no public page", async () => {
   const preview = { ...product, id: "preview", purchasable: false, verification: { status: "candidate" } };
   const retired = { ...preview, id: "old", verification: { status: "retired" } };

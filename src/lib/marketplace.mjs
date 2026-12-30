@@ -203,7 +203,7 @@ export const isPayPalApprovalUrl = (value, environment, orderId) => {
 export const isMarketplaceCheckoutReady = (config, sandboxAllowed = false) => (
   config?.enabled === true
   && typeof config.clientId === "string" && config.clientId.trim().length >= 10
-  && (config.environment === "production" || (sandboxAllowed && config.environment === "sandbox"))
+  && config.environment === (sandboxAllowed ? "sandbox" : "production")
 );
 
 export const marketplaceAvailability = (product, checkoutEnabled = null) => {

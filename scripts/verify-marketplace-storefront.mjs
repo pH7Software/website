@@ -16,6 +16,9 @@ export function checkModulePage(product, html, sandboxAllowed = false) {
   const refresh = html.match(/<button\b[^>]*type="button"[^>]*data-checkout-refresh\b[^>]*hidden/g) ?? [];
   const receipts = html.match(/<section\b[^>]*\sdata-checkout-result(?=[\s>])[^>]*>[\s\S]*?<\/section>/g) ?? [];
   const eligible = product.verification.status === "verified" && product.purchasable;
+  if ((!sandboxAllowed || !eligible) && html.includes("data-paypal-v6")) {
+    throw new Error("PayPal v6 is limited to eligible Sandbox previews.");
+  }
   if (!eligible) {
     if (panels.length || forms.length || submit.length || refresh.length || receipts.length) throw new Error("Checkout present for a preview or paused module.");
     return;

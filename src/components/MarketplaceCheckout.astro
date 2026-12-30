@@ -100,7 +100,9 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
         {checkoutEligible && (
           <button class="button" type="submit" data-checkout-submit hidden disabled>Continue securely with PayPal</button>
         )}
-        {checkoutEligible && import.meta.env.PUBLIC_MARKETPLACE_PAYPAL_V6 === "true" && <paypal-button hidden data-paypal-v6></paypal-button>}
+        {checkoutEligible && sandboxAllowed && import.meta.env.PUBLIC_MARKETPLACE_PAYPAL_V6 === "true" && (
+          <paypal-button hidden data-paypal-v6></paypal-button>
+        )}
       </div>
       <div id="release-status" class="checkout-paused" data-checkout-paused>
         <div role="status">

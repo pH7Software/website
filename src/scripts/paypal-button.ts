@@ -14,9 +14,9 @@ type PayPalSdk = {
   }>;
 };
 
-export async function preparePayPalSession(clientId: string, sandbox: boolean, callbacks: Callbacks) {
+export async function preparePayPalSession(clientId: string, callbacks: Callbacks) {
   const script = document.createElement("script");
-  script.src = sandbox ? "https://www.sandbox.paypal.com/web-sdk/v6/core" : "https://www.paypal.com/web-sdk/v6/core";
+  script.src = "https://www.sandbox.paypal.com/web-sdk/v6/core";
   await new Promise<void>((resolve, reject) => {
     script.onload = () => resolve();
     script.onerror = () => reject(new Error("PayPal SDK unavailable"));

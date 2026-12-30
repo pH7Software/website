@@ -14,7 +14,7 @@ const script = ts.transpileModule(source, {
 
 const settle = () => new Promise(setImmediate);
 
-async function openCheckout({ start, loadSession, sdkEnabled = true, firstOrder, storage = new Map(), amount = "9" } = {}) {
+async function openCheckout({ start, loadSession, sdkEnabled = true, environment = "sandbox", firstOrder, storage = new Map(), amount = "9" } = {}) {
   const status = { textContent: "" };
   const offer = { hidden: false };
   const button = new EventTarget();
@@ -28,7 +28,7 @@ async function openCheckout({ start, loadSession, sdkEnabled = true, firstOrder,
   });
   const panel = {
     dataset: {
-      marketplaceCheckout: "eligible", productId: "release-rehearsal", productVersion: "1.0.0",
+      sandboxAllowed: String(environment === "sandbox"), marketplaceCheckout: "eligible", productId: "release-rehearsal", productVersion: "1.0.0",
       apiOrigin: "https://api.example.test", minimum: "9", suggested: "49",
     },
     querySelector(selector) {
@@ -48,14 +48,15 @@ async function openCheckout({ start, loadSession, sdkEnabled = true, firstOrder,
   };
   const fetch = async (url) => {
     if (url.endsWith("/config")) {
-      return Response.json({ enabled: true, clientId: "public-demo-identifier", environment: "production" });
+      return Response.json({ enabled: true, clientId: "public-demo-identifier", environment });
     }
     calls.push(new URL(url).pathname);
     const orderId = "TESTORDER000" + calls.length;
     if (calls.length === 1 && firstOrder) await firstOrder;
-    return Response.json({ orderId, approvalUrl: "https://www.paypal.com/checkoutnow?token=" + orderId });
+    const host = environment === "sandbox" ? "www.sandbox.paypal.com" : "www.paypal.com";
+    return Response.json({ orderId, approvalUrl: `https://${host}/checkoutnow?token=${orderId}` });
   };
-  const sdk = { preparePayPalSession: loadSession ?? (async (_clientId, _sandbox, callbacks) => ({
+  const sdk = { preparePayPalSession: loadSession ?? (async (_clientId, callbacks) => ({
     start: (_options, order) => start(callbacks, order),
   })) };
   runInNewContext(script, {
@@ -96,18 +97,20 @@ async function checkout(start, { hideBeforeClick = false, storage } = {}) {
 
 for (const [label, options] of [
   ["disabled", { sdkEnabled: false }],
+  ["present on a production page", { environment: "production" }],
   ["ineligible", { loadSession: async () => null }],
   ["blocked", { loadSession: async () => { throw new Error("SDK unavailable"); } }],
 ]) {
   test(`hosted checkout is usable when the SDK is ${label}`, async () => {
     const page = await openCheckout(options);
-    assert.equal(page.sdkLoads, options.sdkEnabled === false ? 0 : 1);
+    assert.equal(page.sdkLoads, options.sdkEnabled === false || options.environment === "production" ? 0 : 1);
     assert.equal(page.submit.hidden, false);
     assert.equal(page.submit.disabled, false);
     page.form.dispatchEvent(new Event("submit"));
     await settle();
     assert.deepEqual(page.calls, ["/v1/orders"]);
-    assert.deepEqual(page.redirects, ["https://www.paypal.com/checkoutnow?token=TESTORDER0001"]);
+    const host = options.environment === "production" ? "www.paypal.com" : "www.sandbox.paypal.com";
+    assert.deepEqual(page.redirects, [`https://${host}/checkoutnow?token=TESTORDER0001`]);
   });
 }
 
@@ -200,7 +203,7 @@ for (const [failure, start] of [
     page.form.dispatchEvent(new Event("submit"));
     await settle();
     assert.deepEqual(page.calls, ["/v1/orders", "/v1/orders"]);
-    assert.deepEqual(page.redirects, ["https://www.paypal.com/checkoutnow?token=TESTORDER0002"]);
+    assert.deepEqual(page.redirects, ["https://www.sandbox.paypal.com/checkoutnow?token=TESTORDER0002"]);
   });
 }
 
