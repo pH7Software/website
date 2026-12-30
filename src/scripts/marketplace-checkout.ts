@@ -1,8 +1,8 @@
-import { preparePayPalSession } from "./paypal-button";
 import { orderIdPattern, recoveryOrderStorageKey } from "./purchase-recovery-handoff";
 import { checkoutStorageKey, findCheckout, type PendingCheckout } from "../lib/checkout-order";
 
 import { contributionMessage, isContributionAllowed, isMarketplaceCheckoutReady, isPayPalApprovalUrl, normalizeUsdAmount } from "../lib/marketplace.mjs";
+import { preparePayPalSession } from "./paypal-button";
 
 type MarketplaceApiConfig = {
   enabled: boolean;
@@ -362,7 +362,7 @@ async function enableSdkButton(clientId: string) {
     if (!sdkSession) return;
     paypalButton.addEventListener("click", async () => {
       const amount = selectedAmount();
-      if (preparingCheckout || !sdkSession || !isPayableAmount(amount)) return;
+      if (preparingCheckout || offer?.hidden || !sdkSession || !isPayableAmount(amount)) return;
       preparingCheckout = true;
       updateAmount();
       const order = createCheckoutOrder(amount).then(({ orderId }) => {
@@ -385,11 +385,12 @@ async function enableSdkButton(clientId: string) {
 
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (isPayPalReturn || preparingCheckout || sdkSession) return;
+  if (isPayPalReturn || offer?.hidden || preparingCheckout) return;
   if (!checkoutReady || !environment || !apiOrigin || !productId || !productVersion) {
     showStatus("Checkout is temporarily paused.");
     return;
   }
+  if (sdkSession) return;
   const amount = selectedAmount();
   if (!isPayableAmount(amount)) {
     showStatus(contributionMessage({ amount: amount ?? "", minimum, suggested }));
