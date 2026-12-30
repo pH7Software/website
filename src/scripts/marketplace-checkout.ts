@@ -2,7 +2,7 @@ import { orderIdPattern, recoveryOrderStorageKey } from "./purchase-recovery-han
 import { checkoutStorageKey, findCheckout, type PendingCheckout } from "../lib/checkout-order";
 
 import { contributionMessage, isContributionAllowed, isMarketplaceCheckoutReady, isPayPalApprovalUrl, normalizeUsdAmount } from "../lib/marketplace.mjs";
-import { preparePayPalSession } from "./paypal-button";
+import type { preparePayPalSession } from "./paypal-button";
 
 type MarketplaceApiConfig = {
   enabled: boolean;
@@ -340,6 +340,7 @@ async function enableSdkButton(clientId: string) {
     if (submit && !submit.hidden && !submit.disabled) submit.focus({ preventScroll: true });
   };
   try {
+    const { preparePayPalSession } = await import("./paypal-button");
     sdkSession = await preparePayPalSession(clientId, environment === "sandbox", {
       onApprove({ orderId }) {
         if (!sdkSession || !preparingCheckout) return;
