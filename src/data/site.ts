@@ -64,7 +64,6 @@ export const footerNavigation = [
     title: "Build",
     links: [
       { label: "Create a blueprint", href: "/build/" },
-      { label: "For AI builders", href: "/ai-builders/" },
       { label: "For vibe coders", href: "/vibe-coders/" },
       { label: "Nomad Connections", href: "/blueprints/nomad-connections/" },
       { label: "Official marketplace", href: "/marketplace/" },
@@ -79,6 +78,16 @@ export const footerNavigation = [
       { label: "Changelog", href: "/changelog/" },
       { label: "Marketplace support", href: "/marketplace/support/" },
       { label: "Documentation", href: "/doc/" },
+    ],
+  },
+  {
+    title: "For AI agents",
+    links: [
+      { label: "AI builder guide", href: "/ai-builders/" },
+      { label: "Agent skills", href: "/ai-builders/#skills" },
+      { label: "Guide in Markdown", href: "/ai-builders/index.md" },
+      { label: "llms.txt", href: "/llms.txt" },
+      { label: "Skills manifest (JSON)", href: "/.well-known/ard.json" },
     ],
   },
   {

@@ -1,3 +1,4 @@
+import { agentGuide, skillLinks, starterPrompt } from "./agent-skills";
 import { hostingGuide, hostingQuestions, hostingRequest, installCommand, productionGuide, releaseZipUrl, site, siteCosts, tokenCommand, trialCommand } from "./site";
 import { coreCompatibilityLabel, marketplaceProducts } from "./marketplace";
 import { formatUsd } from "../lib/marketplace.mjs";
@@ -61,10 +62,18 @@ ${installCommand}
 
 Composer creates an independent application copy. Updating its dependencies does not automatically merge future pH7Builder application releases.
 
-## Agent context available now
+## Agent skills
 
-- A repository-wide \`AGENTS.md\` covering architecture, security invariants, conventions and verification.
-- Official agent skills for installation, module development and upgrade preflight.
+Read the [repository instructions](${agentGuide}) and check the installed version before applying a skill.
+
+${skillLinks}
+
+## Starter prompt
+
+> ${starterPrompt}
+
+## Other project resources
+
 - A browser-only product blueprint generator.
 - Documented installation and production requirements.
 - Automated unit, static-analysis and repository checks.
