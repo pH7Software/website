@@ -46,6 +46,17 @@ import { site } from "../../data/site";
   <section class="section-tight narrow-shell brief-card">
     <p class="eyebrow">Start the assessment</p>
     <h2>Describe the current platform and the result you need.</h2>
+    <details>
+      <summary>Try a migration rehearsal with two fictional members</summary>
+      <p>On an isolated staging copy, disable outgoing email and billing. Create two fictional accounts, Ada and Sam. Record what each can see and do on the source system, then repeat those checks after a trial import.</p>
+      <ol>
+        <li><strong>Profile visibility.</strong> Hide a profile field on Ada’s account. Check its visibility as Ada, Sam and a signed-out visitor.</li>
+        <li><strong>Member safety.</strong> Have Ada block Sam. Record whether Sam can find, view or message Ada before and after the import.</li>
+        <li><strong>Operator history.</strong> File a fictional report and record its status. Check whether an authorised moderator can find it and whether ordinary members can see it.</li>
+        <li><strong>Recovery.</strong> Restore the staging backup and repeat the checks. Record elapsed time and compare it with your downtime window.</li>
+      </ol>
+      <p>Mark each result as matched, changed, unsupported or untested. Record the expected behaviour for any intentional change. If a block stops working or a hidden field becomes public, pause the move. Bring the differences to the scoping call.</p>
+    </details>
     <p>Include the software and version, approximate member and data volume, critical integrations, desired timing and what is driving the move. Do not email production exports, credentials or member data.</p>
     <a class="button button-dark" href={`mailto:${site.contactEmail}?subject=Dating%20platform%20migration`}>Email {site.contactEmail}<ArrowIcon /></a>
   </section>
