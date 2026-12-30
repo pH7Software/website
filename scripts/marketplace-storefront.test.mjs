@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import marketplace from "../marketplace/config.json" with { type: "json" };
 import { checkModulePage, verifyStorefront } from "./verify-marketplace-storefront.mjs";
 
 const origin = "https://ph7builder.com";
-const api = "https://marketplace-api.ph7builder.com";
+const api = marketplace.checkout.apiOrigin;
 const product = {
   id: "events", version: "1.0.0", purchasable: true, verification: { status: "verified" },
   pricing: { minimum: 9, suggested: 29 },
