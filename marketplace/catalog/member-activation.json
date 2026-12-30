@@ -44,6 +44,7 @@
   "installation": {
     "target": "_repository/module/member-activation/",
     "steps": [
+      "Back up your pH7Builder files and database before installing.",
       "Extract member-activation into _repository/module/.",
       "Install it through Module Manager.",
       "Review the activation report from the installation confirmation.",

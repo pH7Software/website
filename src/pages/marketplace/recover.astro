@@ -1,4 +1,5 @@
 ---
+import MarketplacePackage from "../../components/MarketplacePackage.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { marketplace } from "../../data/marketplace";
 ---
@@ -49,8 +50,9 @@ import { marketplace } from "../../data/marketplace";
         <button class="button" type="submit" disabled>Create a new download link</button>
         <p class="recovery-status" data-recovery-status aria-live="assertive">Enable JavaScript to recover your download.</p>
         <div class="recovery-result" data-recovery-result hidden>
-          <p>The ZIP includes the installation guide for your purchased version. You can also find the current <a href="/marketplace/#catalogue-title">module installation guides</a> in the Marketplace.</p>
-          <a class="button button-small" data-recovery-download>Download verified package</a>
+          <MarketplacePackage>
+            <a class="button button-small" data-recovery-download>Download verified package</a>
+          </MarketplacePackage>
         </div>
       </form>
 
@@ -102,7 +104,7 @@ import { marketplace } from "../../data/marketplace";
 
   .recovery-status { margin: 0; }
   .recovery-status:empty { display: none; }
-  .recovery-result { padding: 1rem; border: 2px solid var(--ink); background: var(--lime); }
+  .recovery-result { overflow-wrap: anywhere; padding: 1rem; border: 2px solid var(--ink); background: var(--lime); }
   .recovery-help { background: var(--yellow); transform: rotate(0.7deg); }
   .recovery-help h2 { margin-top: 0; }
   .recovery-help li + li { margin-top: 0.65rem; }

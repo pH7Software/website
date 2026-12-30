@@ -135,7 +135,14 @@ check from Worker simulations.
    screen lets buyers check that order without attempting another capture.
 4. The Worker checks package storage again before capture, then signs a
    short-lived token bound to the stored order, product and version. Downloads
-   resolve only to the manifest-selected KV key.
+   resolve only to the manifest-selected KV key. Both capture and recovery
+   return the purchased ZIP’s filename and SHA-256. If the API predates these
+   fields, the receipt still offers the download and the guide inside the ZIP.
+   The optional SSH command uses only the purchased release. It prepares a
+   first installation with `module:stage` in pH7Builder 20.2.0 and later.
+   For an existing installation, point buyers to the [update check](https://ph7builder.com/marketplace/support/#existing-module).
+   Recovery returns the purchased version. An update needs instructions for
+   the exact installed and target versions. Removing a module can erase data.
 5. A verified refund, reversal, denial or dispute webhook revokes future
    downloads. Dispute resolution does not automatically restore access because
    a verified financial outcome must be reconciled first.
@@ -254,7 +261,9 @@ private verification run is needed before the next release.
 
 Normal pull requests run deterministic catalogue, Worker, safety and site
 checks. The catalogue-wide Worker test exercises each listing with simulated
-PayPal, including order isolation, checkout, delivery and recovery. To repeat
+PayPal, including order isolation, checkout and delivery. It then simulates
+a newer listing and checks that recovery still gives the buyer the original
+filename, checksum and exact bytes. To repeat
 it with exact private release ZIPs, place the reviewed archives in a temporary
 private directory and run `MARKETPLACE_TEST_PACKAGE_DIRECTORY=/path/to/archives
 node --test scripts/marketplace-worker.test.mjs`. The test verifies every
