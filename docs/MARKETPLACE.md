@@ -122,7 +122,7 @@ check from Worker simulations.
 ## Payment and delivery flow
 
 1. The browser requests safe checkout configuration from the Worker.
-2. The Worker validates the product, version, currency and minimum contribution
+2. The Worker validates the product, version, currency and contribution range
    against its own catalogue and confirms the exact package is readable before
    creating a PayPal order.
 3. The browser opens the hosted approval URL returned by PayPal Orders v2 for

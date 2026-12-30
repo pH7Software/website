@@ -2,7 +2,7 @@ import { createPayPalClient, PayPalApiError, paypalOrderPayload } from "./paypal
 import { productsById } from "./catalog.mjs";
 import { createDownloadToken, readDownloadToken, recoveryRateKey, signValue, verifySharedSecret, verifyValue } from "./security.mjs";
 import { createPackageStorage, PackageStorageUnavailableError } from "./storage.mjs";
-import { formatUsd, isContributionAllowed, isPayPalApprovalUrl, normalizeUsdAmount } from "../../src/lib/marketplace.mjs";
+import { formatUsd, isContributionAllowed, isPayPalApprovalUrl, maximumContribution, parseUsdCents } from "../../src/lib/marketplace.mjs";
 
 const jsonHeaders = { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" };
 const idempotencyPattern = /^[A-Za-z0-9_-]{16,108}$/;
@@ -116,9 +116,9 @@ const readPurchasedRelease = (catalog, productId, productVersion) => {
 };
 
 const normalizedAmount = (amount) => {
-  const normalized = normalizeUsdAmount(amount);
-  if (normalized === null) throw new HttpError(400, "Contribution amount is invalid.");
-  return normalized;
+  const cents = parseUsdCents(amount);
+  if (cents === null) throw new HttpError(400, "Contribution amount is invalid.");
+  return (cents / 100).toFixed(2);
 };
 
 const newDownloadToken = (order, env, now) => createDownloadToken({
@@ -210,7 +210,7 @@ const createOrder = async (request, env, catalog, storage, paypal, now, randomUU
   if (body.currency !== "USD") throw new HttpError(400, "Only USD contributions are supported.");
   const amount = normalizedAmount(body.amount);
   if (!isContributionAllowed(product, amount, body.currency)) {
-    throw new HttpError(400, `Choose a contribution of at least ${formatUsd(product.pricing.minimum)} USD.`);
+    throw new HttpError(400, `Choose a contribution from ${formatUsd(product.pricing.minimum)} to ${formatUsd(maximumContribution)} USD.`);
   }
 
   await storage.inspect(product);

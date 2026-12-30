@@ -10,19 +10,21 @@ const assert = (condition, message) => {
 
 const isPositiveInteger = (value) => Number.isSafeInteger(value) && value > 0;
 
+export const maximumContribution = 999_999;
+const maximumContributionCents = maximumContribution * 100;
+
 export const parseUsdCents = (value) => {
-  if (typeof value !== "number" && typeof value !== "string") return null;
-  const normalized = String(value).trim();
-  if (!/^(?:0|[1-9]\d{0,13})(?:\.\d{1,2})?$/.test(normalized)) return null;
+  const normalized = typeof value === "number" ? String(value) : String(value).trim();
+  if (!/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(normalized)) return null;
 
   const [dollars, fraction = ""] = normalized.split(".");
-  const cents = Number(dollars + fraction.padEnd(2, "0"));
+  const cents = Number(dollars) * 100 + Number(fraction.padEnd(2, "0"));
   return Number.isSafeInteger(cents) ? cents : null;
 };
 
 export const normalizeUsdAmount = (value) => {
   const cents = parseUsdCents(value);
-  return cents === null ? null : `${BigInt(cents) / 100n}.${String(cents % 100).padStart(2, "0")}`;
+  return cents === null ? null : (cents / 100).toFixed(2);
 };
 
 export const formatUsd = (value) => {
@@ -33,7 +35,7 @@ export const formatUsd = (value) => {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
-  }).format(normalizeUsdAmount(value));
+  }).format(cents / 100);
 };
 
 export const validateMarketplaceConfig = (config) => {
@@ -91,7 +93,7 @@ export const validateProductManifest = (product) => {
   assert(isPositiveInteger(pricing.minimum) && pricing.minimum >= 9, `${product.id}: minimum price must be at least US$9.`);
   assert(isPositiveInteger(pricing.suggested) && pricing.suggested >= pricing.minimum, `${product.id}: suggested price is invalid.`);
   assert(Array.isArray(pricing.options) && pricing.options.length === 3, `${product.id}: exactly three price options are required.`);
-  assert(pricing.options.every((amount) => isPositiveInteger(amount) && amount >= pricing.minimum && parseUsdCents(amount) !== null), `${product.id}: price options are invalid.`);
+  assert(pricing.options.every((amount) => isPositiveInteger(amount) && amount >= pricing.minimum && amount <= maximumContribution), `${product.id}: price options are invalid.`);
   assert(new Set(pricing.options).size === pricing.options.length, `${product.id}: price options must be unique.`);
   assert(pricing.options.every((amount, index) => index === 0 || amount > pricing.options[index - 1]), `${product.id}: price options must be ascending.`);
   assert(pricing.options.includes(pricing.suggested), `${product.id}: suggested price must be one of the options.`);
@@ -144,7 +146,8 @@ export const isContributionAllowed = (product, amount, currency = "USD") => {
   const cents = parseUsdCents(amount);
   return currency === product.pricing.currency
     && cents !== null
-    && cents >= product.pricing.minimum * 100;
+    && cents >= product.pricing.minimum * 100
+    && cents <= maximumContributionCents;
 };
 
 export const contributionLabel = (product, amount) => {
@@ -163,6 +166,9 @@ export const contributionMessage = ({ amount, minimum, suggested }) => {
   }
   if (amountCents < minimumCents) {
     return `The minimum contribution is ${formatUsd(minimum)} USD.`;
+  }
+  if (amountCents > maximumContributionCents) {
+    return `The maximum contribution is ${formatUsd(maximumContribution)} USD.`;
   }
   if (amountCents === suggestedCents) {
     return "Recommended: helps cover release testing, compatibility work and maintenance.";
