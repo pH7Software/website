@@ -87,6 +87,9 @@ export const validateProductManifest = (product) => {
   assert(semanticVersionPattern.test(product.compatibility?.pH7Builder?.min), `${product.id}: minimum pH7Builder version is invalid.`);
   assert(semanticVersionPattern.test(product.compatibility?.pH7Builder?.maxExclusive), `${product.id}: maximum pH7Builder version is invalid.`);
   assert(/^(?:\^\d+\.\d+|>=\d+\.\d+ <\d+\.\d+)$/.test(product.compatibility?.php), `${product.id}: PHP compatibility is invalid.`);
+  const minimumPhp = product.compatibility.php.match(/\d+\.\d+/)[0];
+  const lowerBounds = marketplaceCompatibility(product.compatibility, product.compatibility.pH7Builder.min, minimumPhp);
+  assert(lowerBounds.core === "within" && lowerBounds.php === "within", `${product.id}: compatibility range must include its lower bound.`);
   assert(Array.isArray(product.dependencies), `${product.id}: dependencies must be an array.`);
   assert(Array.isArray(product.contents) && product.contents.length >= 3, `${product.id}: package contents are incomplete.`);
   assert(product.installation?.target === `_repository/module/${product.id}/`, `${product.id}: installation target is invalid.`);
@@ -112,7 +115,8 @@ export const validateProductManifest = (product) => {
 
   if (product.verification.status !== "candidate") {
     assert(datePattern.test(product.verification.verifiedAt), `${product.id}: verification date is invalid.`);
-    assert(Array.isArray(product.verification.checks) && product.verification.checks.length >= 3, `${product.id}: verification evidence is incomplete.`);
+    assert(Array.isArray(product.verification.checks) && product.verification.checks.every((check) => typeof check === "string" && check.trim())
+      && new Set(product.verification.checks.map((check) => check.trim())).size >= 3, `${product.id}: verification evidence is incomplete.`);
     validateVerifiedPackage(product.id, product.package);
   }
   if (product.verification.status !== "verified") {

@@ -1,3 +1,7 @@
+// Supported PHP series, newest first. Updated from the stable tag by sync-latest-release.
+export const phpVersions = ["8.5", "8.4", "8.3"] as const;
+export const phpRange = phpVersions.at(-1) === phpVersions[0] ? phpVersions[0] : `${phpVersions.at(-1)}–${phpVersions[0]}`;
+
 export const site = {
   name: "pH7Builder",
   formerName: "pH7CMS",
@@ -20,10 +24,10 @@ export const site = {
   },
   sponsorUrl: "https://github.com/sponsors/pH-7",
   contactEmail: "hello@ph7builder.com",
-  latestRelease: "20.2.0",
-  latestReleaseDate: "24 December 2026",
-  latestReleaseUrl: "https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/tag/v20.2.0",
-  latestReleaseRequirements: "PHP 8.3 through 8.5, MySQL (8.4 LTS recommended for new sites), HTTPS, URL rewriting, and Apache or nginx",
+  latestRelease: "20.3.0",
+  latestReleaseDate: "28 December 2026",
+  latestReleaseUrl: "https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/tag/v20.3.0",
+  latestReleaseRequirements: `PHP ${phpRange}, MySQL (8.4 LTS recommended for new sites), HTTPS, URL rewriting, and Apache or nginx`,
 } as const;
 
 export const releaseSourceUrl = `${site.githubUrl}/blob/v${site.latestRelease}`;
@@ -34,7 +38,7 @@ export const hostingGuide = `${productionGuide}#1-confirm-the-requirements`;
 export const tokenCommand = "php _install/create-install-token.php";
 export const hostingRequest = `Can I run pH7Builder ${site.latestRelease} on this plan?`;
 export const hostingQuestions = [
-  "Can I use PHP 8.3, 8.4 or 8.5 on the web and command line, with all the extensions in the linked guide?",
+  `Can I use PHP ${phpRange} on the web and command line, with all the extensions in the linked guide?`,
   "Can I create a MySQL 8.4 LTS database with utf8mb4 support?",
   "Does the plan support HTTPS and URL rewriting on Apache or nginx?",
   `Can I run ${tokenCommand} in a private terminal from the site folder?`,

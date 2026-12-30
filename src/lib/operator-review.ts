@@ -67,18 +67,22 @@ export function reviewExpiries(due: number, renewed: number, excluded: number, u
 export function compareActivation(previousSignups: number, previousDone: number, recentSignups: number, recentDone: number) {
   const completionRate = (signups: number, completed: number) => {
     if (!Number.isSafeInteger(signups) || !Number.isSafeInteger(completed)
-      || signups < 1 || completed < 0 || completed > signups) {
-      throw new RangeError("Use a non-empty group and count each member who finished at most once.");
+      || signups < 0 || completed < 0 || completed > signups) {
+      throw new RangeError("Use whole counts from zero up to the number of signups.");
     }
-    return completed / signups * 100;
+    return signups === 0 ? null : completed / signups * 100;
   };
   const previous = completionRate(previousSignups, previousDone);
   const recent = completionRate(recentSignups, recentDone);
+  const unfinished = recentSignups - recentDone;
+  if (previous === null || recent === null) {
+    return { previous, recent, change: null, unfinished, additional: null } as const;
+  }
   // Compare counts before rounding. Even 7% of 100 can round up to 8 with Math.ceil().
   const difference = BigInt(recentDone) * BigInt(previousSignups) - BigInt(previousDone) * BigInt(recentSignups);
   const change = Number(difference) * 100 / (previousSignups * recentSignups);
   const additional = difference < 0n ? Number((-difference + BigInt(previousSignups) - 1n) / BigInt(previousSignups)) : 0;
-  return { previous, recent, change, unfinished: recentSignups - recentDone, additional };
+  return { previous, recent, change, unfinished, additional } as const;
 }
 
 export const alternatives = {
@@ -123,6 +127,25 @@ export function reviewTime(minutes: number, hourlyValue: number, remaining?: num
   const gapCentMinutes = gap > 0n ? Number((gap + earlier - 1n) / earlier) : 0;
   const canCover = savedMinutes === null ? requiredMinutes !== null && minutes >= requiredMinutes : gap <= 0n;
   return { value, requiredMinutes, savedMinutes, canCover, gapCentMinutes };
+}
+
+const minuteFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+
+export function duration(minutes: number) {
+  if (minutes > 0 && minutes < 0.1) return "less than 0.1 minutes";
+  const amount = minuteFormat.format(minutes);
+  return amount + (amount === "1" ? " minute" : " minutes");
+}
+
+export function describeWorkload(before: number, after: number, count: number, saved: number) {
+  const actual = before === after
+    ? "You spent the same time both months."
+    : `You spent ${duration(Math.abs(after - before))} ${after > before ? "more" : "less"} than in the earlier month.`;
+  const items = count.toLocaleString("en-US") + (count === 1 ? " item" : " items");
+  const estimate = after + saved;
+  const comparison = saved === 0 ? "You matched that pace."
+    : `You used ${duration(after)}, ${duration(Math.abs(saved))} ${saved > 0 ? "less" : "more"}.`;
+  return `${actual} At your earlier pace, ${items} would have taken ${duration(estimate)}. ${comparison}`;
 }
 
 // Keep the gap in sixtieths of a cent so rounding time to cents cannot erase a shortfall.
@@ -181,7 +204,7 @@ export function hasProposal(priority: Priority): priority is Workflow {
 
 const weeklyMeasures = {
   access: "Payments checked: ___  Still unverified: ___\nAccess errors confirmed: ___  Corrected: ___",
-  signup: "Signups: ___  Finished the same step within seven days: ___  Step: ___",
+  signup: "Signups: ___  Finished the same step within seven days: ___  Step: ___\nFor replies, use senders as the base. Sent a message: ___  Heard back in the first seven days: ___",
   renewal: "Memberships due: ___  Renewed automatically: ___  Other confirmed renewals: ___\nExcluded: ___  Unverified: ___  Left to review: ___",
   operations: "Runs due: ___  Completions confirmed: ___  Missed runs: ___  Unknown: ___",
 } satisfies Record<Workflow, string>;

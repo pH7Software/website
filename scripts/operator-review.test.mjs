@@ -7,7 +7,7 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { brandPalettes, scheduleChecks, reviewTime, reviewRenewals, reviewExpiries, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, outcomes, decisions, frequency, roles } =
+const { brandPalettes, scheduleChecks, describeWorkload, reviewTime, reviewRenewals, reviewExpiries, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, outcomes, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
 
 test("activation compares rates even when more members finish the step", () => {
@@ -34,9 +34,15 @@ test("the benchmark uses the fewest extra completions that would meet the earlie
   assert.equal(close.additional, 1);
 });
 
-test("an empty group or an impossible count cannot become an activation trend", () => {
+test("a quiet signup week has no rate and cannot create a trend or a target", () => {
+  assert.deepEqual(compareActivation(0, 0, 5, 0), { previous: null, recent: 0, change: null, unfinished: 5, additional: null });
+  assert.deepEqual(compareActivation(5, 2, 0, 0), { previous: 40, recent: null, change: null, unfinished: 0, additional: null });
+  assert.deepEqual(compareActivation(0, 0, 0, 0), { previous: null, recent: null, change: null, unfinished: 0, additional: null });
+});
+
+test("impossible signup counts cannot become an activation trend", () => {
   for (const values of [
-    [0, 0, 10, 2], [5, 1, 0, 0], [10, 11, 15, 3], [1, 1, 2, 3], [8, -1, 5, 3],
+    [0, 1, 10, 2], [5, 1, 0, 1], [-1, 0, 0, 0], [10, 11, 15, 3], [1, 1, 2, 3], [8, -1, 5, 3],
     [5, 1, 6, 1.2], [NaN, 0, 9, 1], [1, 0, Infinity, 0], [Number.MAX_SAFE_INTEGER + 1, 0, 1, 1],
   ]) assert.throws(() => compareActivation(...values), RangeError);
 });
@@ -91,6 +97,19 @@ test("a quiet month cannot masquerade as a saving and identical workloads use th
   assert.equal(same.savedMinutes, 0);
   assert.equal(reviewRenewals(20, same).needed, 3);
   assert.deepEqual(reviewTime(201, 19.99, 63, { earlier: 11, later: 11 }), reviewTime(201, 19.99, 63));
+});
+
+test("monthly hours and the estimate for the same work can move in opposite directions", () => {
+  const summary = (before, after, earlier, later) => {
+    const result = reviewTime(before, 40, after, { earlier, later });
+    return describeWorkload(before, after, later, result.savedMinutes);
+  };
+  assert.equal(summary(120, 150, 10, 20),
+    "You spent 30 minutes more than in the earlier month. At your earlier pace, 20 items would have taken 240 minutes. You used 150 minutes, 90 minutes less.");
+  assert.equal(summary(120, 90, 20, 10),
+    "You spent 30 minutes less than in the earlier month. At your earlier pace, 10 items would have taken 60 minutes. You used 90 minutes, 30 minutes more.");
+  assert.match(summary(60, 60, 2, 2), /same time.*matched/i);
+  assert.match(summary(1, 0, 100, 1), /1 minute less.*1 item would have taken less than 0.1 minutes/);
 });
 
 test("a fractional minute cannot turn a shortfall into a covered fee", () => {
@@ -353,8 +372,18 @@ test("a private log measures each recurring task without carrying over calculato
 test("the log counts calendar days and gives new members the full activation window", () => {
   const start = new Date(2024, 1, 26);
   const report = reviewSheet("signup", start);
+  assert.equal(report.split("For replies, use senders as the base").length - 1, 2);
   assert.ok(report.includes("Feb 26, 2024 to Mar 3, 2024 · check on Mar 11, 2024"));
   assert.ok(report.includes("Mar 4, 2024 to Mar 10, 2024 · check on Mar 18, 2024"));
   assert.match(report, /Review on Mar 18, 2024/);
   assert.equal(start.getDate(), 26);
+});
+
+test("a monthly renewal threshold rounds up to a whole member", () => {
+  for (const [amount, needed] of [[0, null], [0.01, 5900], [19.66, 4], [19.67, 3], [20, 3], [58.99, 2], [59, 1], [100000, 1]]) {
+    assert.equal(reviewRenewals(amount).needed, needed);
+  }
+  for (const invalid of [Number.NaN, -1, 20.001, 100000.01]) {
+    assert.throws(() => reviewRenewals(invalid), RangeError);
+  }
 });

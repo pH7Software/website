@@ -8,7 +8,7 @@ import ProductPreview from "../components/ProductPreview.astro";
 import SoftwarePreview from "../components/SoftwarePreview.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { communityEventsPreviewProduct } from "../data/marketplace";
-import { site } from "../data/site";
+import { phpRange, site } from "../data/site";
 ---
 
 <BaseLayout title="Open-Source Dating Software" description={site.description} path="/">
@@ -65,12 +65,13 @@ import { site } from "../data/site";
         <dl>
           <div><dt>Licence</dt><dd><a href={site.licence.url} target="_blank" rel="license noopener noreferrer">MIT open source<span class="sr-only"> (opens in a new tab)</span></a></dd></div>
           <div><dt>Current release</dt><dd><a href={site.latestReleaseUrl} target="_blank" rel="noopener noreferrer">{site.latestRelease}<span class="sr-only"> (opens in a new tab)</span></a></dd></div>
-          <div><dt>Requirements</dt><dd>PHP 8.3–8.5 and MySQL (8.4 LTS recommended)</dd></div>
+          <div><dt>Requirements</dt><dd>PHP {phpRange} and MySQL (8.4 LTS recommended)</dd></div>
           <div><dt>Deployment</dt><dd>Your own compatible web server</dd></div>
         </dl>
         <div class="identity-links">
           <a class="text-link" href="/get-started/">How to install pH7Builder<ArrowIcon /></a>
           <a class="text-link" href={site.docsUrl} target="_blank" rel="noopener noreferrer">Read the versioned documentation<ArrowIcon /><span class="sr-only"> (opens in a new tab)</span></a>
+          <a class="text-link" href="/tools/operator-review/#renewal">Check renewals for free<ArrowIcon /></a>
         </div>
       </div>
     </div>
@@ -81,13 +82,13 @@ import { site } from "../data/site";
       <div class="section-heading">
         <div>
           <p class="eyebrow">Two ways to move</p>
-          <h2>From product idea to working application.</h2>
+          <h2>How will you build your community?</h2>
         </div>
-        <p>Start with a clear blueprint, then install and adapt the published software. Keep your code and hosting under your control.</p>
+        <p>Choose a starting point. You can change the design, hosting and membership rules as your community grows.</p>
       </div>
       <div class="path-grid">
-        <PathCard number="01" eyebrow="Build it yourself" title="Build with your favourite AI coding agent." description="Describe the idea, receive a complete execution prompt and keep a portable blueprint with your independently owned application." href="/build/" linkLabel="Generate the build prompt" tone="lime" />
-        <PathCard number="02" eyebrow="Work with the creator" title="Bring experienced engineering into the parts that carry real risk." description="Get focused engineering help for a launch, migration, custom product or AI-built prototype." href="/services/" linkLabel="Review services and pricing" tone="blue" />
+        <PathCard number="01" eyebrow="Build it yourself" title="Plan your first member experience." description="Choose who can join, how members meet and what your site looks like. Copy the prompt into your coding tool." href="/build/" linkLabel="Generate the build prompt" tone="lime" />
+        <PathCard number="02" eyebrow="Work with the creator" title="Get help with a launch or migration." description="Check the scope and price before you bring an engineer into your project." href="/services/" linkLabel="Review services and pricing" tone="blue" />
       </div>
     </div>
   </section>
@@ -148,7 +149,7 @@ import { site } from "../data/site";
   .home-hero h1 {
     max-width: 15ch;
     margin-bottom: 1.15rem;
-    font-size: clamp(2.55rem, 5vw, 4.75rem);
+    font-size: clamp(2.5rem, 4.75vw, 4.5rem);
   }
 
   .home-hero h1 em {

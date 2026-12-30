@@ -3,7 +3,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { formatUsd } from "../src/lib/marketplace.mjs";
+import { supportGaps } from "./review-marketplace-support.mjs";
 import { productManifests } from "../marketplace/catalog/index.mjs";
+import { phpRange, phpVersions, site } from "../src/data/site.ts";
 import { buildMapAreas } from "../src/data/build-map.ts";
 import marketplace from "../marketplace/config.json" with { type: "json" };
 import { checkModulePage, checkRecoveryPage } from "./verify-marketplace-storefront.mjs";
@@ -258,6 +260,16 @@ if (await exists(path.join(dist, "sitemap.xml"))) {
   }
 }
 
+// Owners must be able to reach the free renewal review from either entry point.
+const reviewPage = await readFile(path.join(dist, "tools/operator-review/index.html"), "utf8");
+if (!reviewPage.includes('id="renewal"') || !reviewPage.includes('value="renewal"')) {
+  failures.add("The renewal link needs a visible destination and a renewal option");
+}
+for (const file of ["index.html", "marketplace/index.html"]) {
+  const page = await readFile(path.join(dist, file), "utf8");
+  if (!page.includes('href="/tools/operator-review/#renewal"')) failures.add(file + " lost the free renewal check");
+}
+
 const recoveryPath = "marketplace/recover/index.html";
 if (await exists(path.join(dist, recoveryPath))) {
   try {
@@ -274,7 +286,23 @@ const marketplaceMarkdown = path.join(dist, "marketplace/index.md");
 if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
   const catalogue = await readFile(marketplaceIndex, "utf8");
   const guide = await readFile(marketplaceMarkdown, "utf8");
+  const options = catalogue.match(/<section class="owner-options"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? "";
+  for (const destination of ["/tools/operator-review/#brand", "#check-compatibility", site.sponsorUrl]) {
+    if (!options.includes(`href="${destination}"`)) {
+      failures.add(`Missing Marketplace owner option for ${destination}`);
+    }
+  }
+  for (const destination of ["/marketplace/recover/", "/marketplace/support/"]) {
+    if (!catalogue.split('<section class="owner-options"', 1)[0].includes(`href="${destination}"`)) {
+      failures.add(`Buyer help must come before paid plans: ${destination}`);
+    }
+  }
   const catalogueProducts = productManifests.filter((item) => item.verification.status !== "retired");
+  const defaults = [...catalogue.matchAll(/<option value="([^"]+)" selected\b/g)].map(option => option[1]);
+  if (defaults[0] !== site.latestRelease || defaults[1] !== phpVersions[0] ||
+      !catalogue.includes("data-summary") || !catalogue.includes("data-compatibility-outcome")) {
+    failures.add("Marketplace must show the latest release and its supported PHP default with an immediate result.");
+  }
   const cards = catalogue.match(/<article\b[^>]*class="marketplace-card"[^>]*>.*?<\/article>/gs) ?? [];
   if ((catalogue.match(/<div class="marketplace-grid"/g) ?? []).length !== 1
     || cards.length !== catalogueProducts.length) {
@@ -295,6 +323,10 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
   for (const product of catalogueProducts) {
     const route = `/marketplace/${product.id}/`;
     const productPage = path.join(dist, route.slice(1), "index.html");
+    const card = cards.find(item => item.includes(`href="${route}"`));
+    if (!card?.includes(`id="version-result-${product.id}"`) || !catalogue.includes(`data-module-id="${product.id}"`)) {
+      failures.add(`Missing version feedback on the catalogue card for ${product.id}`);
+    }
     if (!catalogue.includes(route) || !guide.includes(product.name) || !guide.includes(route)) {
       failures.add(`Marketplace catalogue or agent guide omits ${product.id}`);
     }
@@ -307,6 +339,9 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
         failures.add(`${route} ${error.message}`);
       }
       if (eligible) {
+        if (!html.includes('href="/marketplace/recover/"') || !html.includes('href="/marketplace/support/"')) {
+          failures.add(`Missing buyer help for ${product.id}`);
+        }
         if (!html.includes('id="check-compatibility"') || !html.includes('data-compatibility-outcome')
           || !html.includes('data-version-reminder hidden') || !html.includes('href="#check-compatibility"')) {
           failures.add(`Missing version check or reminder for ${product.id}`);
@@ -343,6 +378,13 @@ const siteSource = await readFile(new URL("../src/data/site.ts", import.meta.url
 const currentRelease = siteSource.match(/latestRelease:\s*"([^"]+)"/)?.[1];
 const currentReleaseDate = siteSource.match(/latestReleaseDate:\s*"([^"]+)"/)?.[1];
 if (!currentRelease || !currentReleaseDate) failures.add("Missing release metadata in site.ts");
+
+// An older module can remain useful on supported sites while the core moves on.
+if (currentRelease) {
+  for (const gap of supportGaps(productManifests, currentRelease)) {
+    console.warn(`::warning::${gap} Retest the exact archive before changing its published range.`);
+  }
+}
 
 if (currentRelease && await exists(path.join(dist, "doc/index.html"))) {
   const documentation = await readFile(path.join(dist, "doc/index.html"), "utf8");
@@ -456,7 +498,7 @@ if (await exists(path.join(dist, ".well-known/ard.json"))) {
 if (await exists(path.join(dist, "index.html"))) {
   const homepage = await readFile(path.join(dist, "index.html"), "utf8");
   if (!homepage.includes("Build it yourself") || !homepage.includes("Work with the creator")) failures.add("Homepage does not expose the independent and professional paths");
-  if (!homepage.includes("pH7Builder, formerly pH7CMS") || !homepage.includes("PHP 8.3–8.5") || !homepage.includes("MySQL (8.4 LTS recommended)")) failures.add("Homepage does not expose the current product identity and requirements");
+  if (!homepage.includes("pH7Builder, formerly pH7CMS") || !homepage.includes("PHP " + phpRange) || !homepage.includes("MySQL (8.4 LTS recommended)")) failures.add("Homepage does not expose the current product identity and requirements");
   if (!homepage.includes("data-map-card") || !homepage.includes(`/blob/v${currentRelease}/_protected/app/system/`)) failures.add("Homepage build map is missing its visual card or version-pinned source links");
   if (!homepage.includes('href="/build-map/trust/"') || !homepage.includes("Share this area")) failures.add("Homepage build map is missing its public share pages");
   if (!homepage.includes('"SoftwareApplication"') || !homepage.includes('"SoftwareSourceCode"') || !homepage.includes('"Organization"')) failures.add("Homepage structured data does not identify the software and publisher entities");

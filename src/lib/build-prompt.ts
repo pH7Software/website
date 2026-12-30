@@ -47,11 +47,8 @@ export const buildDesigns = [
 
 export const resolveBuildDesign = (id: string | undefined) => buildDesigns.find((design) => design.id === id) ?? buildDesigns[0];
 
-export const getBuildPalette = (designId: string | undefined, brandAccent?: string) => {
-  const { palette } = resolveBuildDesign(designId);
-  const accent = brandAccent?.trim().toLowerCase() ?? "";
-  if (!/^#[0-9a-f]{6}$/.test(accent)) return palette;
-
+// Called with six-digit hex colours from validated prompts or the native picker.
+function buttonInk(accent: string) {
   const linearChannel = (position: number) => {
     const channel = Number.parseInt(accent.slice(position, position + 2), 16) / 255;
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
@@ -59,7 +56,30 @@ export const getBuildPalette = (designId: string | undefined, brandAccent?: stri
   const luminance = 0.2126 * linearChannel(1) + 0.7152 * linearChannel(3) + 0.0722 * linearChannel(5);
   const contrastWithBlack = (luminance + 0.05) / 0.05;
   const contrastWithWhite = 1.05 / (luminance + 0.05);
-  const accentInk = contrastWithBlack >= contrastWithWhite ? "#000000" : "#ffffff";
+  return contrastWithBlack >= contrastWithWhite ? "#000000" : "#ffffff";
+}
+
+export function customButtonPalette(background: string) {
+  const ink = buttonInk(background);
+  // Move away from the label colour unless the background is already at that extreme.
+  const target = ink === "#ffffff" ? 0 : 255;
+  const channels = [1, 3, 5].map(position => {
+    const value = Number.parseInt(background.slice(position, position + 2), 16);
+    return Math.round(value + (target - value) * .18).toString(16).padStart(2, "0");
+  });
+  const hover = "#" + channels.join("");
+  if (hover === background) {
+    return { background, ink, hover: ink === "#ffffff" ? "#262626" : "#dadada" };
+  }
+  return { background, ink, hover };
+}
+
+export const getBuildPalette = (designId: string | undefined, brandAccent?: string) => {
+  const { palette } = resolveBuildDesign(designId);
+  const accent = brandAccent?.trim().toLowerCase() ?? "";
+  if (!/^#[0-9a-f]{6}$/.test(accent)) return palette;
+
+  const accentInk = buttonInk(accent);
   return { ...palette, accent, accentInk };
 };
 
