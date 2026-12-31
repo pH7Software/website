@@ -1,0 +1,111 @@
+---
+import ArrowIcon from "./ArrowIcon.astro";
+import { marketplaceProductById } from "../data/marketplace";
+import { productPreviewBuildUrl } from "../data/product-previews";
+
+const reconciliation = marketplaceProductById.get("membership-reconciliation");
+---
+
+<section class="section surface" aria-labelledby="project-title" id="project-paths">
+  <div class="shell project-grid">
+    <div>
+      <p class="eyebrow">Your next step</p>
+      <h2 id="project-title">Where are you starting?</h2>
+      <p class="intro">Choose a project stage to see what to test and where to get help.</p>
+      <div class="options">
+        <a class="button" href="/build/">Build it yourself <ArrowIcon /></a>
+        <a class="text-link" href="/services/">Work with the creator <ArrowIcon /></a>
+      </div>
+    </div>
+    <div class="stages">
+      <details open>
+        <summary>I have an idea</summary>
+        <h3>Who gets to see a photo?</h3>
+        <p>Imagine a private matchmaking service. Two members agree to an introduction. Does that also give them permission to see each other’s photos? Put your rule in the brief before you start coding.</p>
+        <a class="text-link" href={productPreviewBuildUrl("matchmaking")}>Make a free matchmaking blueprint <ArrowIcon /></a>
+      </details>
+      <details>
+        <summary>I have a prototype</summary>
+        <h3>Can a blocked member still send a message?</h3>
+        <p>Try two fictional accounts on a test site. Leave Sam’s chat open while Ada blocks him in another browser. Send a message from Sam’s old tab and check Ada’s inbox.</p>
+        <p>If the message arrives, give your coding agent those steps and ask for a test that catches the problem.</p>
+        <a class="text-link" href="/ai-builders/">Read the coding agent guide <ArrowIcon /></a>
+        <a class="text-link" href="/services/ai-prototype-to-production/">Discuss a prototype review <ArrowIcon /></a>
+      </details>
+      <details>
+        <summary>I’m moving an existing site</summary>
+        <h3>Did a private field become public?</h3>
+        <p>Hide a field on a fictional profile. Before and after a trial import, check what the owner, another member and a signed-out visitor can see. Pause the move if anyone gains unexpected access.</p>
+        <a class="text-link" href="/services/migration/">Rehearse the move and review migration help <ArrowIcon /></a>
+      </details>
+      <details>
+        <summary>I already run pH7Builder</summary>
+        <h3>“I paid. Why is my account still on the free plan?”</h3>
+        <p>Check the payment reference, plan and expiry date against the member’s account before changing access.</p>
+        <a class="text-link" href="/tools/operator-review/">Run the free operator check <ArrowIcon /></a>
+        {reconciliation?.verification.status === "verified" && reconciliation.purchasable && (
+          <p class="module">Checking a batch of payments? The optional <a href={`/marketplace/${reconciliation.id}/`}>{reconciliation.name}</a> module compares a PayPal report with site records. You decide which differences need action.</p>
+        )}
+      </details>
+    </div>
+  </div>
+</section>
+
+<style>
+  .project-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: clamp(2rem, 5vw, 5rem);
+  }
+
+  .intro { max-width: 36ch; margin-block: 1rem 1.5rem; color: var(--ink-soft); }
+  .options { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
+  .stages { display: grid; gap: .85rem; }
+  details {
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--paper-strong);
+    padding-inline: clamp(1rem, 3vw, 1.75rem);
+  }
+
+  details[open] {
+    background: var(--blue-soft);
+    box-shadow: 4px 4px var(--ink);
+    padding-bottom: 1.4rem;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding-block: 1rem;
+    cursor: pointer;
+    font-weight: 800;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: "";
+    width: .55rem;
+    height: .55rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    flex: none;
+    margin-inline: .3rem;
+  }
+
+  details[open] summary::after { transform: rotate(225deg); }
+  summary:focus-visible { outline-offset: -3px; border-radius: .5rem; }
+  summary:hover { text-decoration: underline; text-underline-offset: .25em; }
+  h3 { margin: .25rem 0 .75rem; }
+  details p { margin-bottom: .65rem; }
+  details .text-link { display: flex; min-height: 2.75rem; padding-block: .5rem; max-width: 100%; }
+  .module { margin: .65rem 0 0; padding-top: 1rem; border-top: 1px solid var(--ink-soft); }
+  .module a { font-weight: 800; }
+  @media (max-width: 800px) {
+    .project-grid { grid-template-columns: 1fr; }
+  }
+</style>
