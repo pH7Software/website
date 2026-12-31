@@ -3,7 +3,7 @@ import ArrowIcon from "../components/ArrowIcon.astro";
 import BuildMap from "../components/BuildMap.astro";
 import CommunityEventsPreview from "../components/CommunityEventsPreview.astro";
 import CtaBand from "../components/CtaBand.astro";
-import PathCard from "../components/PathCard.astro";
+import ProjectPaths from "../components/ProjectPaths.astro";
 import ProductPreview from "../components/ProductPreview.astro";
 import SoftwarePreview from "../components/SoftwarePreview.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -77,21 +77,7 @@ import { phpRange, site } from "../data/site";
     </div>
   </section>
 
-  <section class="section surface">
-    <div class="shell">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">Two ways to move</p>
-          <h2>How will you build your community?</h2>
-        </div>
-        <p>Choose a starting point. You can change the design, hosting and membership rules as your community grows.</p>
-      </div>
-      <div class="path-grid">
-        <PathCard number="01" eyebrow="Build it yourself" title="Plan your first member experience." description="Choose who can join, how members meet and what your site looks like. Copy the prompt into your coding tool." href="/build/" linkLabel="Generate the build prompt" tone="lime" />
-        <PathCard number="02" eyebrow="Work with the creator" title="Get help with a launch or migration." description="Check the scope and price before you bring an engineer into your project." href="/services/" linkLabel="Review services and pricing" tone="blue" />
-      </div>
-    </div>
-  </section>
+  <ProjectPaths />
 
   <CtaBand
     eyebrow="Your first step"
