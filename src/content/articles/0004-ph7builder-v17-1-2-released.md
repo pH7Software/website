@@ -29,6 +29,7 @@ draft: false
 
 🗞 Changelog from <em>v17.1.0</em> to <em>v17.1.2</em> 👉 <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/compare/17.1.0...17.1.2" rel="noopener noreferrer">17.1.0...17.1.2</a>
 <h3>Thank You! 🤗</h3>
+
 pH7Builder is now recognised as an "Open Source Excellence" on <a href="https://sourceforge.net/projects/ph7socialdating/" rel="noopener noreferrer">SourceForge</a>.
 
 <h3>Some of the latest reviews 😍</h3>

@@ -41,8 +41,10 @@ Today I'm so glad to announce the release of <strong>pH7CMS 6.0, WoW</strong>.
    <li>More PHP unit tests have been added to make pH7CMS even more stable and avoid future bugs.</li>
 </ul>
 <p>I really hope you will enjoy this new version!</p>
+
 P.S. Don't forget to help "<strong>pH7CMS, Social Dating Open Source Project</strong>", by <strong><a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">contributing on Github</a></strong> ;)
 <h3>Spread the pH7CMS Love</h3>
+
 Help us to make pH7CMS the best and share it with your friends, colleagues, and others..
 Add a banner on your site or an image to share on social media? Star <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">our Github</a>, give <a href="https://sourceforge.net/projects/ph7socialdating/reviews" rel="noopener noreferrer">nice reviews</a>, <a href="/startup-kit-social-business/">buy pH7CMS Pro</a>, support the project through <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">GitHub</a>, word-of-mouth, etc.
 

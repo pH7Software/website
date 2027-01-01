@@ -30,6 +30,7 @@ Today I'm again very pleased to announce the new release of pH7CMS 1.4.0 (just a
    <li><a href="https://github.com/pH7Software/pH7-Internationalization" rel="noopener noreferrer">pH7-Internationalization</a> has been updated and a new GitHub repo <a href="https://github.com/pH7Software/pH7CMS-Test-Gettext-Lang" rel="noopener noreferrer">pH7CMS, Test Gettext Lang</a> has been added to help people to get Gettext working or their servers.</li>
    <li>Again, several bugs found and fixed.</li>
 </ul>
+
  IM can now be a paid option for your users, in your Dating Web App
 
 If you are already running under 1.3.9 (my favorite version ;) ) it is not necessary to upgrade to this new one because it doesn't have any critical or security patches and you won't really see any differences on your site.

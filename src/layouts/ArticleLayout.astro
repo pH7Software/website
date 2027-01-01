@@ -62,7 +62,7 @@ const breadcrumbSchema = {
 ---
 
 <BaseLayout title={data.title} description={data.description} path={`/${data.slug}/`} type="article" publishedTime={publishedIso} modifiedTime={modifiedIso} markdownPath={`/${data.slug}/index.md`} schema={[articleSchema, breadcrumbSchema]}>
-  <article class:list={{ release: isRelease }}>
+  <article class:list={{ release: isRelease, "release-archive": isArchive }}>
     <header class="article-header shell">
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <ol>
@@ -146,6 +146,12 @@ const breadcrumbSchema = {
   .archive-notice { display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; padding: 1.25rem; margin-bottom: 3rem; border: 1px solid var(--ink); border-left: .5rem solid var(--yellow); background: #fff8d9; }
   .archive-notice > span { height: fit-content; padding: .2rem .45rem; background: var(--ink); color: white; font-family: var(--mono); font-size: .65rem; font-weight: 800; text-transform: uppercase; }
   .archive-notice p { margin: .25rem 0 0; color: var(--ink-soft); }
+  .release-archive .article-content {
+    width: min(calc(100% - 2.5rem), 60rem);
+    margin-inline: auto;
+    overflow-wrap: anywhere;
+  }
+  .release-archive .article-content :global(img) { max-width: 100%; }
   .article-content { padding-bottom: clamp(4rem, 9vw, 8rem); }
   .article-content :global(.wp-caption-text) { color: var(--ink-soft); font-size: .85rem; }
   .article-content :global(.legacy-media-note) { padding: .75rem 1rem; border-left: .3rem solid var(--line); color: var(--ink-soft); font-size: .85rem; }

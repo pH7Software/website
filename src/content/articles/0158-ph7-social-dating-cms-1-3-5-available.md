@@ -24,4 +24,5 @@ Today I'm again pleased to announce the release of pH7CMS 1.3.5. As you may have
 <li>Security email texts have been rewritten + fixed on one wrong string variable in the login attempt protection emails (email sent when someone attempts to login to many times on an account <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/commit/a9b49d3271474fcc0395745fcf31fa1f1c29e802" rel="noopener noreferrer">git commit ref</a>)</li>
 <li>And some other minor improvements</li>
 </ul>
+
 Again, please let me now if you have any suggestions about the software. And please note that you TOO, you CAN contribute to the project thanks its <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">GitHub repo</a>.

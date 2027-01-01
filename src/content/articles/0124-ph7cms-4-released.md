@@ -35,6 +35,7 @@ As you might noticed, since last year I'm now working on <a href="/ph7cms-the-be
   <li>Unnecessary code has been removed from FrontController class (should be a little faster..)</li>
   <li>Other several minor improvements have been done</li>
 </ul>
+
 Again, I hope you appreciate my hard-work and if so <strong>please share</strong> this <strong><a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/" rel="noopener noreferrer">unique open source project</a></strong> with your friends, colleagues and online.
 
 I really do my best to bring you the best social <strong>dating builder software</strong> ❤️
