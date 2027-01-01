@@ -28,8 +28,6 @@ You can see the full changelog here: <a href="https://github.com/pH7Software/pH7
 
 Enjoy your <strong>online social dating web app</strong>!! 🎉 And I wish you all the very best with it! 🍀
 
-[give_form id="3968"]
-
 P.S. Happy Valentine's Day to everyone here! Your online dating service will also make a lot of folks out there much happier for this special day! ❤️ Don't forget to offer a generous discount if your service isn't free 😉
 
 <h4>Remember: <em>Don't be blind, working hard on your dating webapp. Instead, work smart, and be strategic!</em></h4>

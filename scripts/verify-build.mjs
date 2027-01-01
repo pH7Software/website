@@ -18,6 +18,16 @@ const failures = new Set();
 const correctLicence = "https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/20.x/LICENSE.md";
 const retiredDestinations = /(?:clients\.hizup\.com|hizup\.net\/clients|paypal\.com\/cgi-bin\/webscr|goo\.gl\/forms|mailto:hi@ph7\.me|http:\/{3})/i;
 
+// Page-builder fragments can survive independently of their link labels.
+const editorLabel = /\b(?:Add New Row|(?:Add|Edit|Clone|Remove) Element|Advanced Element Options)\b/i;
+const editorLink = /#(?:op-le-advanced|clone-element|add_element|add-new-row|delete-row|clone-row|copy-row|paste-row)\b/i;
+const shortcode = /(?:\[|&#0*91;|&#x0*5b;)\/?(?:headline|custom_html|text_block|give_form)\b/i;
+
+function checkLegacyContent(content, relative) {
+  const residue = content.match(editorLabel) ?? content.match(editorLink) ?? content.match(shortcode);
+  if (residue) failures.add(`Legacy editor markup in ${relative}: ${residue[0]}`);
+}
+
 const requiredFiles = [
   ".nojekyll",
   ".well-known/ard.json",
@@ -181,7 +191,7 @@ for (const file of htmlFiles) {
   if (/fonts\.googleapis\.com|googletagmanager|google-analytics|client\.crisp\.chat/i.test(html)) failures.add(`Contains an unapproved remote font, tracker or chat widget: ${relative}`);
   if (/<script\s+[^>]*src=["']https?:\/\//i.test(html)) failures.add(`Contains an external script: ${relative}`);
   if (/\/wp-content\/|\/wp-admin\/|socialdaringbuildersoftware\.WordPress/i.test(html)) failures.add(`Contains WordPress runtime or export residue: ${relative}`);
-  if (/Add New Row|Edit Element|Clone Element|Advanced Element Options|\[headline\b/i.test(html)) failures.add("Legacy editor controls in " + relative);
+  checkLegacyContent(html, relative);
   if (retiredDestinations.test(html)) failures.add(`Contains a retired commercial or contact destination: ${relative}`);
   if (/^release-notes-\d+-\d+-\d+\/index\.html$/.test(relative)) {
     if (!/<figure\b[^>]*>[\s\S]*?<(?:img|video)\b/.test(html)) failures.add(`${relative} needs release media`);
@@ -268,8 +278,13 @@ if (markdownFiles.length < 230) failures.add(`Expected Markdown alternatives for
 for (const file of markdownFiles) {
   const markdown = await readFile(file, "utf8");
   const relative = path.relative(dist, file).split(path.sep).join("/");
+  checkLegacyContent(markdown, relative);
   if (!markdown.startsWith("# ")) failures.add(`Markdown alternative does not start with a title: ${relative}`);
   if (!markdown.includes("Canonical page:")) failures.add(`Markdown alternative does not identify its canonical page: ${relative}`);
+}
+
+for (const file of allFiles.filter(file => /\.(?:xml|json|txt)$/i.test(file))) {
+  checkLegacyContent(await readFile(file, "utf8"), path.relative(dist, file));
 }
 
 if (await exists(path.join(dist, "robots.txt"))) {
@@ -322,6 +337,9 @@ if (await exists(path.join(dist, recoveryPath))) {
 }
 
 const showcase = await readFile(path.join(dist, "showcase/index.html"), "utf8");
+if (/#(?:settings|move|delete)\b|href="\/(?:packages|get|startup-kit-social-business)\/?"/i.test(showcase)) {
+  failures.add("Retired showcase controls or promotions in showcase/index.html");
+}
 const cover = showcase.match(/<img[^>]*src="(\/images\/showcase\/[^"]+)"/)?.[1];
 if (!cover || !(await exists(path.join(dist, cover)))) {
   failures.add("Missing showcase cover");
