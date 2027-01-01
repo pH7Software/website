@@ -51,10 +51,12 @@ const requiredWorkerFiles = [
   "marketplace-worker/src/security.mjs",
   "marketplace-worker/src/storage.mjs",
   "marketplace-worker/migrations/0001_orders.sql",
+  "marketplace-worker/migrations/0002_capture_holds.sql",
   "marketplace-worker/wrangler.jsonc.example",
   "marketplace-worker/README.md",
   ".github/workflows/deploy-marketplace-worker.yml",
   "scripts/render-marketplace-worker-config.mjs",
+  "scripts/verify-marketplace-database.mjs",
 ];
 for (const relative of requiredWorkerFiles) {
   await readFile(path.join(root, relative), "utf8");
