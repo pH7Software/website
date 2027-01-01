@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -133,6 +134,27 @@ let articlePages = 0;
 const titles = new Map();
 const descriptions = new Map();
 const canonicals = new Map();
+const previewUrls = new Map();
+const previewDigests = new Map();
+
+async function checkPreview(html, relative) {
+  const image = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+  recordUniqueValue(previewUrls, image, relative, "preview URL");
+  if (!image) return;
+  if (!image.startsWith(productionOrigin + "/") || !html.includes(`<meta name="twitter:image" content="${image}">`)) {
+    failures.add(`Expected matching local social previews: ${relative}`);
+    return;
+  }
+  const candidates = pathCandidates(new URL(image).pathname);
+  const file = candidates.find(candidate => allFiles.includes(candidate));
+  if (!file) {
+    failures.add(`Missing preview for ${relative}: ${image}`);
+    return;
+  }
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  if (info.width !== 1200 || info.height !== 630) failures.add(`Expected a 1200×630 preview: ${relative}`);
+  recordUniqueValue(previewDigests, createHash("sha256").update(data).digest("hex"), relative, "preview artwork");
+}
 
 const recordUniqueValue = (values, value, relative, label) => {
   if (!value) {
@@ -159,6 +181,7 @@ for (const file of htmlFiles) {
   if (/fonts\.googleapis\.com|googletagmanager|google-analytics|client\.crisp\.chat/i.test(html)) failures.add(`Contains an unapproved remote font, tracker or chat widget: ${relative}`);
   if (/<script\s+[^>]*src=["']https?:\/\//i.test(html)) failures.add(`Contains an external script: ${relative}`);
   if (/\/wp-content\/|\/wp-admin\/|socialdaringbuildersoftware\.WordPress/i.test(html)) failures.add(`Contains WordPress runtime or export residue: ${relative}`);
+  if (/Add New Row|Edit Element|Clone Element|Advanced Element Options|\[headline\b/i.test(html)) failures.add("Legacy editor controls in " + relative);
   if (retiredDestinations.test(html)) failures.add(`Contains a retired commercial or contact destination: ${relative}`);
   if (/^release-notes-\d+-\d+-\d+\/index\.html$/.test(relative)) {
     if (!/<figure\b[^>]*>[\s\S]*?<(?:img|video)\b/.test(html)) failures.add(`${relative} needs release media`);
@@ -172,6 +195,7 @@ for (const file of htmlFiles) {
   if (html.includes("class=\"article-byline\"")) articlePages += 1;
 
   if (!isRedirect) {
+    await checkPreview(html, relative);
     const title = html.match(/<title>(.*?)<\/title>/s)?.[1];
     const description = html.match(/<meta\s+[^>]*name=["']description["'][^>]*content="([^"]*)"/i)?.[1];
     const canonical = html.match(/<link\s+[^>]*rel=["']canonical["'][^>]*href=["']([^"']*)["']/i)?.[1];
@@ -229,7 +253,7 @@ for (const file of htmlFiles) {
   }
 }
 
-for (const [label, values] of [["title", titles], ["meta description", descriptions], ["canonical URL", canonicals]]) {
+for (const [label, values] of [["title", titles], ["meta description", descriptions], ["canonical URL", canonicals], ["preview URL", previewUrls], ["preview artwork", previewDigests]]) {
   for (const [value, pages] of values) {
     if (pages.length > 1) failures.add(`Duplicate ${label} in ${pages.join(", ")}: ${value}`);
   }
@@ -298,6 +322,10 @@ if (await exists(path.join(dist, recoveryPath))) {
 }
 
 const showcase = await readFile(path.join(dist, "showcase/index.html"), "utf8");
+const cover = showcase.match(/<img[^>]*src="(\/images\/showcase\/[^"]+)"/)?.[1];
+if (!cover || !(await exists(path.join(dist, cover)))) {
+  failures.add("Missing showcase cover");
+}
 const polls = productManifests.find(product => product.id === "community-polls");
 const showPoll = polls?.verification.status === "verified" && polls.purchasable;
 if (showcase.includes("data-poll-preview") !== Boolean(showPoll) ||

@@ -23,8 +23,8 @@ const {
   title,
   description = site.description,
   path = Astro.url.pathname,
-  image = "/social-card.png",
-  imageAlt = `${site.name} — open-source dating software foundation`,
+  image,
+  imageAlt = title,
   type = "website",
   robots = "index, follow, max-image-preview:large",
   publishedTime,
@@ -34,7 +34,7 @@ const {
 } = Astro.props;
 const pageTitle = title === site.name ? title : `${title} | ${site.name}`;
 const canonical = new URL(path, Astro.site ?? site.origin).toString();
-const socialImage = new URL(image, Astro.site ?? site.origin).toString();
+const socialImage = new URL(image ?? (path === "/" ? "/social-card.png" : path === "/404.html" ? "/404.png" : "preview.png"), canonical).href;
 const llmsUrl = new URL("/llms.txt", Astro.site ?? site.origin).toString();
 const ardUrl = new URL("/.well-known/ard.json", Astro.site ?? site.origin).toString();
 const markdownPath = explicitMarkdownPath ?? markdownPathForPage(path);

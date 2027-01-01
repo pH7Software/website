@@ -40,9 +40,9 @@ The blueprint tool records product intent in the visitor's browser. It does not 
   },
   {
     path: "/showcase/",
-    title: "Built with pH7Builder",
-    description: "Explore a sample project or propose a community you run for the showcase.",
-    body: `Photo Walk Club is a demonstration with fictional content. [Try a worked example](${site.origin}/build/nomad-connections/) or [check optional module compatibility](${site.origin}/marketplace/#check-compatibility). The club can start with messages and try a sample vote before adding a paid poll.
+    title: "Community showcase: Photo Walk Club",
+    description: "See how a photography club can plan an outing with pH7Builder, try a vote or submit your own community.",
+    body: `Photo Walk Club is a fictional photography community. Members share albums, propose a route and vote on the next outing. [Plan a community](${site.origin}/build/?concept=community#visual-direction) or [check optional module compatibility](${site.origin}/marketplace/#check-compatibility). The club can start with messages and try a sample vote before adding a paid poll.
 
 Owners can email ${site.contactEmail} with a public URL, one customisation and permission to publish screenshots using fictional profiles. Ask the owner before sending anything. Editorial consideration is free.`,
   },
