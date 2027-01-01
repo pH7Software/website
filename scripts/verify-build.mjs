@@ -62,6 +62,8 @@ const requiredFiles = [
   "services/custom-development/index.html",
   "services/migration/index.html",
   "services/migration/index.md",
+  "showcase/index.html",
+  "showcase/index.md",
   "social-dating-features/index.html",
   "dating-startup-by-step/index.html",
   "tools/operator-review/index.html",

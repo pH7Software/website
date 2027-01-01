@@ -25,6 +25,7 @@ Important boundaries: the website blueprint tool runs locally in the browser. It
 - [pH7Builder for AI builders](${site.origin}/ai-builders/index.md): Technical workflow, available agent context and current limitations.
 - [Product blueprint workbench](${site.origin}/build/index.md): Generate a complete execution prompt and portable blueprint locally for Codex, Claude Code, Cursor or another capable coding agent.
 - [Nomad Connections example](${site.origin}/blueprints/nomad-connections/index.md): Worked product blueprint for travellers and people living abroad.
+- [Community showcase](${site.origin}/showcase/index.md): Examples, free editorial submissions and optional sponsorship research.
 - [Services and USD pricing](${site.origin}/services/index.md): Optional Launch, Custom Build and ongoing engineering paths alongside the complete free path.
 - [Official marketplace](${site.origin}/marketplace/index.md): Official modules for dating and community sites, current release status, compatibility, installation guidance and pay-what-you-wish pricing for verified products.
 - [AI prototype to production](${site.origin}/services/ai-prototype-to-production/index.md): Production-readiness engineering for an existing AI-built dating application.

@@ -39,6 +39,16 @@ The website includes clearly labelled interactive concepts for social dating, a 
 The blueprint tool records product intent in the visitor's browser. It does not deploy an application, call an AI model or submit the idea to pH7Builder.`,
   },
   {
+    path: "/showcase/",
+    title: "Built with pH7Builder",
+    description: "Explore a sample project or propose a community you run for the showcase.",
+    body: `Photo Walk Club is a demonstration with fictional content. [Try a worked example](${site.origin}/build/nomad-connections/) or [request a feature quote](${site.origin}/services/custom-development/).
+
+Owners can email ${site.contactEmail} with a public URL, one customisation and permission to publish screenshots using fictional profiles. Ask the owner before sending anything. Editorial consideration is free and independent of sponsorship.
+
+An optional, labelled monthly spotlight is a pricing experiment only. No placement can be purchased or reserved here.`,
+  },
+  {
     path: "/about/",
     title: "About pH7Builder",
     description: "Why pH7Builder is becoming an open-source, AI-ready foundation for independently owned dating, matchmaking and community products.",

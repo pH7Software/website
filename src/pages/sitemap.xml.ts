@@ -19,6 +19,7 @@ const staticRoutes = [
   { path: "/marketplace/refunds/", updatedAt: new Date("2026-11-23T00:00:00Z") },
   { path: "/marketplace/support/", updatedAt: new Date("2026-11-23T00:00:00Z") },
   { path: "/privacy/", updatedAt: new Date("2026-11-21T00:00:00Z") },
+  { path: "/showcase/", updatedAt: new Date("2027-01-01T00:00:00Z") },
   { path: "/services/", updatedAt: new Date("2026-11-23T00:00:00Z") },
   { path: "/services/ai-prototype-to-production/", updatedAt: new Date("2026-11-23T00:00:00Z") },
   { path: "/services/custom-development/", updatedAt: new Date("2026-11-23T00:00:00Z") },
