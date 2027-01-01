@@ -102,15 +102,6 @@ const publicBuildBadges = ["Open source", "Self-hosted", "AI-ready"] as const;
 export const maximumIdeaLength = 4000;
 export const maximumDesignNotesLength = 800;
 
-export const nomadBuildIdea = "I want to create a dating app for people who enjoy travelling and living abroad. Members should have a current city, upcoming travel destinations, interests and preferences for friendship or relationships. They should be able to discover compatible people and message one another.";
-
-export const exampleBuildIdeas = [
-  { label: "Travel and expat dating", idea: nomadBuildIdea, concept: "dating" },
-  { label: "Fitness dating", idea: "A dating app for people who love fitness and healthy living.", concept: "dating" },
-  { label: "Serious matchmaking", idea: "A private matchmaking platform for people seeking serious relationships.", concept: "matchmaking" },
-  { label: "Digital nomads", idea: "A focused dating community for digital nomads and remote workers.", concept: "dating" },
-] as const;
-
 const fallbackIdea = "A focused dating experience for a clearly defined community.";
 
 const normalizeMultiline = (value: string, maximumLength: number): string => value
@@ -279,6 +270,10 @@ Analyse my idea. Identify the audience, core user journey, necessary functionali
 
 Reuse existing capabilities wherever appropriate. Avoid reinventing authentication, messaging, memberships, moderation or other existing functionality. Avoid unnecessary features. Make sensible, reversible decisions for minor product details without repeatedly asking questions.
 
+Write one concrete first-week test for this niche. Name the member, their everyday problem, the action that solves it and a reason to return. Explain how the first member can get value while the community is still small. Pick one observable sign of success and show how to check it manually with fictional accounts. Keep extra features for later.
+
+If the brief mentions revenue, identify who would pay, what they would get and one question to test willingness to pay before building checkout. Treat demand as an assumption. Keep reporting and blocking free.
+
 ## Step 2: Prepare my development environment
 
 Inspect the current directory, operating system, available tools and permissions. Check for Git, Docker and Docker Compose, PHP, Composer, MySQL or the currently supported database, required PHP extensions and browser automation capabilities.
@@ -337,7 +332,7 @@ Add relevant synthetic demo content where useful. Create clearly labelled fictio
 
 ## Step 7: Verify the result
 
-Run appropriate checks and tests. Verify that the application starts and remains running. Inspect the actual application in a browser. Test the relevant user journeys: registration, authentication, profiles, discovery, matching, messaging and custom functionality. Verify desktop and mobile responsiveness. Check application errors, failed requests and browser console errors.
+Run the first-week test from Step 1 with fictional accounts. Report what worked and what still needs real member feedback. Verify that the application starts and remains running. Inspect the actual application in a browser. Test the relevant user journeys: registration, authentication, profiles, discovery, matching, messaging and custom functionality. Verify desktop and mobile responsiveness. Check application errors, failed requests and browser console errors.
 
 Run relevant PHP syntax checks, automated tests and static analysis where available. Fix issues discovered. Confirm customisations appear in the running application, not just a disconnected checkout. Restart the environment and verify changes and data persist.
 

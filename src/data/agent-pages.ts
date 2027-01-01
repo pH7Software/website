@@ -84,9 +84,11 @@ pH7Builder does not currently advertise a public MCP server or stable public app
   },
   {
     path: "/build/",
-    title: "Build a dating app with an AI coding agent",
-    description: "Describe a dating or matchmaking idea, select a coding agent and receive a complete execution prompt plus a portable pH7Builder blueprint.",
-    body: `The Build tool turns a visitor's dating or matchmaking idea into two local artefacts: a complete execution prompt for a capable coding agent and a portable product blueprint that stays with the application.
+    title: "Build a dating or community site with an AI coding agent",
+    description: "Describe a dating, matchmaking or community idea, select a coding agent and receive a complete execution prompt plus a portable pH7Builder blueprint.",
+    body: `The Build tool turns a visitor's dating, matchmaking or community idea into two local artefacts: a complete execution prompt for a capable coding agent and a portable product blueprint that stays with the application.
+
+Choose an example such as alumni mentoring or write your own brief. The prompt asks the agent to test one useful member interaction with fictional accounts. If you mention revenue, it asks who would pay and how to check that assumption before building checkout.
 
 The prompt covers environment inspection, stable-release selection, installation, persistent local development, customisation, synthetic demonstration data, behavioural verification and an honest handover. The blueprint records the original idea, selected agent and working principles separately from implementation.
 
