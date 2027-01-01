@@ -33,7 +33,8 @@ The website includes clearly labelled interactive concepts for social dating, a 
 - [Create a portable product blueprint](${site.origin}/build/)
 - [Use pH7Builder with an AI coding agent](${site.origin}/ai-builders/)
 - [Install the published release](${site.origin}/get-started/)
-- [Review optional professional services](${site.origin}/services/)
+- [Check signup progress](${site.origin}/tools/operator-review/#signup)
+- [Check module compatibility](${site.origin}/marketplace/#check-compatibility)
 - [Review the release history](${site.origin}/changelog/)
 
 The blueprint tool records product intent in the visitor's browser. It does not deploy an application, call an AI model or submit the idea to pH7Builder.`,
