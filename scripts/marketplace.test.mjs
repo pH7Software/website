@@ -169,6 +169,7 @@ test("availability reflects verification and checkout state", () => {
 test("public checkout requires an enabled Worker and a usable PayPal client ID", () => {
   const production = { enabled: true, environment: "production", clientId: "test-client-id" };
   assert.equal(isMarketplaceCheckoutReady(production), true);
+  assert.equal(isMarketplaceCheckoutReady(production, true), false);
   assert.equal(isMarketplaceCheckoutReady({ ...production, enabled: false }), false);
   assert.equal(isMarketplaceCheckoutReady({ ...production, clientId: "" }), false);
   assert.equal(isMarketplaceCheckoutReady({ ...production, environment: "unknown" }), false);

@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { loadPayPalSessionFactory } from "../src/scripts/paypal-button.ts";
+
+test("the v6 button loads only PayPal Sandbox and checks USD eligibility", async (t) => {
+  const callbacks = { onApprove() {}, onError() {}, onCancel() {} };
+  const session = { start() {} };
+  let eligible = true;
+  let loadFails = false;
+  let loadedUrl;
+  const instance = {
+    async findEligibleMethods(options) {
+      assert.deepEqual(options, { currencyCode: "USD" });
+      return { isEligible(method) { assert.equal(method, "paypal"); return eligible; } };
+    },
+    createPayPalOneTimePaymentSession(options) {
+      assert.equal(options, callbacks);
+      return session;
+    },
+  };
+  const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  t.after(() => {
+    for (const [name, original] of [["document", originalDocument], ["window", originalWindow]]) {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else delete globalThis[name];
+    }
+  });
+  globalThis.document = {
+    createElement(tag) { assert.equal(tag, "script"); return {}; },
+    head: { append(script) { loadedUrl = script.src; loadFails ? script.onerror() : script.onload(); } },
+  };
+  globalThis.window = { paypal: { async createInstance(options) {
+    assert.deepEqual(options, { clientId: "test-public-id", components: ["paypal-payments"], pageType: "checkout" });
+    return instance;
+  } } };
+  assert.equal((await loadPayPalSessionFactory("test-public-id"))(callbacks), session);
+  assert.equal(loadedUrl, "https://www.sandbox.paypal.com/web-sdk/v6/core");
+  eligible = false;
+  assert.equal(await loadPayPalSessionFactory("test-public-id"), null);
+  loadFails = true;
+  await assert.rejects(loadPayPalSessionFactory("test-public-id"), /unavailable/);
+});

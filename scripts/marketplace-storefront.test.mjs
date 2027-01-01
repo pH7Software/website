@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import marketplace from "../marketplace/config.json" with { type: "json" };
 import { checkModulePage, verifyStorefront } from "./verify-marketplace-storefront.mjs";
 
 const origin = "https://ph7builder.com";
-const api = "https://marketplace-api.ph7builder.com";
+const api = marketplace.checkout.apiOrigin;
 const product = {
   id: "events", version: "1.0.0", purchasable: true, verification: { status: "verified" },
   pricing: { minimum: 9, suggested: 29 },
@@ -39,6 +40,12 @@ function fixture({ listing = page, checkout = config, allow = origin, recover = 
     return new Response(pages.get(url));
   };
 }
+
+test("a production listing cannot expose the Sandbox PayPal button", () => {
+  const preview = page.replace("</form>", "<paypal-button hidden data-paypal-v6></paypal-button></form>");
+  assert.throws(() => checkModulePage(product, preview), /PayPal v6/);
+  checkModulePage(product, preview.replace('data-sandbox-allowed="false"', 'data-sandbox-allowed="true"'), true);
+});
 
 test("a listed preview stays closed and a retired product needs no public page", async () => {
   const preview = { ...product, id: "preview", purchasable: false, verification: { status: "candidate" } };
