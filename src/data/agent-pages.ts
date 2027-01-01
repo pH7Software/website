@@ -1,3 +1,4 @@
+import { monthlyHelp } from "./services";
 import { agentGuide, skillLinks, skills, starterPrompt } from "./agent-skills";
 import { hostingGuide, hostingQuestions, hostingRequest, installCommand, productionGuide, releaseZipUrl, site, siteCosts, tokenCommand, trialCommand } from "./site";
 import { coreCompatibilityLabel, marketplaceProducts } from "./marketplace";
@@ -183,6 +184,8 @@ The v20 release ZIP includes locked production dependencies, a SHA-256 checksum,
     description: "Official pH7Builder modules for dating sites and social communities, current compatibility and release status.",
     body: `Official Marketplace extensions add focused operator and member workflows to an existing pH7Builder installation. The core remains free and MIT-licensed. The extensions use the existing Module Manager.
 
+Purchasable modules are one-time purchases. [Included purchase support](${site.origin}/marketplace/support/) is separate from [optional monthly help with your site](${site.origin}/services/#monthly-support).
+
 ${marketplaceProducts.filter((product) => product.verification.status !== "retired").map((product) => `## ${product.name}
 
 - Status: ${product.verification.status === "verified" ? "Verified package. Check the product page for live checkout availability." : "Release preview. Purchases are closed."}
@@ -253,17 +256,24 @@ The checklist covers product decisions, trust and safety, privacy, delivery and 
   {
     path: "/services/",
     title: "pH7Builder services and pricing",
-    description: "Build independently for free or work directly with the pH7Builder creator on a launch, custom product, migration or ongoing engineering.",
+    description: "Compare free tools, optional monthly support and calls with the creator, plus project quotes for a launch, migration or custom build.",
     body: `The free pH7Builder software and product blueprint workbench remain complete. Professional help is optional.
 
-## Starting prices in USD
+## Monthly help from ${site.author.name}
+
+- ${monthlyHelp.support.name}: ${monthlyHelp.support.price} USD/month for priority support and feature requests. Contact the maintainer by email or video.
+- ${monthlyHelp.call.name}: ${monthlyHelp.call.price} USD/month for one conversation each month about your project.
+
+[Compare plans](${site.origin}/services/#monthly-support). Choose the matching monthly amount on [GitHub Sponsors](${site.sponsorUrl}). GitHub handles recurring billing. Development and hosting are quoted separately. [Included module support](${site.origin}/marketplace/support/) requires no sponsorship.
+
+## Project prices in USD
 
 - Build It Yourself: free.
 - Launch: from $3,000 USD, with a typical scope of $3,000–8,000 USD.
 - Custom Build: from $15,000 USD, with a typical scope of $15,000–50,000+ USD.
 - Managed & Ongoing: custom pricing.
 
-Prices are starting points. Scope, availability, responsibilities and third-party costs are agreed before work begins.
+Project prices are starting points. Scope, availability, responsibilities and third-party costs are agreed before work begins.
 
 Contact: [${site.contactEmail}](mailto:${site.contactEmail})`,
   },

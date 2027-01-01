@@ -1,4 +1,5 @@
 ---
+import { monthlyHelp } from "../data/services";
 import { site } from "../data/site";
 import { type MarketplaceProduct } from "../data/marketplace";
 import { formatUsd } from "../lib/marketplace.mjs";
@@ -27,9 +28,12 @@ const minimum = Math.min(...available.map(product => product.pricing.minimum));
   </div>
   <div id="maintainer">
     <p class="cost">Optional · Monthly</p>
-    <h2>Talk to the maintainer</h2>
-    <p>Stuck on a launch decision? Choose priority support ($77 USD/month) or a monthly 45-minute call with {site.author.firstName} ($245 USD/month).</p>
-    <a href={site.sponsorUrl} rel="noopener noreferrer">See monthly plans on GitHub</a>
+    <h2>Ask {site.author.firstName}</h2>
+    <p>{monthlyHelp.support.name} · {monthlyHelp.support.price} USD/month<br />{monthlyHelp.call.name} · {monthlyHelp.call.price} USD/month</p>
+    <div class="support-links">
+      <a href="/services/#monthly-support">Compare plans</a>
+      <a href={site.sponsorUrl} rel="noopener noreferrer">GitHub Sponsors<span class="sr-only"> monthly plans</span></a>
+    </div>
   </div>
 </section>
 
@@ -56,6 +60,7 @@ const minimum = Math.min(...available.map(product => product.pricing.minimum));
   .cost { font: 750 .78rem/1.45 var(--mono); letter-spacing: .035em; text-transform: uppercase; margin: 0; }
   p { font-size: .94rem; margin: 0 0 .65rem; line-height: 1.5; }
   a { display: block; min-height: 2.75rem; margin-top: auto; width: fit-content; font-weight: 750; padding-block: .5rem; line-height: 1.5; }
+  .support-links { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: auto; }
   @media (max-width: 810px) {
     .owner-options { grid-template-columns: 1fr; }
     .owner-options > div { display: block; padding-block: .8rem; }

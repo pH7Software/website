@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { formatUsd } from "../src/lib/marketplace.mjs";
 import { supportGaps } from "./review-marketplace-support.mjs";
 import { productManifests } from "../marketplace/catalog/index.mjs";
+import { monthlyHelp } from "../src/data/services.ts";
 import { phpRange, phpVersions, site } from "../src/data/site.ts";
 import { buildMapAreas } from "../src/data/build-map.ts";
 import marketplace from "../marketplace/config.json" with { type: "json" };
@@ -403,7 +404,7 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
   const catalogue = await readFile(marketplaceIndex, "utf8");
   const guide = await readFile(marketplaceMarkdown, "utf8");
   const options = catalogue.match(/<section class="owner-options"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? "";
-  for (const destination of ["/tools/operator-review/#brand", "#check-compatibility", site.sponsorUrl]) {
+  for (const destination of ["/tools/operator-review/#brand", "#check-compatibility", "/services/#monthly-support", site.sponsorUrl]) {
     if (!options.includes(`href="${destination}"`)) {
       failures.add(`Missing Marketplace owner option for ${destination}`);
     }
@@ -654,6 +655,9 @@ for (const area of buildMapAreas) {
 
 if (await exists(path.join(dist, "build/index.html"))) {
   const buildPage = await readFile(path.join(dist, "build/index.html"), "utf8");
+  if (!buildPage.includes('href="/services/#monthly-support"')) {
+    failures.add("The blueprint service options must link to monthly help");
+  }
   if (!buildPage.includes("No account. No AI API. No idea stored or transmitted.")) failures.add("Build page is missing its local-only privacy disclosure");
   if (!buildPage.includes("A customised production business takes further engineering")) failures.add("Build page is missing the production-readiness boundary");
   if (!buildPage.includes("data-share-card-canvas") || !buildPage.includes("Only the public product name and audience above can appear")) failures.add("Build page is missing the privacy-conscious share card");
@@ -661,6 +665,22 @@ if (await exists(path.join(dist, "build/index.html"))) {
 
 if (await exists(path.join(dist, "services/index.html"))) {
   const servicesPage = await readFile(path.join(dist, "services/index.html"), "utf8");
+  const plans = servicesPage.match(/<section id="monthly-support"[^>]*>(.*?)<\/section>/s)?.[1] ?? "";
+  const servicesGuide = await readFile(path.join(dist, "services/index.md"), "utf8");
+  const catalogue = await readFile(path.join(dist, "marketplace/index.html"), "utf8");
+  const ownerPlans = catalogue.match(/<div id="maintainer"[^>]*>(.*?)<\/section>/s)?.[1] ?? "";
+  for (const { name, price } of Object.values(monthlyHelp)) {
+    if (![ownerPlans, plans, servicesGuide].every(content => content.includes(name) && content.includes(price + " USD/month"))) {
+      failures.add("Monthly tier missing from the marketplace, services comparison or Markdown: " + name);
+    }
+  }
+  if (!plans.includes(`href="${site.sponsorUrl}"`) || !servicesGuide.includes(site.sponsorUrl)) {
+    failures.add("Monthly plans must link to the project’s GitHub Sponsors page");
+  }
+  const includedHelp = await readFile(path.join(dist, "marketplace/support/index.html"), "utf8");
+  if (!servicesPage.includes('href="/marketplace/support/#contact-support"') || !includedHelp.includes('id="contact-support"')) {
+    failures.add("Module buyers need a direct path to included support");
+  }
   for (const price of ["Free", "From $3,000 USD", "From $15,000 USD", "Custom pricing"]) {
     if (!servicesPage.includes(price)) failures.add(`Services page is missing the proposed price: ${price}`);
   }
