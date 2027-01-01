@@ -40,6 +40,20 @@ test("copied recipes preserve the implementation and verification boundaries", (
   assert.match(recipe, /preserve authorization and privacy rules/);
 });
 
+test("the portable membership guide includes setup, payment safeguards and upgrade tests in order", () => {
+  const area = buildMapAreas.find(({ id }) => id === "membership");
+  const recipe = buildCustomizationRecipe(area);
+
+  assert.ok(area.setup.length > 0 && area.developerNote);
+  let position = recipe.indexOf(area.control);
+  assert.ok(position >= 0);
+  for (const step of [...area.setup, area.developerNote, ...area.sourcePaths, ...area.checks]) {
+    const next = recipe.indexOf(step);
+    assert.ok(next > position, `Missing or misplaced instruction: ${step}`);
+    position = next;
+  }
+});
+
 test("shared map links point to one public area page without carrying visitor inputs", () => {
   const shareUrl = buildMapShareUrl(
     "https://ph7builder.com/?utm_source=newsletter&project=private#build-map",
