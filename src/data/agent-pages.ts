@@ -1,4 +1,4 @@
-import { agentGuide, skillLinks, starterPrompt } from "./agent-skills";
+import { agentGuide, skillLinks, skills, starterPrompt } from "./agent-skills";
 import { hostingGuide, hostingQuestions, hostingRequest, installCommand, productionGuide, releaseZipUrl, site, siteCosts, tokenCommand, trialCommand } from "./site";
 import { coreCompatibilityLabel, marketplaceProducts } from "./marketplace";
 import { formatUsd } from "../lib/marketplace.mjs";
@@ -71,6 +71,14 @@ ${skillLinks}
 ## Starter prompt
 
 > ${starterPrompt}
+
+## Choose one task
+
+Reference release [${site.latestRelease}](${site.latestReleaseUrl}). The linked skills follow the development branch. Use the instructions for your installed version if they differ.
+
+${skills.map(({ title, prompt }) => `### ${title}
+
+> ${prompt}`).join("\n\n")}
 
 ## Other project resources
 

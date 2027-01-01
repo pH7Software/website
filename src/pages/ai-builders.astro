@@ -23,11 +23,19 @@ const guideUrl = new URL(agentMarkdown.href, site.origin).href;
   <section id="skills" class="section shell skill-guide" aria-labelledby="skills-heading">
     <div>
       <p class="eyebrow">Agent skills</p>
-      <h2 id="skills-heading">Choose a skill for your task.</h2>
-      <p>Share the relevant link with your coding agent. Check the <a href={agentGuide}>repository instructions</a> against your installed version first.</p>
+      <h2 id="skills-heading">Choose a task and copy its prompt.</h2>
+      <p>These prompts use <a href={site.latestReleaseUrl}>pH7Builder {site.latestRelease}</a>. Skills track development. Check the <a href={agentGuide}>repository instructions</a> against your installed version first.</p>
       <ul>
-        {skills.map(({ displayName, url, description }) => (
-          <li><a href={url}>{displayName}<ArrowIcon /></a><p>{description}</p></li>
+        {skills.map(({ displayName, url, description, title, label, prompt }) => (
+          <li>
+            <a href={url}>{displayName}<ArrowIcon /></a>
+            <p>{description}</p>
+            <details>
+              <summary>{title}</summary>
+              <p>{prompt}</p>
+              <CopyTextButton value={prompt} label={label} successMessage="Prompt copied." />
+            </details>
+          </li>
         ))}
       </ul>
     </div>
@@ -122,10 +130,13 @@ const guideUrl = new URL(agentMarkdown.href, site.origin).href;
 <style>
   .prototype-note { max-width: 70ch; margin: 2rem 0 0; color: var(--ink-soft); }
   .prototype-note a { text-decoration: underline; text-underline-offset: 0.16em; }
-  .skill-guide { scroll-margin-top: 5rem; }
+  .skill-guide { scroll-margin-top: 5rem; align-items: start; }
   .skill-guide ul { list-style: none; padding: 0; margin: 2rem 0 0; }
   .skill-guide li { border-top: 1px solid var(--line); padding: 1rem 0; }
   .skill-guide li a { display: inline-flex; align-items: center; gap: .55rem; font-weight: 800; }
+  .skill-guide summary { cursor: pointer; font-weight: 700; padding-block: .65rem; }
+  .skill-guide details p { overflow-wrap: anywhere; }
+  .skill-guide details :global([data-copy-control]) { margin-top: 1rem; }
   .skill-guide li p { margin: .35rem 0 0; color: var(--ink-soft); }
   .skill-guide aside { padding: clamp(1.25rem, 3vw, 2rem); background: var(--paper-strong); border: 1px solid var(--ink); border-radius: 1rem; }
   .skill-guide aside h3 { margin: 0; }

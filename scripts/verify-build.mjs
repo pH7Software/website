@@ -36,6 +36,7 @@ const requiredFiles = [
   "about/index.md",
   "ai-builders/index.html",
   "ai-builders/index.md",
+  "agents.md",
   "articles/index.html",
   "blueprints/nomad-connections/index.html",
   "blueprints/nomad-connections/index.md",
@@ -493,9 +494,13 @@ if (await exists(path.join(dist, ".well-known/ard.json"))) {
       failures.add("ARD manifest must catalogue the three official pH7Builder skills");
     } else {
       const identifiers = new Set();
-      const [html, markdown, index] = await Promise.all(
-        ["ai-builders/index.html", "ai-builders/index.md", "llms.txt"].map((file) => readFile(path.join(dist, file), "utf8"))
+      const [html, markdown, index, guide] = await Promise.all(
+        ["ai-builders/index.html", "ai-builders/index.md", "llms.txt", "agents.md"].map((file) => readFile(path.join(dist, file), "utf8"))
       );
+      if (guide !== markdown || !index.includes("(https://ph7builder.com/agents.md)") || !html.includes('href="/agents.md"')) {
+        failures.add("The downloadable task guide must match the AI builder Markdown and be discoverable in HTML and llms.txt");
+      }
+      const prompts = guide.split("\n").filter((line) => line.startsWith("> Use pH7Builder "));
       for (const entry of manifest.entries) {
         if (entry["@context"] !== "https://agenticresourcediscovery.org/context/v1") failures.add(`ARD entry has an invalid context: ${entry.displayName ?? "unnamed"}`);
         if (typeof entry.identifier !== "string" || !entry.identifier.startsWith("urn:air:ph7builder.com:skills:")) failures.add(`ARD entry has an invalid publisher identifier: ${entry.displayName ?? "unnamed"}`);
@@ -507,6 +512,10 @@ if (await exists(path.join(dist, ".well-known/ard.json"))) {
         if (typeof entry.url !== "string" || !entry.url.startsWith("https://")) failures.add(`ARD entry must use an HTTPS skill URL: ${entry.displayName ?? "unnamed"}`);
         if (!html.includes(`href="${entry.url}"`) || !markdown.includes(`](${entry.url})`) || !index.includes(`](${entry.url})`)) {
           failures.add(`Missing agent skill link in HTML, Markdown or llms.txt for ${entry.displayName}`);
+        }
+        const prompt = prompts.find((line) => line.includes(entry.url))?.slice(2);
+        if (!prompt?.includes(`pH7Builder ${currentRelease} `) || !html.includes(`data-copy-value="${prompt}"`)) {
+          failures.add(`Missing current, copyable prompt for ${entry.displayName}`);
         }
         if (!Array.isArray(entry.representativeQueries) || entry.representativeQueries.length < 2 || entry.representativeQueries.length > 5) failures.add(`ARD entry needs two to five representative queries: ${entry.displayName ?? "unnamed"}`);
       }
