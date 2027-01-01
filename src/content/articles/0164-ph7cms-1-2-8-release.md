@@ -21,7 +21,7 @@ And the same if you want to create only a "Dating Site", you can now disable thr
 
 I'm sure this new feature will be very useful for you ;)
 
-If you need help with a current release, review the <a href="/get-started/">current pH7Builder support options</a>.
+If you need help with a current release, review the <a href="/doc/">current pH7Builder documentation</a>.
 
 Regards,
 

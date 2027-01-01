@@ -146,13 +146,14 @@ const breadcrumbSchema = {
   .archive-notice { display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; padding: 1.25rem; margin-bottom: 3rem; border: 1px solid var(--ink); border-left: .5rem solid var(--yellow); background: #fff8d9; }
   .archive-notice > span { height: fit-content; padding: .2rem .45rem; background: var(--ink); color: white; font-family: var(--mono); font-size: .65rem; font-weight: 800; text-transform: uppercase; }
   .archive-notice p { margin: .25rem 0 0; color: var(--ink-soft); }
-  .release-archive .article-content {
+  .article-content {
     width: min(calc(100% - 2.5rem), 60rem);
     margin-inline: auto;
     overflow-wrap: anywhere;
+    padding-bottom: clamp(4rem, 9vw, 8rem);
   }
-  .release-archive .article-content :global(img) { max-width: 100%; }
-  .article-content { padding-bottom: clamp(4rem, 9vw, 8rem); }
+  .article-content :global(img) { max-width: 100%; }
+  .article-content > :global(:first-child) { margin-top: 0; }
   .article-content :global(.wp-caption-text) { color: var(--ink-soft); font-size: .85rem; }
   .article-content :global(.legacy-media-note) { padding: .75rem 1rem; border-left: .3rem solid var(--line); color: var(--ink-soft); font-size: .85rem; }
   .article-footer { display: flex; align-items: end; justify-content: space-between; gap: 2rem; padding-block: 2.5rem; border-block: 2px solid var(--ink); }
@@ -190,9 +191,8 @@ const breadcrumbSchema = {
   }
   .example h2 { font: bold clamp(1.4rem, 2vw, 1.8rem)/1.2 var(--sans); letter-spacing: -.035em; margin-bottom: .5rem; }
   .example p { margin-bottom: 0; }
-  .release .article-content { width: min(calc(100% - 2.5rem), 46rem); margin-inline: auto; overflow-wrap: anywhere; padding-block: 2.5rem 3rem; scroll-margin-top: 6rem; }
+  .release .article-content { width: min(calc(100% - 2.5rem), 46rem); padding-block: 2.5rem 3rem; scroll-margin-top: 6rem; }
   .release .article-content :global(h2) { margin-top: 1.4em; font-size: clamp(1.9rem, 4vw, 2.7rem); }
-  .release .article-content > :global(:first-child) { margin-top: 0; }
   .release .article-content :global(li) { margin-bottom: .85rem; padding-left: .35rem; }
   .release .article-content :global(li::marker) { color: var(--blue); }
   @media print {

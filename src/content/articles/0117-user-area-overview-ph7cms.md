@@ -1,8 +1,9 @@
 ---
-title: "User Area Overview - pH7 Social Dating CMS"
-description: "pH7CMS Overview See some nice features that offers pH7CMS . pH7CMS is currently one of the best, free and open source way to create your new social dating startup and web…"
+title: "What members see after joining a pH7CMS community"
+description: "Check the profile, discovery and messaging experience from a new member’s point of view."
 slug: "user-area-overview-ph7cms"
 publishedAt: "2016-11-29T15:20:40Z"
+updatedAt: "2027-01-02T00:00:00Z"
 sourceType: "post"
 sourceUrl: "https://ph7builder.com/user-area-overview-ph7cms/"
 categories: ["Dating Business", "Social Business", "Startup Kit"]
@@ -11,10 +12,14 @@ historical: true
 featured: false
 draft: false
 ---
-<h3>pH7CMS Overview</h3>
+The old pH7CMS member tour covered the area people see after signing in. Here’s a short way to review that experience on your own site.
 
-<p>See some nice features that offers <a href="/">pH7CMS</a>.</p>
+## Sign in as a new member
 
-<p>pH7CMS is currently one of the best, free and open source way to create your new social <strong><a href="/startup-kit-social-business/">dating startup and web apps</a></strong>.</p>
+Use a test account with the same membership a new visitor receives. Check whether you can edit an introduction, find another member and work out how to reach them.
 
-<p>Don't forget to read the Smart System to create THE <strong><a href="/dating-startup-by-step/">Successful Web Dating Business.</a></strong></p>
+## Switch accounts
+
+Open a second browser session with a different test member. Look at the first profile and compare what you see with the details the first person chose to share. Then [send a message in both directions](/tools/operator-review/#membership).
+
+If a feature needs an upgrade, make a note of when the site explains that requirement. A member should know the cost before spending time writing a message.

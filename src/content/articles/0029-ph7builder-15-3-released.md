@@ -12,7 +12,7 @@ featured: false
 draft: false
 ---
 <h3>pH7Builder, v15.3.0 has just been released 🏆</h3>
- 
+
 <ul>
    <li>Support to override headings (H1 to H3). Option available in Admin Panel -&gt; Setting -&gt; General -&gt; Override Website 🎨Colors.</li>
    <li>Several improvements 🚀</li>
@@ -23,7 +23,6 @@ draft: false
    <li>Bug fixes 🦟</li>
         <li>German language added 🇩🇪 (available on the <a href="https://github.com/pH7Software/pH7-Internationalization" rel="noopener noreferrer">pH7 Internationalization repo</a>).</li>
 </ul>
- 
 
 🤩 <strong>Enjoy your Marvelous Social Dating Web App!</strong> 📱
 

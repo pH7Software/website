@@ -17,7 +17,7 @@ You don't dream. This is REAL! 💥
 
 <strong>You can build a dating website with NOTHING, even if you are broke...</strong>
 
-You can download <a href="/get/">pH7Builder</a> straight away, transfer it to your web host, follow the instruction on the installer over your web browser and customize it as much as you want.
+You can download <a href="/get-started/">pH7Builder</a> straight away, transfer it to your web host, follow the instruction on the installer over your web browser and customize it as much as you want.
 
 And finally..., since it is <strong>100% open source</strong>, you can hire a “PHP developer” for one or two hours on Toptal or Upwork if you need something really specific for your web application.
 

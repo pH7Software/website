@@ -1,8 +1,9 @@
 ---
-title: "pH7CMS Pro closing doors to new users"
-description: "Hi all! pH7CMS Pro closes its doors to new customers very soon (by the end of May). FYI, without pH7CMS Pro , you are't entitled to any pH7CMS Pro's features and you won't…"
+title: "Why pH7CMS Pro closed to new customers in May 2017"
+description: "A note from the 2017 archive about pausing Pro sales to work on the framework, existing customers’ updates and new modules."
 slug: "ph7cms-pro-closing-doors"
 publishedAt: "2017-05-11T08:55:52Z"
+updatedAt: "2027-01-02T00:00:00Z"
 sourceType: "post"
 sourceUrl: "https://ph7builder.com/ph7cms-pro-closing-doors/"
 categories: ["News"]
@@ -11,21 +12,10 @@ historical: true
 featured: false
 draft: false
 ---
-Hi all!
+In May 2017 we announced that pH7CMS Pro would close to new customers at the end of that month. We wanted to spend more time on updates, the framework and new modules. We also promised existing customers that they would continue to receive the planned updates.
 
-<a href="/get/">pH7CMS Pro</a> closes its doors to new customers very soon (by the end of May).
+The purchase link in the announcement has been retired. Here’s where to go today.
 
-FYI, without <a href="/get/">pH7CMS Pro</a>, you are't entitled to any pH7CMS Pro's features and you won't be able to add affiliate campaigns, ads, monetize your websites, use payment gateways (such as PayPal, Stripe, ...), upgrade your site to newer versions, etc.
-
-At this time, we don't want new customers and prefer to focus on updates, building a new pH7CMS Framework, working on new modules. More customers we have, more time we have to spend on the support and this stops the development of pH7CMS.
-We also want to limit the number of websites using pH7CMS. The tool is quite awesome for a very cheap price and we still want to keep it exclusive and don't want to see thousands of websites using it.
-
-We don't get any profits building pH7CMS. Just love doing what we do and offering the best social dating builder to people and entrepreneurs. All our customers will get the further updates (but we don't want to get new ones for the mentioned reasons).
-
-pH7CMS Pro won't be available anymore by the end of this month. We have no idea when the doors will be reopened but it won't be soon.
-
-<strong>You can still get pH7CMS Pro NOW by <a href="/pro/">clicking here</a></strong>.
-
-Thanks for your understanding ;)
-
-Stay tuned and be with us!
+- For a new installation, [download pH7Builder](/get-started/).
+- If you still have a Pro installation, [read the note about legacy licence keys](/how-to-setup-ph7cms-pro-license-key/) before planning an upgrade.
+- For a specific add-on, [check the current module catalogue](/marketplace/) for its supported versions.

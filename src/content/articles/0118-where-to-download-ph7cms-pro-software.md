@@ -1,8 +1,9 @@
 ---
-title: "Where to Download \"pH7CMS Pro\" Software"
-description: "This video explains where to download pH7CMS Pro software (and other bonus software if you bought the Social Startup Kit ). First, you need to get pH7CMS Pro if you…"
+title: "Where to download pH7Builder after pH7CMS Pro"
+description: "Choose the core download, recover a marketplace purchase or identify an older pH7CMS Pro order."
 slug: "where-to-download-ph7cms-pro-software"
 publishedAt: "2016-11-29T15:05:51Z"
+updatedAt: "2027-01-02T00:00:00Z"
 sourceType: "post"
 sourceUrl: "https://ph7builder.com/where-to-download-ph7cms-pro-software/"
 categories: ["Startup Kit", "Tips & Trick"]
@@ -11,6 +12,16 @@ historical: true
 featured: false
 draft: false
 ---
-<p>This video explains where to download pH7CMS Pro software (and other bonus software if you bought the <a href="/startup-kit-social-business/">Social Startup Kit</a>).</p>
+The original download video covered the former pH7CMS Pro package. The archive no longer includes that recording. Choose the route that matches what you need.
 
-<p>First, you need to get <a href="/get/">pH7CMS Pro</a> if you haven't done it yet.</p>
+## I want to start a new site
+
+Get the [open-source release](/get-started/#production). The core installer is separate from the optional marketplace modules.
+
+## I bought a module
+
+Use the [download recovery page](/marketplace/recover/) for purchases made through the current marketplace.
+
+## I have an old pH7CMS Pro receipt
+
+Keep the original package and receipt together. Record the installed version and list any custom modules. For a move to pH7Builder, start with the [upgrade and migration guides](/doc/).

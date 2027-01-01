@@ -13,7 +13,7 @@ draft: false
 ---
 Hi all!
 
-If you hold <a href="/pro/">pH7CMS Pro</a>, just wanted to let you know that your support guy will be on Holidays tech support will be on Holidays from May 2nd to May 12th.
+If you hold pH7CMS Pro, just wanted to let you know that your support guy will be on Holidays tech support will be on Holidays from May 2nd to May 12th.
 
 So, please don't worry if you get late answers on your ticket ;)
 

@@ -12,7 +12,7 @@ featured: false
 draft: false
 ---
 Hey guys! Hope you are still doing well and still enjoy well your <strong>pH7 Social Dating CMS 1.*</strong>!
-If you are not a user yet... Just <a href="/get/">grab it for free</a> today ;)
+If you are not a user yet... Just <a href="/get-started/">grab it for free</a> today ;)
 
 Before you continue to discover <strong>pH7CMS 2.0, "H2O"</strong>, go <a href="/nominate-ph7cms-to-idate-awards/">nominate pH7CMS</a> to the iDate Awards 2017 (if not done yet ;) ).
 
@@ -24,7 +24,7 @@ So, pH7CMS 2.0.4 (the 37th version) got lot of improvements, is by far highly st
 <h3>Some of the nice features added to pH7CMS 2!</h3>
 <ul>
   <li>The Splash Guest Page "base" template has been redesigned and has now several random background videos.</li>
-  <li>New API version added for the Fake Profile Generator exclusively available in <a href="/startup-kit-social-business/">pH7CMS Pro Package</a>.</li>
+  <li>New API version added for the Fake Profile Generator exclusively available in pH7CMS Pro Package.</li>
   <li>Possibility to add the Google Maps API easily through the admin panel (<a href="http://googlegeodevelopers.blogspot.ie/2016/06/building-for-scale-updates-to-google.html" rel="noopener noreferrer">required by Google since June 22nd, 2016</a>).</li>
   <li>Improvements of the design.</li>
   <li>Better order of the fields in the installer.</li>

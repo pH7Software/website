@@ -31,6 +31,4 @@ After to try it during 5 hours per day during one month.
 
 Normally at that time, your bread will automatically translate the meaning of this. You will see, it’s very amazing and thanks my tips, you'll be better than everyone ;)
 
- 
-
 Good luck! ;)

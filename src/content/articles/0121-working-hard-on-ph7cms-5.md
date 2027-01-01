@@ -21,6 +21,6 @@ pH7CMS 4.0.1 will be majority a maintenance version with a few bug fixes reporte
 
 Keep in touch! And Enjoy your amazing social dating service powered by <a href="/">pH7CMS</a>.
 
-Remember! The best way to <strong>create a social dating startup</strong> happens thanks to <a href="/startup-kit-social-business/">pH7CMS Startup Kit</a> :)
+Remember! The best way to <strong>create a social dating startup</strong> happens thanks to pH7CMS Startup Kit :)
 
 See you ;)

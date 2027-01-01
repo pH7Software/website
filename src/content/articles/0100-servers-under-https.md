@@ -1,8 +1,9 @@
 ---
 title: "We are now running everything under HTTPS"
-description: "Hi All! Just a quick update to let you know that now all our websites are running under HTTPS (the secure encrypted web protocol). Troubleshooting If you are using pH7CMS…"
+description: "How the 2017 HTTPS migration affected legacy pH7CMS Pro installations, with current documentation for self-hosted sites."
 slug: "servers-under-https"
 publishedAt: "2017-02-24T00:21:13Z"
+updatedAt: "2027-01-02T00:00:00Z"
 sourceType: "post"
 sourceUrl: "https://ph7builder.com/servers-under-https/"
 categories: ["News", "Problem"]
@@ -11,31 +12,10 @@ historical: true
 featured: false
 draft: false
 ---
-Hi All!
+In February 2017 we switched the project websites to HTTPS. Some pH7CMS Pro installations from versions 1.4.2 to 5.0 displayed the Classic edition after the change. The old licence service returned a different response.
 
-Just a quick update to let you know that now all our websites are running under HTTPS (the secure encrypted web protocol).
+The original instructions relied on a customer area that has been retired. If you maintain one of these installations, record the version and keep a backup of the files and database before making changes. See [what happened to the Pro licence key](/how-to-setup-ph7cms-pro-license-key/).
 
-<h3>Troubleshooting</h3>
+## Setting up a site today
 
-If you are using pH7CMS Pro from 1.4.2 to version 5.0, your website may have been downgrade to pH7CMS Classic version since the http code response isn't the same anymore.
-
-
-<h4>Here are the steps to fix the problem:</h4>
-
-<ol>
-<li>Remove "<em>/_protected/framework/Core/License.class.php</em>" file</li>
-<li>Go to <a href="/get-started/">the current pH7Builder support options</a></li>
-<li>Reissue your license key (Services -&gt; My Services -&gt; Your Product Name -&gt; "Reissue" button)</li>
-<li>Copy/paste your license key</li>
-<li>Go to your website, admin panel -&gt; Settings -&gt; License -&gt; and paste your license key, then submit it</li>
-<li>Now, it should work again! :)</li>
-</ol>
-
-<h4>Some other useful links:</h4>
-<ul>
-<li><a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/tree/20.x/docs" rel="noopener noreferrer">Read the current pH7Builder documentation</a></li>
-</ul>
-
-Hope this helps!
-
-Finally, if the problem still occurs, please review the <a href="/get-started/">current pH7Builder support options</a>.
+Use the [server installation guide](/get-started/#production) and open your site at its HTTPS address. After signing in, follow a link from the homepage to a public page and check that the browser stays on the same domain and uses HTTPS. For a site that already has members, start with the [upgrade guide](/doc/).

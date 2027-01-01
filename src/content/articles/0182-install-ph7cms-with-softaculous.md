@@ -1,8 +1,9 @@
 ---
-title: "How to Install pH7CMS through Softaculous in cPanel"
-description: "In this Quick but effective Tutorial Video, you will see how to install pH7CMS through Softaculous in cPanel (installed in almost all popular Web hosting companies).…"
+title: "What to check after installing pH7CMS with Softaculous"
+description: "Locate your admin address, check the installed version and test a first message before inviting members."
 slug: "install-ph7cms-with-softaculous"
 publishedAt: "2015-07-25T18:07:23Z"
+updatedAt: "2027-01-02T00:00:00Z"
 sourceType: "post"
 sourceUrl: "https://ph7builder.com/install-ph7cms-with-softaculous/"
 categories: ["Tips & Trick", "pH7CMS"]
@@ -11,8 +12,11 @@ historical: true
 featured: false
 draft: false
 ---
-In this Quick but effective Tutorial Video, you will see how to install pH7CMS through <a href="https://www.softaculous.com/apps/socialnetworking/pH7CMS" rel="noopener noreferrer">Softaculous</a> in cPanel (installed in almost all popular Web hosting companies).
+This article originally used a video to show a Softaculous installation in cPanel. The video is missing from the archive. If you have already run the installer, here’s how to check the result.
 
-However, if you want to upgrade your site to <a href="/pro/">pH7CMS Pro</a>, and make it a real business and get the possibility to monetize it, get all premium exclusive modules and be entitled to updates and upgrades, you won't have to install it again, but just need to have a "HiZUp Account" and your License Key. This can be made easily by getting the <a href="/order/">Pro &amp; Profitable Package Here</a>.
+1. Open the installation details in your hosting panel. Check the domain and directory against the address you intended to use.
+2. Save the admin address from the installation confirmation. Open it and sign in with the administrator account you created.
+3. Compare the installed version with the [release history](/changelog/). If the site needs an update, review the [upgrade guide](/doc/) before adding members.
+4. On a private test site, [send a message between two accounts](/tools/operator-review/#membership). Check the inbox as the recipient.
 
-Psst! Are you looking for a Great Web Host Compatible with pH7CMS? So why not to have look to our <a href="/doc/en/hosting/">Recommended Hosting</a>?
+If installation stopped partway through, use the [setup check](/tools/operator-review/#setup) before starting another installation.

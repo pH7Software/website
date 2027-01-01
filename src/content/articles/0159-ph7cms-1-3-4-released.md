@@ -23,10 +23,9 @@ Today I'm again very happy to announce the new release of <strong>pH7CMS <em>dat
   <li>On the registration form, now user can directly upload an avatar on the last step</li>
   <li>Many bug fixed</li>
 </ul>
- 
 
 This new version contains now only English for the default language of the site. The additional languages have been moved to a specific <a href="https://github.com/pH7Software/pH7-Internationalization" rel="noopener noreferrer">repo here</a>. However, the installation wizard still contains the additional languages. The reason is that it was useless to offer languages ​​to people who didn't need them by default.
 
-Finally this version added a lot of new banner blocks (available on<a href="/startup-kit-social-business/"> pH7CMS Pro</a> only).
+Finally this version added a lot of new banner blocks (available on pH7CMS Pro only).
 
 Hope you will love it and see you soon for other exiting news ;)

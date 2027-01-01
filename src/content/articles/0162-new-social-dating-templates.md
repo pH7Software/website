@@ -1,8 +1,9 @@
 ---
-title: "Two new templates for pH7CMS 1.3 + PHP 5.5"
-description: "As you may know, pH7CMS 1.3 development is going well and today I'm pleased to show you the two new Social & Dating Templates that will be integrated in pH7CMS 1.3. Please…"
+title: "Two templates planned for pH7CMS 1.3"
+description: "The 1.3 preview introduced a new theme, a redesign of an existing one and changes for smaller screens."
 slug: "new-social-dating-templates"
 publishedAt: "2016-01-28T08:19:47Z"
+updatedAt: "2027-01-02T00:00:00Z"
 sourceType: "post"
 sourceUrl: "https://ph7builder.com/new-social-dating-templates/"
 categories: ["Release archive", "Design/Templates", "New feature", "New version"]
@@ -11,34 +12,12 @@ historical: true
 featured: false
 draft: false
 ---
-As you may know, pH7CMS 1.3 development is going well and today I'm pleased to show you the two new Social &amp; Dating Templates that will be integrated in pH7CMS 1.3. Please be aware that the template assets are not finished.
+The pH7CMS 1.3 preview introduced **ZenDate** and a redesign of **DateLove**. The original preview images are missing from this archive. Both designs were still in progress when I wrote the announcement.
 
- 
+## What changed on smaller screens?
 
- 
+The plan extended responsive layouts to games, chat and chatroulette. The Pro edition was also due to get six new banner positions.
 
-<h3>New ZenDate Template</h3>
+## Which version does this describe?
 
- 
-
-<h3>New Redesigned DateLove Template</h3>
-
- 
-
-pH7CMS 1.3 will also make the game, chat and chatroulette modules responsive and 6 new <a href="/social-dating-features/">banner blocks</a> will be added for <a href="/startup-kit-social-business/">pH7CMS Pro</a>.
-
- 
-
-Finally, I'm happy to announce that pH7CMS 1.3 will fully use PHP 5.5 features. However, if you are still on a Web hosting supporting only PHP 5.4, please keep or use <a href="http://sourceforge.net/projects/ph7socialdating/files/1.2/pH7CMS-1.2.9.zip/download" rel="noopener noreferrer">pH7CMS 1.2.9</a> instead.
-
- 
-
-See you very soon for this exciting release!
-
- 
-
- 
-
-Have a great day!
-
-Pierre
+The 1.3 preview targeted PHP 5.5. At that time we advised people on PHP 5.4 to stay on the 1.2.9 branch. Those requirements apply to the archived announcement. For a new site, check the [current hosting requirements](/get-started/#hosting) and [release history](/changelog/).

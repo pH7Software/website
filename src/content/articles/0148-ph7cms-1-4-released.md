@@ -22,7 +22,7 @@ Today I'm again very pleased to announce the new release of pH7CMS 1.4.0 (just a
    <li>Remove <a href="https://github.com/mailcheck/mailcheck" rel="noopener noreferrer">mailcheck.js</a> for the splash login form on the homepage as it was causing some displaying issues and also because this page should be as simple as possible and clear (all other forms still included this amazing jQuery plugin).</li>
    <li>Remove tiptool bubbles on some main forms as it wasn't mobile-friendly and the info there wasn't so important.</li>
    <li>UX optimization and improvements on some HTML pages (such as "payment membership list" page).</li>
-   <li>Add the user IM (Instant Messaging) to the payment membership access (like already done for all other modules/actions). This option is available only if you <a href="/pro/">hold a valid pH7CMS Pro</a> license.</li>
+   <li>Add the user IM (Instant Messaging) to the payment membership access (like already done for all other modules/actions). This option is available only if you hold a valid pH7CMS Pro license.</li>
    <li>If an video background image is set on splash homepage, an image will be displayed on non-compatible HTNL5 auto-loaded (such as iPhone/mobile phones), instead of nothing like it used to be.</li>
 <li>Two-Factor Authentication (2FA) added for Admins/Users/Affiliates to increase again more and more your website!</li>
 <li>New CSS tab menu for the profile page and admin setting menus</li>

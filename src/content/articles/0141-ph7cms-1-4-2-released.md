@@ -25,7 +25,7 @@ YESSSS, "pH7 Social Dating CMS" 1.4.2 is released and brings some very good impr
   <li>Better text in the admin license manager</li>
   <li>Don't display the "Switch to pH7CMS pro" link in the admin sub-menu when the license is enabled</li>
   <li>Fixed CSS bugs when users were zooming in/out with the Web browser</li>
-  <li>Special Upgrade script available for the <a href="/pro/">Pro license holders</a> (just create a ticket through your member area)</li>
+  <li>Special Upgrade script available for the Pro license holders (just create a ticket through your member area)</li>
   <li>Again another version made with lot of ♥️♥️♥️ for YOU (because we love what you do for your users!)</li>
 </ul>
 

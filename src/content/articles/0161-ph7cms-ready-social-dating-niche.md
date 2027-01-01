@@ -13,8 +13,6 @@ draft: false
 ---
 Again a new feature that pH7CMS 1.3 will integrate. Although it will include many bugfixes and improvements and new <a href="/new-social-dating-templates/">social dating template</a>, pH7CMS 1.3 will also offer to select a ready niche! Thanks to the "enable/disable module" feature added in <a href="/ph7cms-1-2-8-release/">pH7CMS 1.2.8</a>, this feature has been possible and will be available during the pH7CMS setup wizard.
 
- 
-
 FYI, pH7CMS 1.3 will be available in the following days.
 
 Enjoy! ;)

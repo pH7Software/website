@@ -27,6 +27,5 @@ Today I wanted to share with you the new things we will change on pH7CMS 1.2.
   <li>Remove the "virtual-earth" module.</li>
   <li>Remove "Russian", "Hungarian" and "Swahili" languages in the installer. To keep the highest quality and avoid as much as possible the automatic translation, we decided to remove "Russian", "Hungarian" and "Swahili" languages from the installer. If you are a native speaker, you can send the new version of the French/English language file by email.</li>
 </ul>
- 
 
 Watch this post! I will regularly update it throughout the evolution of the development.

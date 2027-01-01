@@ -20,9 +20,6 @@ This version included also some minor improvements, such as <a href="http://dane
 
 Finally, we have made some speed optimizations and fixed some bugs on the profile page, profile search results, dating splash page, game, note and blog pages caused by the new responsive template version on small screen resolution (such as iPhone and Android devices).
 
-For current downloads and support, review the <a href="/get-started/">current pH7Builder options</a>.
-This version doesn't require to update the database, so just overwrite the new files is enough :)
-
-Otherwise, you can download the trial basic version on <a href="http://sourceforge.net/projects/ph7socialdating/" rel="noopener noreferrer">Sourceforge</a>.
+The 1.2.5 update did not require a database change. For a new site, [get the current build](/get-started/). For an existing installation, [check the upgrade path](/doc/).
 
 Enjoy!! ;)

@@ -21,7 +21,6 @@ draft: false
    <li>✔️ Rename the default PHP error log file to plural - <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/commit/e518dd638ecccccba28d5ce00bc78e5db31c2b11" rel="noopener noreferrer">e518dd6</a></li>
    <li>✔️And more! 🔥</li>
 </ul>
- 
 
 😍 Enjoy your <strong>brand new social dating web app!</strong> 🎉
 

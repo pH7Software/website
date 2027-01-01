@@ -13,7 +13,7 @@ draft: false
 ---
 Most people think that enjoy their life is very difficult (it was also the same for me before).
 
-However, if we simply live, this is a very easy thing to do. And this is very important for businesspeople, like you and me who have an online <a href="/startup-kit-social-business/">social/dating website/app</a>.
+However, if we simply live, this is a very easy thing to do. And this is very important for businesspeople, like you and me who have an online social/dating website/app.
 
 If you don’t like a place, a party, a hotel, somebody, … you need just try to enjoy with what you have (and sometime in extreme case, you need even turn the negative into the positive).
 For example, I have been in the worst club ever and I felt very bore.

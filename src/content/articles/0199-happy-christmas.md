@@ -19,8 +19,6 @@ Now, turn to "that" trick I'll give you ;) What is it your thought ... :) I fact
 
 In this Christmas season, I suggest creating such a dating site for Christmas Fans "<em>The Christmas Dating Site</em>" (like specialized shops for Christmas shopping) or a Dating Site for Christian "<em>The Christian Dating Site</em>" (there's already some <a href="http://www.google.com/search?q=christian+dating+site" rel="noopener noreferrer">over there</a>).
 
- 
-
 So, I hope that will be helpful ! ;)
 
 Take care!

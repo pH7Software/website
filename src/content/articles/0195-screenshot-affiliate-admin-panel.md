@@ -1,8 +1,9 @@
 ---
-title: "Screenshot of the Admin Panel of the Affiliate Module"
-description: "Today, I'm really eager to show you the first screenshot of the admin panel (in the affiliates management section of the affiliate module that is integrated in pH7CMS)…"
+title: "The affiliate admin panel in pH7CMS 1.2"
+description: "A design note on the affiliate management screen and a practical way to check an admin layout on a phone."
 slug: "screenshot-affiliate-admin-panel"
 publishedAt: "2015-01-21T09:20:27Z"
+updatedAt: "2027-01-02T00:00:00Z"
 sourceType: "post"
 sourceUrl: "https://ph7builder.com/screenshot-affiliate-admin-panel/"
 categories: ["Design/Templates", "New version"]
@@ -11,7 +12,12 @@ historical: true
 featured: false
 draft: false
 ---
-<p>Today, I'm really eager to show you the first screenshot of the admin panel (in the affiliates management section of the affiliate module that is integrated in pH7CMS) under <a href="/full-responsive-design/">the new design</a>. We want to do something simple and modern</p>
-<p>Attention, it is the final template and it is still not OK, but so you can have an idea of the pH7CMS 1.2</p>
+In early 2015 I shared a preview of the affiliate management screen for pH7CMS 1.2. It was part of the [move to a responsive admin layout](/full-responsive-design/). The original screenshot is missing from the archive.
 
-<p>For people who do not know, <strong>pH7CMS 1.2.0</strong> will be available <strong>in spring 2015</strong>. People buying a <a href="/memberships">license key now</a> will be entitled for the free upgrade from an older version (e.g., 1.5, 1.8, ...) to it (the 1.2).</p>
+The design question is still useful. When the screen gets narrow, can an administrator tell which record they are about to change?
+
+## Try it with two test records
+
+Use two fictional entries with similar names on a private test site. Open the list at phone width. Follow the first entry into its detail view and check whether its name stays visible beside the action you intend to take. Return to the list and check that you can find the same entry again.
+
+Repeat with the keyboard on a larger screen. If you lose track of the selected entry, keep its name beside the controls and give each action a specific label.

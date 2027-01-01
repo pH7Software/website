@@ -18,7 +18,7 @@ draft: false
 <h2>Stripe &amp; Bitcoin integration</h2>
 <p>As you may know, pH7CMS software always try to be the "first one" in everything, and again it is the first to have Stripe and Bitcoin gateways integrated.</p>
 <p>So now, pH7CMS is able to accept PayPal, 2CheckOut, Stripe and BitCoin. </p>
-<p>Again, please note that these features (like much more others) are not available in the free version, but only in the <a href="/order/">premium one</a>.</p>
+<p>Again, please note that these features (like much more others) are not available in the free version, but only in the premium one.</p>
 <h2>Possibility to disable the security CSRF tokens in forms</h2>
 <p>For some users it was annoying to get the "The security token does not exist or the security time of the token has expired. Please try again!" message by staying too long on the form or by using a proxy Internet connection.</p>
 <p>It is now possible to disable that by going to the admin panel -&gt; Settings -&gt; Security -&gt; Various -&gt; Security Token</p>

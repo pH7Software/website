@@ -21,12 +21,10 @@ Finally please note that this version doesn't included any change in the databas
 
 Psst! Don't forget to make a backup of your site before to overwrite the files. We never know what can happen...
 
-And if you have <a href="/order/">pH7CMS Pro</a>, you will be able to be assisted and helped with the professional support.
+The former pH7CMS Pro edition included support for the update.
 
 Hope you will like this new version! ;)
 
 pH7CMS 1.2 branch is now very stable and mature (after several 1.2.* releases). The next version will probably be the new branch <b>pH7CMS 1.3</b>! :)
 
- 
-
-Please also subscribe to the newsletter box below to get all the next news!
+[Browse the release history](/changelog/) to see what came next.
