@@ -1,8 +1,11 @@
 ---
 title: "pH7Builder 20.2.0"
-description: "24 December 2026"
+description: "Visitors can compare plans before joining. Members can report messages and see who wrote to them in the inbox."
 slug: "release-notes-20-2-0"
 publishedAt: "2026-12-24T08:48:26Z"
+example:
+  title: "Sunday’s meeting point"
+  body: "Send “Café at 9 ☕” to another test account. Check the accent, emoji and sender in the inbox preview, then open the message and check the unread count."
 sourceType: "release"
 releaseStatus: "published"
 sourceUrl: "https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/v20.2.0/docs/RELEASE_NOTES_20.2.0.md"
@@ -12,8 +15,6 @@ historical: false
 featured: false
 draft: false
 ---
-24 December 2026
-
 This release improves everyday community operations, private messaging and
 security. It also makes it easier to install official extensions using the
 existing Module Manager.

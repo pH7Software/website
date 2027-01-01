@@ -55,7 +55,8 @@ function extractDescription(markdown) {
   const paragraph = markdown
     .replace(/^# .+\n+/u, "")
     .split(/\n\s*\n/u)
-    .find((value) => value.trim() && !value.trim().startsWith("#"));
+    .map((value) => value.trim())
+    .find((value) => value && !value.startsWith("#") && !/^(?:Release date: )?\d{1,2} [A-Za-z]+ \d{4}\.?$/u.test(value));
   if (!paragraph) throw new Error("Release notes do not contain a descriptive paragraph.");
 
   const description = paragraph

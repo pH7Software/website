@@ -157,6 +157,15 @@ for (const file of htmlFiles) {
   if (/<script\s+[^>]*src=["']https?:\/\//i.test(html)) failures.add(`Contains an external script: ${relative}`);
   if (/\/wp-content\/|\/wp-admin\/|socialdaringbuildersoftware\.WordPress/i.test(html)) failures.add(`Contains WordPress runtime or export residue: ${relative}`);
   if (retiredDestinations.test(html)) failures.add(`Contains a retired commercial or contact destination: ${relative}`);
+  if (/^release-notes-\d+-\d+-\d+\/index\.html$/.test(relative)) {
+    if (!/<figure\b[^>]*>[\s\S]*?<(?:img|video)\b/.test(html)) failures.add(`${relative} needs release media`);
+    for (const target of [site.patreonUrl, site.sponsorUrl, site.koFiUrl, "/changelog/"]) {
+      if (!html.includes(`"${target}"`)) failures.add(`${relative} is missing ${target}`);
+    }
+    if (!html.includes('id="release-history"') || !html.includes('id="notes"')) {
+      failures.add(`${relative} is missing a release navigation target`);
+    }
+  }
   if (html.includes("class=\"article-byline\"")) articlePages += 1;
 
   if (!isRedirect) {

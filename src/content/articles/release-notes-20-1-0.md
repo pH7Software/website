@@ -1,8 +1,11 @@
 ---
 title: "pH7Builder 20.1.0"
-description: "16 December 2026"
+description: "Check your server and test signup before launch. Members can now use the arrow keys to browse profiles in HotOrNot."
 slug: "release-notes-20-1-0"
 publishedAt: "2026-12-15T23:24:37Z"
+example:
+  title: "A rehearsal with two accounts"
+  body: "Create two test walkers. Find one from the other account, send a route suggestion and check that the reply gets through."
 sourceType: "release"
 releaseStatus: "published"
 sourceUrl: "https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/v20.1.0/docs/RELEASE_NOTES_20.1.0.md"
@@ -12,8 +15,6 @@ historical: false
 featured: false
 draft: false
 ---
-16 December 2026
-
 Try the site with two accounts before inviting your first members. The
 [local Docker setup](https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/v20.1.0/README.md#local-evaluation-with-docker)
 fills in the database settings. The admin **Launch readiness** page checks

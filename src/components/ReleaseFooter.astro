@@ -1,0 +1,119 @@
+---
+import { getCollection, type CollectionEntry } from "astro:content";
+import { site } from "../data/site";
+import ArrowIcon from "./ArrowIcon.astro";
+
+type Props = { current: CollectionEntry<"articles">["data"] };
+const { current } = Astro.props;
+const published = current.sourceType === "release" ? await getCollection("articles", ({ data }) =>
+  !data.draft && data.sourceType === "release" && data.releaseStatus === "published"
+) : [];
+
+// The sync job uses the numeric tag in the slug. Several early patches share a publication date.
+const version = (slug: string) => slug.replace("release-notes-", "").replaceAll("-", ".");
+const compare = (a: string, b: string) => version(a).localeCompare(version(b), "en", { numeric: true });
+const previous = published.map(({ data }) => data)
+  .filter(({ slug }) => compare(slug, current.slug) < 0)
+  .sort((a, b) => compare(b.slug, a.slug));
+const series = Object.groupBy(previous, ({ slug }) => version(slug).split(".")[0]);
+const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+const channels = [
+  { label: "Become a patron on Patreon", href: site.patreonUrl },
+  { label: "Sponsor on GitHub", href: site.sponsorUrl },
+  { label: "Buy me a coffee on Ko-fi", href: site.koFiUrl },
+];
+---
+
+<aside class="support narrow-shell" aria-labelledby="support-title">
+  <div>
+    <p class="eyebrow">From the maintainer</p>
+    <h2 id="support-title">Help me build the next release.</h2>
+    <p>If pH7Builder saved you a few hours, a coffee or a monthly contribution gives me more time to test upgrades and fix the bugs you report. Thank you!</p>
+    <p class="signature">— {site.author.name}</p>
+  </div>
+  <div class="channels">
+    {channels.map(({ label, href }, index) => (
+      <a class:list={["button", index > 0 && "button-secondary"]} href={href}>
+        {label}<ArrowIcon />
+      </a>
+    ))}
+  </div>
+</aside>
+
+<nav class="narrow-shell" aria-label="Release history" id="release-history">
+  <div class="heading">
+    <h2>{previous.length ? "Previous releases" : "Release history"}</h2>
+    <a class="text-link" href="/changelog/">Full changelog<ArrowIcon /></a>
+  </div>
+  {previous.length > 0 ? (
+    Object.entries(series).reverse().map(([major, items], groupIndex) => items && (
+      <details open={groupIndex === 0}>
+        <summary>pH7Builder {major}.x <small>{items.length} {items.length === 1 ? "release" : "releases"}</small></summary>
+        <ol>
+          {items.map(({ slug, description, publishedAt }) => (
+            <li>
+              <a href={`/${slug}/`}>
+                <strong><span class="sr-only">pH7Builder </span>{version(slug)}</strong>
+                <time datetime={publishedAt.toISOString()}>{date.format(publishedAt)}</time>
+                <span>{description}</span>
+                <ArrowIcon />
+              </a>
+            </li>
+          ))}
+        </ol>
+      </details>
+    ))
+  ) : <p>Browse the changelog for archived announcements and current release notes.</p>}
+</nav>
+
+<style>
+  .support {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2rem;
+    align-items: center;
+    padding: clamp(1.35rem, 4vw, 3rem);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--blue-soft);
+    box-shadow: var(--shadow);
+  }
+  h2 { font-size: clamp(2rem, 3.3vw, 2.8rem); margin-bottom: .85rem; }
+  .signature { margin: 0; font: italic 1.3rem var(--serif); }
+  .channels { display: grid; gap: .85rem; }
+  .channels .button-secondary { background: var(--paper-strong); }
+  .channels a { justify-content: space-between; gap: 1.5rem; }
+  nav { margin-block: 4rem; scroll-margin-top: 6rem; }
+  details { border-top: 2px solid var(--ink); }
+  summary { cursor: pointer; padding: 1rem .5rem; font-weight: 800; }
+  summary:hover { background: var(--paper-strong); }
+  summary small { font: .8rem var(--mono); margin-left: .5rem; color: var(--ink-soft); }
+  .heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+  .heading h2 { margin: 0; }
+  ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+  li { border-bottom: 1px solid var(--line); }
+  li a {
+    display: grid;
+    grid-template-columns: 6rem 8rem 1fr auto;
+    align-items: center;
+    gap: .75rem;
+    padding: 1.2rem .5rem;
+    text-decoration: none;
+  }
+  strong, time { font-family: var(--mono); }
+  time { font-size: .8rem; }
+  time, li a > span { color: var(--ink-soft); }
+  li a:hover, li a:focus-visible { background: var(--paper-strong); }
+  li a:is(:hover, :focus-visible) strong { text-decoration: underline; }
+  @media print {
+    .support, nav { display: none; }
+  }
+  @media (max-width: 700px) {
+    .narrow-shell { width: calc(100% - 2.5rem); }
+    .channels a { gap: .5rem; padding-inline: .85rem; text-align: left; }
+    .channels { min-width: 0; }
+    .support { grid-template-columns: 1fr; gap: 1.25rem; }
+    li a { grid-template-columns: auto 1fr auto; gap: .5rem 1rem; }
+    li a > span { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>
