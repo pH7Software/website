@@ -27,7 +27,7 @@ Important boundaries: the website blueprint tool runs locally in the browser. It
 - [Product blueprint workbench](${site.origin}/build/index.md): Generate a complete execution prompt and portable blueprint locally for Codex, Claude Code, Cursor or another capable coding agent.
 - [Nomad Connections example](${site.origin}/blueprints/nomad-connections/index.md): Worked product blueprint for travellers and people living abroad.
 - [Community showcase](${site.origin}/showcase/index.md): Sample community, a practice vote and free editorial submissions.
-- [Services and USD pricing](${site.origin}/services/index.md): Optional Launch, Custom Build and ongoing engineering paths alongside the complete free path.
+- [Services and USD pricing](${site.origin}/services/index.md): Free self-hosting tools, optional monthly support and calls, and separate launch, custom build and engineering quotes.
 - [Official marketplace](${site.origin}/marketplace/index.md): Official modules for dating and community sites, current release status, compatibility, installation guidance and pay-what-you-wish pricing for verified products.
 - [AI prototype to production](${site.origin}/services/ai-prototype-to-production/index.md): Production-readiness engineering for an existing AI-built dating application.
 - [Migration and modernisation](${site.origin}/services/migration/index.md): Evidence-led migration preflight for an existing dating platform.

@@ -1,3 +1,9 @@
+// Published monthly tiers at site.sponsorUrl. GitHub handles selection and billing.
+export const monthlyHelp = {
+  support: { name: "Priority support", price: "$77" },
+  call: { name: "45-minute call", price: "$245" },
+} as const;
+
 export type ServiceOffer = {
   id: "self-build" | "launch" | "custom-build" | "managed";
   name: string;
