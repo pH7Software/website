@@ -33,7 +33,7 @@ const titleId = `module-${product.id}`;
         <>
           <span><strong>{formatUsd(product.pricing.minimum)}</strong> USD minimum</span>
           {product.pricing.suggested > product.pricing.minimum && (
-            <span>{formatUsd(product.pricing.suggested)} suggested</span>
+            <span>{formatUsd(product.pricing.suggested)} USD suggested</span>
           )}
         </>
       ) : (

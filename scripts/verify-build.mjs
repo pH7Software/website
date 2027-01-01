@@ -466,8 +466,11 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
         const card = cards.find((item) => item.includes(`href="${route}"`)) ?? "";
         const { minimum, suggested } = product.pricing;
         const amounts = card.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+        const presets = html.match(/<fieldset\b[^>]*aria-describedby="contribution-feedback"[^>]*>([\s\S]*?)<\/fieldset>/)?.[1] ?? "";
         if (!amounts.includes(`${formatUsd(minimum)} USD minimum`)
-          || (suggested > minimum && !amounts.includes(`${formatUsd(suggested)} suggested`))
+          || (suggested > minimum && !amounts.includes(`${formatUsd(suggested)} USD suggested`))
+          || !html.includes(`${formatUsd(suggested)} USD suggested`)
+          || [minimum, ...product.pricing.options].some(amount => !presets.includes(`>${formatUsd(amount)} USD</strong>`))
           || !html.includes(`name="contribution" value="${suggested}" checked`)
           || !html.includes(`data-minimum="${minimum}"`)) {
           failures.add(`Marketplace price disclosure differs from the checkout for ${product.id}`);
