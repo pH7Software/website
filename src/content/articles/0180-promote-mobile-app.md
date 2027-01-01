@@ -1,8 +1,9 @@
 ---
-title: "Promote Dating Mobile App"
-description: "Add New Row Edit Element Clone Element Advanced Element Options Move Remove Element Promote You Mobile Business in the Easiest Way [headline style=\"1\" font_size=\"36\"…"
+title: "How to promote a dating app before launch"
+description: "Test your dating app with one group of people, show the first useful interaction and check whether newcomers hear back after they join."
 slug: "promote-mobile-app"
 publishedAt: "2015-07-25T21:01:53Z"
+updatedAt: "2027-01-01T00:00:00Z"
 sourceType: "page"
 sourceUrl: "https://ph7builder.com/promote-mobile-app/"
 categories: ["pH7Builder"]
@@ -11,60 +12,21 @@ historical: true
 featured: false
 draft: false
 ---
-<a href="#copy-row"></a>
-                            <a href="#options"></a>
-                            <a href="#clone-row"></a>
-                            <a href="#add-new-row">Add New Row</a>
-                            <a href="#move"></a>
-                            <a href="#paste-row"></a>
-                            <a href="#delete-row"></a>
 
-                    <a href="#settings">Edit Element</a><a href="#clone-element">Clone Element</a><a href="#op-le-advanced">Advanced Element Options</a><a href="#move">Move</a><a href="#delete">Remove Element</a>
+Back in 2015, this page promoted AppNinja, a service for mobile app developers. Today, before spending money on an app listing, I’d check what happens after the download.
 
+![A phone showing a running route beside a pair of trainers on a track.](/images/showcase/running-club-app.webp)
 
-                 Promote You Mobile Business in the Easiest Way
-                            <a href="#add_element">Add Element</a>
+## Start with people who can actually meet
 
+Suppose you’re starting a community for runners. Choose one park, one distance and one Saturday morning. Ask a local running club if you can share the invitation. A new member can decide straight away whether the run suits them.
 
-                            <a href="#copy-row"></a>
-                            <a href="#options"></a>
-                            <a href="#clone-row"></a>
-                            <a href="#add-new-row">Add New Row</a>
-                            <a href="#move"></a>
-                            <a href="#paste-row"></a>
-                            <a href="#delete-row"></a>
+## Show the first interaction
 
-                    <a href="#settings">Edit Element</a><a href="#clone-element">Clone Element</a><a href="#op-le-advanced">Advanced Element Options</a><a href="#move">Move</a><a href="#delete">Remove Element</a>
+Use two demo accounts to record a short phone walkthrough. Show someone setting a pace, finding a suitable running partner and suggesting a public meeting place. Keep real routes, private messages and home addresses off screen.
 
+## Check what happened after signup
 
-                 <h2>How to Promote your Mobile App...?</h2> <a href="#settings">Edit Element</a><a href="#clone-element">Clone Element</a><a href="#op-le-advanced">Advanced Element Options</a><a href="#move">Move</a><a href="#delete">Remove Element</a>
+Count how many people joined, how many sent a first message and how many received a reply within seven days. If people signed up but nobody heard back, check message delivery and membership permissions with two test accounts before buying another ad.
 
-
-                 <h4>When you have developed your Social Mobile App, you know how difficult is to get the Right Users and Traffic for it...</h4> <a href="#settings">Edit Element</a><a href="#clone-element">Clone Element</a><a href="#op-le-advanced">Advanced Element Options</a><a href="#move">Move</a><a href="#delete">Remove Element</a>
-
-
-                 [text_block style="style_1.png" align="left" width="556"]At pH7CMS, we know how difficult it is to get right traffic and power on your mobile app.
-For these reasons, we have just developed a <strong>Profitable &amp; Clever</strong> Mobile Marketing Platform to promote your Android / iPhone Apps into the most effectively tools.[/text_block] <a href="#settings">Edit Element</a><a href="#clone-element">Clone Element</a><a href="#op-le-advanced">Advanced Element Options</a><a href="#move">Move</a><a href="#delete">Remove Element</a>
-
-
-                 <ul><li>Promote your Mobile iPhone/Android App Effectively</li><li>Get the Right Users for your Apps</li><li>Increase Downloads of your Mobile App</li><li>Get the Right Buyer for your Apps</li></ul> <a href="#settings">Edit Element</a><a href="#clone-element">Clone Element</a><a href="#op-le-advanced">Advanced Element Options</a><a href="#move">Move</a><a href="#delete">Remove Element</a>
-
-
-                 [text_block style="style_1.png" align="left" width="556"]Today, you can still be entitled to Increase the population &amp; reputation of your Mobile Apps thanks <strong><a href="http://appninja.space" rel="noopener noreferrer">AppNinja</a></strong>.[/text_block]
-                            <a href="#three-fifths"></a><a href="#add_element">Add Element</a>
-                            <a href="#settings">Edit Element</a><a href="#clone-element">Clone Element</a><a href="#op-le-advanced">Advanced Element Options</a><a href="#move">Move</a><a href="#delete">Remove Element</a>
-
-
-                  <a href="#settings">Edit Element</a><a href="#clone-element">Clone Element</a><a href="#op-le-advanced">Advanced Element Options</a><a href="#move">Move</a><a href="#delete">Remove Element</a>
-
-
-                 <h3>Be Entitled today to that wonderful Marketing Tools made especially for your iPhone/Android App</h3> <a href="#settings">Edit Element</a><a href="#clone-element">Clone Element</a><a href="#op-le-advanced">Advanced Element Options</a><a href="#move">Move</a><a href="#delete">Remove Element</a>
-
-
-                  <a href="#settings">Edit Element</a><a href="#clone-element">Clone Element</a><a href="#op-le-advanced">Advanced Element Options</a><a href="#move">Move</a><a href="#delete">Remove Element</a>
-
-
-
-                <a href="http://appninja.space" rel="noopener noreferrer"></a>
-
-                            <a href="#add_element">Add Element</a>
+Use the [free operator review](/tools/operator-review/#signup) to compare two signup weeks. If your community runs on the web, test the invitation in a mobile browser too. People should be able to open it from a message and see what they’re joining.

@@ -70,6 +70,7 @@ export const footerNavigation = [
       { label: "Create a blueprint", href: "/build/" },
       { label: "For vibe coders", href: "/vibe-coders/" },
       { label: "Nomad Connections", href: "/blueprints/nomad-connections/" },
+      { label: "Community showcase", href: "/showcase/" },
       { label: "Official marketplace", href: "/marketplace/" },
       { label: "Services and pricing", href: "/services/" },
     ],
