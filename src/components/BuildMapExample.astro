@@ -1,13 +1,23 @@
-<aside aria-label="Example membership plans">
+---
+import type { BuildMapArea } from "../data/build-map";
+
+type Props = { example: BuildMapArea["example"] };
+const { example } = Astro.props;
+---
+
+<aside aria-label={example.caption}>
   <table>
-    <caption>Example plans</caption>
+    <caption>{example.caption}</caption>
     <thead>
-      <tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Plus</th></tr>
+      <tr>{example.columns.map((column) => <th scope="col">{column}</th>)}</tr>
     </thead>
     <tbody>
-      <tr><th scope="row">Read messages</th><td>Yes</td><td>Yes</td></tr>
-      <tr><th scope="row">Send messages</th><td>No</td><td>Yes</td></tr>
-      <tr><th scope="row">Duration</th><td>Unlimited</td><td>30 days</td></tr>
+      {example.rows.map(([label, ...values]) => (
+        <tr>
+          <th scope="row">{label}</th>
+          {values.map((value) => <td>{value}</td>)}
+        </tr>
+      ))}
     </tbody>
   </table>
 </aside>
@@ -23,8 +33,8 @@
   }
 
   table { width: 100%; border-collapse: collapse; font-size: clamp(0.9rem, 1.2vw, 1.05rem); }
-  caption { margin-bottom: 1.25rem; text-align: left; font: 700 clamp(1.75rem, 3vw, 2.75rem)/1.05 var(--serif); letter-spacing: -0.04em; }
-  th, td { padding: 0.85rem 0.35rem; text-align: center; }
+  caption { text-wrap: balance; margin-bottom: 1.25rem; text-align: left; font: 700 clamp(1.75rem, 3vw, 2.75rem)/1.05 var(--serif); letter-spacing: -0.04em; }
+  th, td { overflow-wrap: anywhere; padding: 0.85rem 0.35rem; text-align: center; }
   thead th:last-child { background: var(--ink); color: var(--paper-strong); }
   th:first-child { padding-left: 0; text-align: left; }
   thead { font: 800 0.75rem var(--mono); text-transform: uppercase; }

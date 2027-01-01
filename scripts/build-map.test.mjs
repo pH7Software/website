@@ -35,22 +35,26 @@ test("copied recipes preserve the implementation and verification boundaries", (
 
   assert.match(recipe, /Outcome:/);
   assert.match(recipe, /Start in:/);
-  assert.match(recipe, /Inspect these source boundaries:/);
+  assert.match(recipe, /Source files:/);
   assert.match(recipe, /Verification:/);
   assert.match(recipe, /preserve authorization and privacy rules/);
 });
 
-test("the portable membership guide includes setup, payment safeguards and upgrade tests in order", () => {
-  const area = buildMapAreas.find(({ id }) => id === "membership");
-  const recipe = buildCustomizationRecipe(area);
+test("every guide includes a complete example, setup and checks in the copied instructions", () => {
+  for (const area of buildMapAreas) {
+    const recipe = buildCustomizationRecipe(area);
+    assert.ok(area.setup.length > 0 && area.example.rows.length > 0);
+    for (const row of area.example.rows) {
+      assert.equal(row.length, area.example.columns.length, area.label);
+    }
 
-  assert.ok(area.setup.length > 0 && area.developerNote);
-  let position = recipe.indexOf(area.control);
-  assert.ok(position >= 0);
-  for (const step of [...area.setup, area.developerNote, ...area.sourcePaths, ...area.checks]) {
-    const next = recipe.indexOf(step);
-    assert.ok(next > position, `Missing or misplaced instruction: ${step}`);
-    position = next;
+    let position = recipe.indexOf(area.control);
+    assert.ok(position >= 0);
+    for (const step of [area.preparation, ...area.setup, area.developerNote, ...area.sourcePaths, ...area.checks]) {
+      const next = recipe.indexOf(step);
+      assert.ok(next > position, `Missing or misplaced instruction: ${step}`);
+      position = next;
+    }
   }
 });
 
