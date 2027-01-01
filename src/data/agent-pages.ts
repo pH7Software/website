@@ -42,11 +42,9 @@ The blueprint tool records product intent in the visitor's browser. It does not 
     path: "/showcase/",
     title: "Built with pH7Builder",
     description: "Explore a sample project or propose a community you run for the showcase.",
-    body: `Photo Walk Club is a demonstration with fictional content. [Try a worked example](${site.origin}/build/nomad-connections/) or [request a feature quote](${site.origin}/services/custom-development/).
+    body: `Photo Walk Club is a demonstration with fictional content. [Try a worked example](${site.origin}/build/nomad-connections/) or [check optional module compatibility](${site.origin}/marketplace/#check-compatibility). The club can start with messages and try a sample vote before adding a paid poll.
 
-Owners can email ${site.contactEmail} with a public URL, one customisation and permission to publish screenshots using fictional profiles. Ask the owner before sending anything. Editorial consideration is free and independent of sponsorship.
-
-An optional, labelled monthly spotlight is a pricing experiment only. No placement can be purchased or reserved here.`,
+Owners can email ${site.contactEmail} with a public URL, one customisation and permission to publish screenshots using fictional profiles. Ask the owner before sending anything. Editorial consideration is free.`,
   },
   {
     path: "/about/",

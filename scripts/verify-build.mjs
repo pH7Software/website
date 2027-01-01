@@ -296,6 +296,14 @@ if (await exists(path.join(dist, recoveryPath))) {
   failures.add("Missing Marketplace recovery page: /marketplace/recover/");
 }
 
+const showcase = await readFile(path.join(dist, "showcase/index.html"), "utf8");
+const polls = productManifests.find(product => product.id === "community-polls");
+const showPoll = polls?.verification.status === "verified" && polls.purchasable;
+if (showcase.includes("data-poll-preview") !== Boolean(showPoll) ||
+    showcase.includes('href="/marketplace/community-polls/"') !== Boolean(showPoll)) {
+  failures.add("The showcase vote and its module link must follow the verified catalogue.");
+}
+
 const marketplaceIndex = path.join(dist, "marketplace/index.html");
 const marketplaceMarkdown = path.join(dist, "marketplace/index.md");
 if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {

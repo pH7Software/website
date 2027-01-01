@@ -1,5 +1,8 @@
 ---
 import ArrowIcon from "../components/ArrowIcon.astro";
+import CommunityPollsPreview from "../components/CommunityPollsPreview.astro";
+import { marketplaceProductById } from "../data/marketplace";
+import { formatUsd } from "../lib/marketplace.mjs";
 import SoftwarePreview from "../components/SoftwarePreview.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { productPreviewBuildUrl } from "../data/product-previews";
@@ -16,18 +19,13 @@ const submission = draft("My pH7Builder showcase submission", [
   "Phone and desktop screenshots with fictional profiles only (attached or linked):",
   "May pH7Builder publish these images and the project description on ph7builder.com?",
 ]);
-const monthlyPrice = "US$49";
-const spotlight = draft(`pH7Builder spotlight interest · ${monthlyPrice}/month`, [
-  "My public site:",
-  "Who I hope to reach:",
-  `Would I pay ${monthlyPrice} a month for a sponsored placement? Yes / No / It depends`,
-  "What result would make me renew after month one?",
-]);
+const poll = marketplaceProductById.get("community-polls");
+const showPoll = poll?.verification.status === "verified" && poll.purchasable;
 ---
 
 <BaseLayout
   title="Built with pH7Builder | Community showcase"
-  description="Explore a custom member gallery, try a dating site walkthrough or submit your own pH7Builder community for a free editorial feature."
+  description="Explore a custom member gallery, try a sample vote or submit your own pH7Builder community for a free editorial feature."
   path="/showcase/"
 >
   <header class="page-hero shell pair">
@@ -35,34 +33,38 @@ const spotlight = draft(`pH7Builder spotlight interest · ${monthlyPrice}/month`
       <p class="eyebrow">pH7Builder showcase · Demo project</p>
       <h1>Photo Walk Club</h1>
       <p class="lede">“Where did you find that forest trail?” In a club for photographers, a member’s photo can start the conversation.</p>
-      <p>In this demo, a custom theme puts three members’ albums side by side. Try the free blueprint tool or ask me to quote a change for your own site.</p>
+      <p>Three members share their albums. The club can plan its first walk in messages, then let members vote on the next outing as the group grows.</p>
       <div class="hero-actions">
         <a class="button" href={productPreviewBuildUrl("community")}>Plan my community<ArrowIcon /></a>
-        <a class="text-link" href="/services/custom-development/">Get a feature quote<ArrowIcon /></a>
+        {showPoll && <a class="text-link" href="#poll-preview">Try a sample vote<ArrowIcon /></a>}
       </div>
     </div>
     <SoftwarePreview />
   </header>
 
-  <section class="surface section-tight" aria-labelledby="entry-heading">
-    <div class="shell pair">
-      <div>
-        <p class="eyebrow">Free editorial submissions</p>
-        <h2 id="entry-heading">What did you build?</h2>
-        <p>Send your public URL, one change you made for your members and your best phone and desktop screenshots. Include the credit you’d like me to use.</p>
-        <p>Use demo profiles and images you have permission to publish. Leave out real member details and messages.</p>
-        <a class="button button-dark" href={submission}>Submit my site for free<ArrowIcon /></a>
-        <p class="small">Attach your images to the draft, or write to <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> directly.</p>
+  {showPoll && poll && (
+    <section class="surface section-tight" aria-labelledby="vote-heading">
+      <div class="shell pair">
+        <div>
+          <p class="eyebrow">Optional module · {poll.name}</p>
+          <h2 id="vote-heading">Which outing should we plan?</h2>
+          <p>For a handful of friends, ask in a message. When replies get hard to count, give each member one vote. They can change it until you close the poll.</p>
+          <p>Share the decision on the poll page. Only administrators see the totals.</p>
+          <a class="text-link" href={`/marketplace/${poll.id}/`}>Check versions and installation<ArrowIcon /></a>
+          <p class="small">One-time payment from {formatUsd(poll.pricing.minimum)} USD for the full module.</p>
+        </div>
+        <CommunityPollsPreview />
       </div>
-      <aside aria-labelledby="spotlight-heading">
-        <p class="eyebrow">Proposed sponsorship</p>
-        <h2 id="spotlight-heading">Reach a specific audience</h2>
-        <p>I’m considering one labelled sponsor spot per niche for <strong>{monthlyPrice} a month</strong>. It would include a link to your site and a monthly click report.</p>
-        <p>Who would you want to reach? What would make you renew? Your answer won’t affect editorial selection.</p>
-        <a class="text-link" href={spotlight}>Share feedback by email<ArrowIcon /></a>
-        <p class="small">This is a proposal. There’s nothing to buy or reserve.</p>
-      </aside>
-    </div>
+    </section>
+  )}
+
+  <section class="shell section-tight" aria-labelledby="entry-heading">
+    <p class="eyebrow">Free editorial submissions</p>
+    <h2 id="entry-heading">What did you build?</h2>
+    <p>Send your public URL, one change you made for your members and your best phone and desktop screenshots. Include the credit you’d like me to use.</p>
+    <p>Use demo profiles and images you have permission to publish. Leave out real member details and messages.</p>
+    <a class="button button-dark" href={submission}>Submit my site for free<ArrowIcon /></a>
+    <p class="small">Attach your images to the draft, or write to <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> directly.</p>
   </section>
 </BaseLayout>
 
@@ -73,7 +75,6 @@ const spotlight = draft(`pH7Builder spotlight interest · ${monthlyPrice}/month`
   h2 { font-size: clamp(1.8rem, 3.2vw, 2.8rem); margin-bottom: 1rem; }
   p { max-width: 52ch; overflow-wrap: anywhere; }
   .pair p:not(.small, .eyebrow) { margin-bottom: 1.2rem; }
-  aside { background: var(--blue-soft); padding: clamp(1.3rem, 3vw, 2.5rem); border-radius: var(--radius); }
   .small { margin: 0.8rem 0 0; color: var(--ink-soft); font-size: .9rem; }
   @media (max-width: 850px) { .pair { grid-template-columns: 1fr; } }
   @media (max-width: 480px) { .button { width: 100%; } }
