@@ -24,7 +24,9 @@ Indeed, I've just released <strong>pH7 Social Dating CMS, 14.8.0</strong>!!! ðŸŽ
    <li>Allow to enable/disable "Google Maps" in one-click through the admin dashboard.</li>
    <li>Other improvements and code optimization.</li>
    <li>Minor bug fixes (e.g. with the <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/issues/370" rel="noopener noreferrer">"game" module</a> when adding a new game; Big thanks to <a href="https://github.com/developer1sirimarketing" rel="noopener noreferrer">@developer1sirimarketing</a> for having reported it).</li>
-</ul>Hopefully, you will appreciate this new release.
+</ul>
+
+Hopefully, you will appreciate this new release.
 
 Full Github Changelog from <a href="/ph7cms-14-7-released/">v14.7</a> to this version: <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/compare/14.7.0...14.8.0" rel="noopener noreferrer">https://github.com/pH7Software/pH7-Social-Dating-CMS/compare/14.7.0...14.8.0</a>
 

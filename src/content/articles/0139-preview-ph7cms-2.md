@@ -39,6 +39,7 @@ So, pH7CMS 2.0.4 (the 37th version) got lot of improvements, is by far highly st
   <li>[For Programmers] Some code refactoring &amp; cleanups have been done.</li>
   <li>And other really nice surprises ;)</li>
 </ul>
+
 See you in the following days to say "HELLO" to pH7CMS 2.0
 
 And by waiting, please really don't forget to <a href="/nominate-ph7cms-to-idate-awards/">nominate pH7CMS</a>!

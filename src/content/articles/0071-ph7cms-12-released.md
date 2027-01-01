@@ -35,6 +35,7 @@ In short, ideal for dating niches!
    <li>Renamed table names to lowercase only, and with "_" for separating words (to avoid issues if "lower_case_table_names" if enabled).</li>
    <li>Stored table names in class constants.</li>
 </ul>
+
 Hope you will still LOVE your social dating website builder!
 
 And good luck with your online dating web app! :)
