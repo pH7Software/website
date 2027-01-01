@@ -271,6 +271,10 @@ if (await exists(path.join(dist, "sitemap.xml"))) {
 
 // Owners must be able to reach the free renewal review from either entry point.
 const reviewPage = await readFile(path.join(dist, "tools/operator-review/index.html"), "utf8");
+const accessPage = await readFile(path.join(dist, "marketplace/membership-reconciliation/index.html"), "utf8");
+if (!accessPage.includes('href="/tools/operator-review/#access"') || !reviewPage.includes('id="access"') || !reviewPage.includes('value="access"') || !reviewPage.includes('id="payment-cases"')) {
+  failures.add("Membership Reconciliation needs a working link to the free access check");
+}
 if (!reviewPage.includes('id="renewal"') || !reviewPage.includes('value="renewal"')) {
   failures.add("The renewal link needs a visible destination and a renewal option");
 }

@@ -55,6 +55,21 @@ export const scheduleChecks = {
   },
 } as const;
 
+// A pending checkout might never have reached the provider. Count reviewed cases, not checkout starts.
+export function reviewAccess(checked: number, unverified: number, confirmed: number, fixed: number) {
+  if (![checked, unverified, confirmed, fixed].every(count => Number.isSafeInteger(count) && count >= 0 && count <= maxItems)) {
+    throw new RangeError("Use whole counts from zero to " + maxItems.toLocaleString("en-US") + ".");
+  }
+  if (unverified + confirmed > checked) {
+    throw new RangeError("Count each case once. Unverified cases and confirmed errors cannot exceed cases checked.");
+  }
+  if (fixed > confirmed) {
+    throw new RangeError("Corrected cases cannot exceed confirmed access errors.");
+  }
+
+  return { unresolved: confirmed - fixed, unverified };
+}
+
 // One snapshot of memberships due. A receipt for the current term is not a renewal.
 export function reviewExpiries(due: number, renewed: number, excluded: number, unverified: number) {
   if (![due, renewed, excluded, unverified].every(count => Number.isSafeInteger(count) && count >= 0)
@@ -198,12 +213,16 @@ export const roles = {
   planned: "I’m planning a site.",
 } as const;
 
+export function hasRecurringWork(weeks?: keyof typeof frequency) {
+  return weeks === "repeat" || weeks === "weekly";
+}
+
 export function hasProposal(priority: Priority): priority is Workflow {
   return Object.hasOwn(workflows, priority);
 }
 
 const weeklyMeasures = {
-  access: "Payments checked: ___  Still unverified: ___\nAccess errors confirmed: ___  Corrected: ___",
+  access: "Cases checked: ___  Still unverified: ___\nAccess errors confirmed: ___  Corrected: ___  Still open: ___",
   signup: "Signups: ___  Finished the same step within seven days: ___  Step: ___\nFor replies, use senders as the base. Sent a message: ___  Heard back in the first seven days: ___",
   renewal: "Memberships due: ___  Renewed automatically: ___  Other confirmed renewals: ___\nExcluded: ___  Unverified: ___  Left to review: ___",
   operations: "Runs due: ___  Completions confirmed: ___  Missed runs: ___  Unknown: ___",
@@ -243,7 +262,7 @@ export function reviewSheet(task: Workflow, start: Date) {
     "Extra sales you can verify, after fees and costs: US$___",
     "Value of time saved + extra net sales − other costs = US$___ per month",
     "Exclude sales that would have happened anyway. Count each benefit once.",
-    "Would that cover the proposed US$" + monthlyPrice + " a month for one live site? ___  If unsure, keep the free check.",
+    "Which step is worth changing? ___  What can stay as it is? ___",
   ].join("\n\n") + "\n";
 }
 
@@ -266,10 +285,11 @@ export function interviewDraft(role: keyof typeof roles, workflow: Priority,
     return [...lines, alternatives[workflow], "", followUp[workflow]].join("\n");
   }
   if (!outcome && !decision) throw new Error("Choose a result or a price response.");
-  if (decision && !weeks) throw new Error("Choose a frequency before answering the price question.");
+  if (decision && !hasRecurringWork(weeks)) throw new Error("Confirm repeated work before answering the monthly price question.");
   lines.push("Priority: " + workflows[workflow].name);
   if (outcome) lines.push("Free check: " + outcomes[outcome]);
   if (weeks) lines.push("Weeks affected in the last four: " + frequency[weeks]);
+  if (weeks === "none") return [...lines, "", "What helped me check that things were working? "].join("\n");
   if (decision) lines.push("At US$" + monthlyPrice + " per month for one production site: " + decisions[decision]);
   lines.push("", "What happened last time and how did I handle it? ");
   if (workflow === "access") {

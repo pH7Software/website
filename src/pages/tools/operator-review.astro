@@ -17,7 +17,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     </header>
     <noscript>Enable JavaScript to use the calculator. You can also <a href="/doc/">read the setup guides</a>.</noscript>
     <div class="work" id="setup">
-      <div class="inputs">
+      <div class="inputs" id="access">
         <label id="renewal" for="job">Which task took the most time?</label>
         <select id="job">
           <option value="">Choose a task</option>
@@ -82,6 +82,24 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
           <p><strong>Seeing HTTP 500?</strong><br />Note the time and ask your host for the matching PHP error. Keep logs, file paths and credentials private.</p>
           <a class="text-link" href={releaseSourceUrl + "/docs/QUICK_START.md"}>Read the setup guide for {site.latestRelease}</a>
         </section>
+        <fieldset id="payment-cases" class="count-check" hidden>
+          <legend>Who still needs access checked?</legend>
+          <p>Count each case once this week. Enter totals only. Leave out names, receipts and transaction IDs.</p>
+          <details>
+            <summary>Which cases count?</summary>
+            <p>Start with reported problems. A pending checkout can include someone who never reached PayPal. Never use the pending count as the number of people who paid.</p>
+            <p>Verify the payment in your provider’s dashboard, then check the plan, dates and permissions on your site. Set aside anything uncertain, including open disputes, under “Still unverified”.</p>
+            <p>Count confirmed errors even if you fixed them. Include a fix only after you’ve checked the promised feature works. If payment and access match, count the case under “Cases checked” only.</p>
+          </details>
+          <div class="pair">
+            {["Cases checked", "Still unverified", "Confirmed access errors", "Of those, already fixed"].map(label => (
+              <label>{label}
+                <input type="number" min="0" max={maxItems} required inputmode="numeric" autocomplete="off" />
+              </label>
+            ))}
+          </div>
+          <p id="payment-summary" class="count-result" role="status" aria-atomic="true"></p>
+        </fieldset>
         <fieldset id="expiry-check" class="count-check" hidden>
           <legend>Which renewals need a closer look?</legend>
           <p>Start with one plan. Count each account once and use 0 for any group you’ve checked and found empty.</p>
@@ -207,6 +225,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
         </div>
         <p id="action"></p>
         <div id="access-check" hidden>
+          <p>Use the checks below before changing a plan. Never ask someone to pay again while you investigate.</p>
           <details>
             <summary>I see a receipt or a pending checkout</summary>
             <p>Match the account, amount and currency in the provider’s records. A screenshot or a return to your site can’t confirm settlement. If you’re unsure, leave access alone and check with the provider. Avoid asking for a second payment.</p>
@@ -224,6 +243,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
             <summary>The payment and access match</summary>
             <p>If the promised feature works and there’s no open dispute or refund to review, close the case. Leave the plan unchanged.</p>
           </details>
+          <p>Checking a batch of PayPal payments? <a href="/marketplace/membership-reconciliation/#workflow-preview">Try the optional one-time module with fictional records</a>. For a single case, start with the free steps above.</p>
         </div>
         <p id="schedule-guide" hidden>
           <a class="text-link" href={releaseSourceUrl + "/docs/QUICK_START.md#7-configure-cron"}>Check the schedule for {site.latestRelease}</a>
@@ -243,7 +263,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     <section class="research" aria-label="Optional research" hidden>
       <p class="eyebrow">Optional research</p>
       <p id="sample-note" hidden role="status">
-        Trying the example? You can compare costs privately.
+        This example assumes a recurring task. Clear it before entering your own figures.
         <button class="text-link" id="own-check" type="button">Clear sample to share feedback</button>
       </p>
       <div id="recurrence" hidden>
@@ -252,7 +272,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
           <option value="">Choose an answer</option>
           {Object.entries(frequency).map(([key, value]) => <option value={key}>{value}</option>)}
         </select>
-        <p id="weeks-hint">Choose “Unsure” if you’ve lost track. You can compare costs privately.</p>
+        <p id="weeks-hint">The free check works for a single case. If the task came up in two or more weeks, you can also weigh up a proposed weekly report.</p>
       </div>
       <div id="offer" hidden>
         <h2>Would you use pH7Builder Growth Engine every week?</h2>
@@ -293,7 +313,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
       <details id="feedback">
         <summary>Share feedback or volunteer for a follow-up</summary>
         <div class="response">
-          <p id="free-hint">Choose your role and one answer to preview your email. The price question is optional.</p>
+          <p id="free-hint">Choose your role and one answer to preview your email. Leave out personal information.</p>
           {[
             { id: "role", label: "Your role", options: roles },
             { id: "outcome", label: "How did the free check go?", options: outcomes },
@@ -326,7 +346,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
 </BaseLayout>
 <script>
   import { customButtonPalette } from "../../lib/build-prompt";
-  import { compareActivation, decisions, describeWorkload, duration, frequency, outcomes, hasProposal, interviewDraft, maxItems, monthlyPrice, reviewRenewals, reviewExpiries, reviewSheet, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
+  import { reviewAccess, hasRecurringWork, compareActivation, decisions, describeWorkload, duration, frequency, outcomes, hasProposal, interviewDraft, maxItems, monthlyPrice, reviewRenewals, reviewExpiries, reviewSheet, reviewTime, roles, scheduleChecks, workflows, type Priority } from "../../lib/operator-review";
   const job = document.querySelector<HTMLSelectElement>("#job")!;
   const evidence = document.querySelector<HTMLSelectElement>("#evidence")!;
   const action = document.querySelector<HTMLElement>("#action")!;
@@ -396,7 +416,8 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     const recurring = hasProposal(priority);
     sampleNote.hidden = !showingExample;
     recurrence.hidden = !recurring || showingExample;
-    offer.hidden = !recurring || (!weeks.value && !showingExample);
+    offer.hidden = !recurring || (!showingExample && !hasRecurringWork(weeks.value as keyof typeof frequency));
+    if (offer.hidden) choice.value = "";
     feedback.hidden = showingExample;
     outcome.closest("label")!.hidden = !recurring;
     choice.closest("label")!.hidden = offer.hidden;
@@ -413,6 +434,36 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     draft.textContent = body;
     copy.dataset.copyValue = body;
     email.href = `mailto:${email.dataset.recipient}?subject=pH7Builder%20operator%20review&body=${encodeURIComponent(body)}`;
+  }
+
+  const paymentCases = document.querySelector<HTMLFieldSetElement>("#payment-cases")!;
+  const caseCounts = Array.from(paymentCases.querySelectorAll("input"));
+  const caseResult = document.querySelector<HTMLElement>("#payment-summary")!;
+
+  function showCases() {
+    caseResult.textContent = "";
+    if (paymentCases.hidden) return;
+    if (caseCounts.some(field => field.validity.badInput || (field.value && !field.validity.valid))) {
+      caseResult.textContent = "Use whole counts from 0 to " + maxItems.toLocaleString("en-US") + ".";
+      return;
+    }
+    if (caseCounts.some(field => !field.value)) return;
+
+    const [checked, unverified, confirmed, fixed] = caseCounts.map(field => field.valueAsNumber);
+    const prefix = showingExample ? "Sample · " : "";
+    try {
+      const result = reviewAccess(checked, unverified, confirmed, fixed);
+      const open = result.unresolved.toLocaleString("en-US");
+      const hold = result.unverified.toLocaleString("en-US");
+      const next = checked === 0 ? "No cases checked yet."
+        : result.unresolved ? "Recheck the plan and permissions on each open case before changing access."
+        : result.unverified ? "Confirm the payment status before changing access. Don’t ask anyone to pay twice."
+        : "No cases left to review. Restoring access is not a new sale.";
+      caseResult.textContent = prefix + `Confirmed errors still open: ${open}. Still unverified: ${hold}. ${next}`;
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      caseResult.textContent = prefix + error.message;
+    }
   }
 
   function showExpiries() {
@@ -722,6 +773,9 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     alternative.hidden = recurring;
     if (priority === "brand") previewPalette();
     alternative.textContent = extraQuestions[priority] ?? "";
+    paymentCases.hidden = priority !== "access";
+    for (const input of caseCounts) input.value = "";
+    showCases();
     expiryCheck.hidden = priority !== "renewal";
     for (const count of expiryCounts) count.value = "";
     showExpiries();
@@ -752,6 +806,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     renewalCheck.hidden = job.value !== "renewal";
   }
 
+  paymentCases.addEventListener("input", showCases);
   expiryCheck.addEventListener("input", showExpiries);
   signupStep.addEventListener("change", setSignupStep);
   for (const count of counts) count.addEventListener("input", showActivation);
@@ -784,6 +839,11 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     resetFeedback();
     if (job.value === "signup") {
       setSignupStep();
+    }
+    if (job.value === "access") {
+      const sample = ["12", "3", "5", "2"];
+      caseCounts.forEach((input, index) => input.value = sample[index]);
+      showCases();
     }
     if (job.value === "renewal") {
       const sample = ["12", "6", "3", "1"];
@@ -880,7 +940,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
   .count-check .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
   .count-check label { font-size: .9rem; }
   .count-check strong { display: block; margin: .2rem 0 .5rem; }
-  #signup-step, #general-counts, #expiry-check details, #access-check { margin-bottom: 1rem; }
+  #signup-step, #general-counts, #expiry-check details, #payment-cases details, #access-check { margin-bottom: 1rem; }
   .count-result:empty { display: none; }
   .count-result { margin: 0 0 1rem; color: var(--ink); }
   .count-result, #estimate { background: var(--blue-soft); padding: .9rem; border-radius: .5rem; font-weight: 650; }

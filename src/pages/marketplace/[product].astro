@@ -197,6 +197,9 @@ const schema = {
         <h2 id="fit-title">Is it right for your site?</h2>
         <p class="decision-buyer">{product.decision.buyer}</p>
         {marketplaceTradeoffs[product.id] && <p>{marketplaceTradeoffs[product.id]}</p>}
+        {product.id === "membership-reconciliation" && (
+          <p>Just one member locked out after paying? <a class="text-link" href="/tools/operator-review/#access">Check access for free</a>. Use the checklist without uploading a payment file.</p>
+        )}
       </div>
       <div>
         <h3>Best when</h3>
