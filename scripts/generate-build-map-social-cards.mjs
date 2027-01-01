@@ -58,24 +58,23 @@ const cardSvg = (area) => {
   </g>
   <rect width="18" height="630" fill="${accent}"/>
   <rect x="1038" width="162" height="18" fill="${accent}"/>
-  <circle cx="1110" cy="86" r="11" fill="${accent}"/>
 
   <rect x="72" y="58" width="72" height="54" rx="9" fill="#c8ef5a" stroke="#fffdf7" stroke-width="3"/>
   <text x="86" y="94" fill="#111628" font-family="ui-monospace, monospace" font-size="24" font-weight="800">pH7</text>
   <text x="166" y="95" fill="#fffdf7" font-family="ui-sans-serif, sans-serif" font-size="29" font-weight="800">pH7Builder</text>
-  <text x="1128" y="94" fill="#aeb4c8" text-anchor="end" font-family="ui-monospace, monospace" font-size="18" font-weight="700">PUBLISHED SOURCE MAP</text>
+  <text x="1128" y="94" fill="#aeb4c8" text-anchor="end" font-family="ui-monospace, monospace" font-size="18" font-weight="700">PRODUCT MAP</text>
 
   <text x="72" y="166" fill="${accent}" font-family="ui-monospace, monospace" font-size="22" font-weight="800">${escapeXml(`${area.number} · ${area.label.toUpperCase()}`)}</text>
   <text fill="#fffdf7" font-family="ui-sans-serif, sans-serif" font-size="57" font-weight="800" letter-spacing="-1.6">${textLines(titleLines, 72, titleStart, 64)}</text>
 
-  <text x="72" y="${controlY}" fill="#aeb4c8" font-family="ui-monospace, monospace" font-size="18" font-weight="700">START IN THE PRODUCT</text>
+  <text x="72" y="${controlY}" fill="#aeb4c8" font-family="ui-monospace, monospace" font-size="18" font-weight="700">WHERE TO START</text>
   <text x="72" y="${controlY + 38}" fill="#fffdf7" font-family="ui-sans-serif, sans-serif" font-size="24" font-weight="700">${escapeXml(fitText(area.control, 76))}</text>
 
-  <text x="72" y="${controlY + 92}" fill="#aeb4c8" font-family="ui-monospace, monospace" font-size="18" font-weight="700">SOURCE BOUNDARIES</text>
+  <text x="72" y="${controlY + 92}" fill="#aeb4c8" font-family="ui-monospace, monospace" font-size="18" font-weight="700">SOURCE FILES</text>
   <text x="72" y="${controlY + 126}" fill="${accent}" font-family="ui-monospace, monospace" font-size="19" font-weight="700">${escapeXml(firstSource)}</text>
   <text x="72" y="${controlY + 157}" fill="${accent}" font-family="ui-monospace, monospace" font-size="19" font-weight="700">${escapeXml(secondSource)}</text>
 
-  <text x="72" y="582" fill="#aeb4c8" font-family="ui-monospace, monospace" font-size="17" font-weight="700">CUSTOMISE WITH EVIDENCE · KEEP THE UPGRADE BOUNDARY</text>
+  <text x="72" y="582" fill="#aeb4c8" font-family="ui-monospace, monospace" font-size="17" font-weight="700">TEST CHANGES ON A PRIVATE SITE FIRST</text>
   <text x="1128" y="582" fill="${accent}" text-anchor="end" font-family="ui-monospace, monospace" font-size="17" font-weight="700">ph7builder.com/build-map/${escapeXml(area.id)}/</text>
 </svg>`;
 };

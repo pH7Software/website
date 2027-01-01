@@ -275,9 +275,6 @@ const firstArea = buildMapAreas[0];
     context.fillStyle = accent;
     context.fillRect(0, 0, 18, mapCardCanvas.height);
     context.fillRect(1040, 0, 160, 18);
-    context.beginPath();
-    context.arc(1110, 86, 11, 0, Math.PI * 2);
-    context.fill();
 
     context.fillStyle = "#c8ef5a";
     context.strokeStyle = "#fffdf7";
@@ -296,7 +293,7 @@ const firstArea = buildMapAreas[0];
     context.fillStyle = "#aeb4c8";
     context.font = "700 18px ui-monospace, SFMono-Regular, Consolas, monospace";
     context.textAlign = "right";
-    context.fillText("PUBLISHED SOURCE MAP", 1128, 92);
+    context.fillText("PRODUCT MAP", 1128, 92);
     context.textAlign = "left";
 
     context.fillStyle = accent;
@@ -310,14 +307,14 @@ const firstArea = buildMapAreas[0];
     const detailsY = titleLines.length === 1 ? 304 : 366;
     context.fillStyle = "#aeb4c8";
     context.font = "700 18px ui-monospace, SFMono-Regular, Consolas, monospace";
-    context.fillText("START IN THE PRODUCT", 72, detailsY);
+    context.fillText("WHERE TO START", 72, detailsY);
     context.fillStyle = "#fffdf7";
     context.font = "700 24px ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
     context.fillText(fitCanvasText(context, area.control, 1048), 72, detailsY + 38);
 
     context.fillStyle = "#aeb4c8";
     context.font = "700 18px ui-monospace, SFMono-Regular, Consolas, monospace";
-    context.fillText("SOURCE BOUNDARIES", 72, detailsY + 92);
+    context.fillText("SOURCE FILES", 72, detailsY + 92);
     context.fillStyle = accent;
     context.font = "700 20px ui-monospace, SFMono-Regular, Consolas, monospace";
     area.sourcePaths.forEach((path, index) => {
@@ -326,7 +323,7 @@ const firstArea = buildMapAreas[0];
 
     context.fillStyle = "#aeb4c8";
     context.font = "700 17px ui-monospace, SFMono-Regular, Consolas, monospace";
-    context.fillText("CUSTOMISE WITH EVIDENCE  ·  KEEP THE UPGRADE BOUNDARY", 72, 582);
+    context.fillText("TEST CHANGES ON A PRIVATE SITE FIRST", 72, 582);
     context.fillStyle = accent;
     context.textAlign = "right";
     context.fillText(`ph7builder.com/build-map/${area.id}/`, 1128, 582);

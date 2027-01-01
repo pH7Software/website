@@ -1,5 +1,6 @@
 ---
 import ArrowIcon from "../../components/ArrowIcon.astro";
+import MembershipExample from "../../components/MembershipExample.astro";
 import ShareBar from "../../components/ShareBar.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import {
@@ -24,62 +25,85 @@ const { area } = Astro.props;
 const path = buildMapAreaPath(area.id);
 const interactivePath = buildMapInteractivePath(area.id);
 const socialImage = `/build-map/${area.id}.png`;
-const description = `${area.outcome} See the published source boundaries and verification checks for pH7Builder ${site.latestRelease}.`;
+const membership = area.id === "membership";
+const title = membership ? area.title : `${area.label} product map`;
+const description = membership ? area.outcome : `${area.outcome} See the published source boundaries and verification checks for pH7Builder ${site.latestRelease}.`;
 const relatedAreas = buildMapAreas.filter((candidate) => candidate.id !== area.id);
 const accent = buildMapToneColours[area.tone];
 ---
 
 <BaseLayout
-  title={`${area.label} product map`}
+  title={title}
   description={description}
   path={path}
   image={socialImage}
-  imageAlt={`${area.label} product map showing where to start, which source boundaries to inspect and how to verify the change`}
+  imageAlt={membership ? "Paid membership setup and source files in pH7Builder" : `${area.label} product map showing where to start, which source boundaries to inspect and how to verify the change`}
 >
-  <header class="map-page-hero" style={`--map-accent: ${accent}`}>
+  <header class:list={["map-page-hero", { membership }]} style={`--map-accent: ${accent}`}>
     <div class="shell map-page-hero-grid">
       <div>
-        <p class="eyebrow">Published product map · {area.number}</p>
+        <p class="eyebrow">{membership ? `Membership · pH7Builder ${site.latestRelease}` : `Published product map · ${area.number}`}</p>
         <h1>{area.title}</h1>
         <p class="lede">{area.outcome}</p>
         <div class="map-page-actions">
-          <a class="button" href={interactivePath}>Open the interactive map<ArrowIcon /></a>
+          <a class="button" href={membership ? "#setup" : interactivePath}>
+            {membership ? "See setup steps" : "Open the interactive map"}<ArrowIcon />
+          </a>
           <a class="button button-light" href="/build/">Create your blueprint</a>
         </div>
       </div>
-      <aside aria-label={`${area.label} map summary`}>
-        <span>{area.number}</span>
-        <p>{area.label}</p>
-        <small>Mapped against the published {site.latestRelease} release</small>
-      </aside>
+      {membership ? <MembershipExample /> : (
+        <aside class="map-summary" aria-label={`${area.label} map summary`}>
+          <span>{area.number}</span>
+          <p>{area.label}</p>
+          <small>Mapped against the published {site.latestRelease} release</small>
+        </aside>
+      )}
     </div>
   </header>
 
-  <section class="section map-page-detail">
+  <section class:list={["section", "map-page-detail", { "membership-guide": membership }]} id={membership ? "setup" : undefined}>
     <div class="shell map-page-grid">
       <article class="map-page-recipe">
-        <p class="eyebrow">Start in the product</p>
-        <h2>{area.control}</h2>
+        {area.setup ? (
+          <>
+            <p class="eyebrow">{area.control}</p>
+            <h2>Configure both plans</h2>
+            <ol>
+              {area.setup.map((step) => <li>{step}</li>)}
+            </ol>
+          </>
+        ) : (
+          <>
+            <p class="eyebrow">Start in the product</p>
+            <h2>{area.control}</h2>
+          </>
+        )}
         {area.id === "brand" && <a class="button button-small" href="/tools/operator-review/#brand">Make a free header logo</a>}
         <div class="map-page-source">
-          <p class="eyebrow">Inspect these source boundaries</p>
-          {area.sourcePaths.map((sourcePath) => (
-            <a href={buildMapSourceUrl(sourcePath)} target="_blank" rel="noopener noreferrer">
-              <code>{sourcePath}</code><span aria-hidden="true">↗</span>
-            </a>
-          ))}
+          {membership && <a href={interactivePath}>View the membership map<ArrowIcon /></a>}
+          <details open={!membership}>
+            <summary>Source files · pH7Builder {site.latestRelease}</summary>
+            {area.developerNote && <p>{area.developerNote}</p>}
+            {area.sourcePaths.map((sourcePath) => (
+              <a href={buildMapSourceUrl(sourcePath)} target="_blank" rel="noopener noreferrer">
+                <code>{membership ? sourcePath.split("/").pop() : sourcePath}</code><span aria-hidden="true">↗</span>
+              </a>
+            ))}
+          </details>
         </div>
       </article>
 
       <article class="map-page-proof">
-        <p class="eyebrow">Prove the change</p>
-        <h2>Leave evidence, not assumptions.</h2>
+        <p class="eyebrow">{membership ? "Before you go live" : "Prove the change"}</p>
+        <h2>{membership ? "Test the upgrade" : "Leave evidence, not assumptions."}</h2>
+        {membership && <p>Use two test accounts and your payment provider’s sandbox. Keep Plus disabled on your live site until you’ve tested checkout.</p>}
         <ol>
           {area.checks.map((check, index) => (
-            <li><span>{String(index + 1).padStart(2, "0")}</span><strong>{check}</strong></li>
+            <li><span>{String(index + 1).padStart(2, "0")}</span>{membership ? <p>{check}</p> : <strong>{check}</strong>}</li>
           ))}
         </ol>
-        <button class="button button-dark" type="button" data-copy-recipe>Copy the focused recipe</button>
+        <button class="button button-dark" type="button" data-copy-recipe>{membership ? "Copy setup and tests" : "Copy the focused recipe"}</button>
         <p class="map-page-status" aria-live="polite" data-copy-status></p>
       </article>
     </div>
@@ -89,10 +113,10 @@ const accent = buildMapToneColours[area.tone];
     <div class="shell">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">Keep mapping</p>
-          <h2 id="related-map-title">Connect this change to the whole member experience.</h2>
+          <p class="eyebrow">{membership ? "Explore the product map" : "Keep mapping"}</p>
+          <h2 id="related-map-title">{membership ? "What else can you customise?" : "Connect this change to the whole member experience."}</h2>
         </div>
-        <p>Each area links a visible product decision to the control, source boundary and verification work behind it.</p>
+        {!membership && <p>Each area links a visible product decision to the control, source boundary and verification work behind it.</p>}
       </div>
       <div class="map-page-related-grid">
         {relatedAreas.map((related) => (
@@ -101,7 +125,7 @@ const accent = buildMapToneColours[area.tone];
           </a>
         ))}
       </div>
-      <ShareBar title={`${area.label} product map`} path={path} description={description} contextLabel="product map" />
+      <ShareBar title={title} path={path} description={description} contextLabel="product map" />
     </div>
   </section>
 </BaseLayout>
@@ -112,9 +136,9 @@ const accent = buildMapToneColours[area.tone];
   copyButton?.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(recipe);
-      if (status) status.textContent = "Focused recipe copied.";
+      if (status) status.textContent = "Instructions copied.";
     } catch {
-      if (status) status.textContent = "Copying is unavailable here. Open the interactive map to copy the recipe.";
+      if (status) status.textContent = "Copying is unavailable here. Select the instructions above to copy them manually.";
     }
   });
 </script>
@@ -126,12 +150,26 @@ const accent = buildMapToneColours[area.tone];
   .map-page-hero .eyebrow { color: var(--map-accent); }
   .map-page-hero .lede { max-width: 43rem; color: #dce0eb; }
   .map-page-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
-  .button-light { background: var(--paper-strong); color: var(--ink); }
-  .map-page-hero aside { position: relative; min-height: 22rem; padding: 2rem; border: 2px solid var(--paper-strong); border-radius: var(--radius); background: var(--map-accent); color: var(--ink); box-shadow: 0.85rem 0.85rem 0 color-mix(in srgb, var(--map-accent) 42%, transparent); overflow: hidden; }
-  .map-page-hero aside::after { position: absolute; right: -3.5rem; bottom: -4.5rem; width: 13rem; height: 13rem; border: 2px solid var(--ink); border-radius: 50%; content: ""; opacity: 0.18; }
-  .map-page-hero aside > span { display: grid; width: 4.25rem; height: 4.25rem; place-items: center; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper-strong); font-family: var(--mono); font-weight: 900; }
-  .map-page-hero aside p { margin: 4rem 0 0; font-family: var(--serif); font-size: clamp(3rem, 7vw, 5.5rem); font-weight: 800; letter-spacing: -0.06em; }
-  .map-page-hero aside small { display: block; max-width: 18rem; font-family: var(--mono); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; }
+  .map-page-actions .button { color: var(--ink); }
+  .button-light { background: var(--paper-strong); }
+  .map-page-hero .map-summary { position: relative; min-height: 22rem; padding: 2rem; border: 2px solid var(--paper-strong); border-radius: var(--radius); background: var(--map-accent); color: var(--ink); box-shadow: 0.85rem 0.85rem 0 color-mix(in srgb, var(--map-accent) 42%, transparent); overflow: hidden; }
+  .map-page-hero .map-summary::after { position: absolute; right: -3.5rem; bottom: -4.5rem; width: 13rem; height: 13rem; border: 2px solid var(--ink); border-radius: 50%; content: ""; opacity: 0.18; }
+  .map-page-hero .map-summary > span { display: grid; width: 4.25rem; height: 4.25rem; place-items: center; border: 2px solid var(--ink); border-radius: 50%; background: var(--paper-strong); font-family: var(--mono); font-weight: 900; }
+  .map-page-hero .map-summary p { margin: 4rem 0 0; font-family: var(--serif); font-size: clamp(3rem, 7vw, 5.5rem); font-weight: 800; letter-spacing: -0.06em; }
+  .map-page-hero .map-summary small { display: block; max-width: 18rem; font-family: var(--mono); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; }
+  .membership .map-page-actions { margin-top: 1.25rem; }
+  .membership { padding-block: clamp(2rem, 5vw, 5rem); }
+  .membership .map-page-hero-grid { grid-template-columns: minmax(0, 1.3fr) minmax(21rem, 1fr); gap: clamp(2rem, 5vw, 5rem); }
+  .membership h1 { max-width: none; margin-bottom: 1.25rem; }
+  .membership-guide { scroll-margin-top: 4.5rem; padding-block: clamp(2.5rem, 5vw, 5rem); }
+  .membership-guide h2 { max-width: none; margin-bottom: 1.25rem; font-size: clamp(1.65rem, 3vw, 2.5rem); }
+  .map-page-recipe ol { padding-left: 1.25rem; margin: 0 0 1.5rem; }
+  .map-page-recipe li { margin-bottom: 1rem; padding-left: 0.5rem; }
+  .map-page-recipe li::marker { font-weight: 800; }
+  .membership-guide .map-page-proof ol { margin-top: 1rem; }
+  .membership-guide .map-page-proof li { grid-template-columns: 1.6rem 1fr; gap: 0.5rem; }
+  .map-page-proof li p { margin: 0; }
+  .map-page-source summary { cursor: pointer; font-weight: 700; padding-block: 0.8rem; }
   .map-page-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.75fr); border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper-strong); box-shadow: var(--shadow); overflow: hidden; }
   .map-page-recipe, .map-page-proof { padding: clamp(1.5rem, 4vw, 3rem); }
   .map-page-recipe { border-right: 2px solid var(--ink); }
@@ -150,7 +188,7 @@ const accent = buildMapToneColours[area.tone];
   .map-page-related-grid > a:hover { transform: translateY(-0.25rem); box-shadow: 0.35rem 0.35rem 0 var(--ink); }
   .map-page-related-grid span, .map-page-related-grid small { font-family: var(--mono); font-size: 0.68rem; font-weight: 800; text-transform: uppercase; }
   .map-page-related-grid strong { font-size: 1.2rem; }
-  @media (max-width: 900px) { .map-page-hero-grid, .map-page-grid { grid-template-columns: 1fr; } .map-page-recipe { border-right: 0; border-bottom: 2px solid var(--ink); } .map-page-related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 560px) { .map-page-hero aside { min-height: 17rem; } .map-page-related-grid { grid-template-columns: 1fr; } .map-page-related-grid > a { min-height: 8rem; } }
+  @media (max-width: 900px) { .map-page-hero-grid, .membership .map-page-hero-grid, .map-page-grid { grid-template-columns: minmax(0, 1fr); } .map-page-recipe { border-right: 0; border-bottom: 2px solid var(--ink); } .map-page-related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .membership .map-page-actions .button { width: 100%; } .map-page-hero .map-summary { min-height: 17rem; } .map-page-related-grid { grid-template-columns: 1fr; } .map-page-related-grid > a { min-height: 8rem; } }
   @media (prefers-reduced-motion: reduce) { .map-page-related-grid > a { transition: none; } }
 </style>

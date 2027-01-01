@@ -7,6 +7,8 @@ export type BuildMapArea = {
   title: string;
   outcome: string;
   control: string;
+  setup?: readonly string[];
+  developerNote?: string;
   sourcePaths: readonly string[];
   checks: readonly string[];
   tone: "coral" | "lime" | "blue" | "yellow";
@@ -114,17 +116,24 @@ export const buildMapAreas: readonly BuildMapArea[] = [
     id: "membership",
     number: "06",
     label: "Membership",
-    title: "Tie paid access to explicit member value.",
-    outcome: "Define plans, permissions and payment behaviour without trusting prices from the browser.",
-    control: "Admin → Billing → Memberships",
+    title: "Set up paid memberships",
+    outcome: "Free members can read messages. With a 30-day Plus plan, they can send them too. Set up this example in the admin panel and test it before launch.",
+    control: "Admin → Billing → Memberships List",
+    developerNote: "Calculate prices on the server, verify payment notifications and keep gateway secrets out of source control.",
+    setup: [
+      "On a private test site, open Billing → Default Membership Group. Choose a free plan for new members.",
+      "Under Memberships List, edit the free plan. Set Price and Duration to 0 (free, no expiry). Choose Yes for Read Mails and No for Send Mails.",
+      "Under Billing → Add Membership, create Plus. Choose Yes for both mail permissions, enter a price above 0 and set Duration to 30 days.",
+    ],
     sourcePaths: [
       "_protected/app/system/modules/payment/forms/MembershipForm.php",
-      "_protected/app/system/modules/payment/config/Permission.php",
+      "_protected/app/system/modules/mail/config/Permission.php",
     ],
     checks: [
-      "Verify plan visibility and entitlements separately.",
-      "Test successful, failed and repeated callbacks.",
-      "Keep gateway secrets out of the repository.",
+      "Sign in as a free member. Messages → Inbox should open. Messages → Compose should ask you to upgrade.",
+      "Try a failed test payment. The account should stay on the free plan.",
+      "Upgrade to Plus with a successful test payment. Send a message and confirm it arrives in the second account.",
+      "If your provider supports it, resend the same test payment notification. The expiry date should stay the same.",
     ],
     tone: "yellow",
   },
@@ -135,7 +144,9 @@ export const buildCustomizationRecipe = (area: BuildMapArea): string => [
   "",
   `Outcome: ${area.outcome}`,
   `Start in: ${area.control}`,
+  ...(area.setup ?? []).map((step) => `- ${step}`),
   "",
+  ...(area.developerNote ? [area.developerNote, ""] : []),
   "Inspect these source boundaries:",
   ...area.sourcePaths.map((path) => `- ${path}`),
   "",
