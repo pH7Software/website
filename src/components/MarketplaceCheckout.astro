@@ -50,7 +50,7 @@ const presetAmounts = [...new Set([product.pricing.minimum, ...product.pricing.o
                 checked={amount === product.pricing.suggested}
               />
               <span>
-                <strong>{formatUsd(amount)}</strong>
+                <strong>{formatUsd(amount)} USD</strong>
                 <small>{amount === product.pricing.minimum && amount !== product.pricing.suggested ? "Minimum" : contributionLabel(product, amount)}</small>
               </span>
             </label>

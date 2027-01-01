@@ -961,7 +961,7 @@ test("every catalogue product supports isolated payment, exact delivery and reco
     const worker = newWorker(client, { catalog: simulatedCatalog });
     assert.equal((await createOrder(worker, env, "catalogue-order-1234", body)).status, 201, release.id);
     assert.equal(client.state.lastPayload.purchase_units[0].custom_id, `${release.id}@${release.version}`);
-    assert.equal(client.state.lastPayload.purchase_units[0].amount.value, amount);
+    assert.deepEqual(client.state.lastPayload.purchase_units[0].amount, { currency_code: "USD", value: amount });
     assert.equal(client.state.lastPayload.payment_source.paypal.experience_context.return_url,
       `https://ph7builder.com/marketplace/${release.id}/?checkout=return`);
     const other = releases.find((item) => item.id !== release.id);
