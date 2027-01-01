@@ -7,8 +7,35 @@ const source = await readFile(new URL("../src/lib/operator-review.ts", import.me
 const {outputText} = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { brandPalettes, scheduleChecks, describeWorkload, reviewTime, reviewRenewals, reviewExpiries, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, outcomes, decisions, frequency, roles } =
+const { reviewAccess, hasRecurringWork, brandPalettes, scheduleChecks, describeWorkload, reviewTime, reviewRenewals, reviewExpiries, reviewSheet, compareActivation, interviewDraft, hasProposal, alternatives, workflows, outcomes, decisions, frequency, roles } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`);
+
+test("the access queue keeps unverified payments separate from confirmed errors", () => {
+  assert.deepEqual(reviewAccess(12, 3, 5, 2), { unresolved: 3, unverified: 3 });
+  assert.deepEqual(reviewAccess(1, 1, 0, 0), { unresolved: 0, unverified: 1 });
+  assert.deepEqual(reviewAccess(9, 0, 4, 4), { unresolved: 0, unverified: 0 });
+  assert.deepEqual(reviewAccess(0, 0, 0, 0), { unresolved: 0, unverified: 0 });
+  assert.throws(() => reviewAccess(5, 2, 4, 2), /each case once/);
+  assert.throws(() => reviewAccess(5, 1, 2, 3), /Corrected/);
+  for (const value of [-1, 0.5, NaN, Infinity, 1_000_001]) {
+    assert.throws(() => reviewAccess(value, 0, 0, 0), RangeError);
+    assert.throws(() => reviewAccess(10, value, 0, 0), RangeError);
+    assert.throws(() => reviewAccess(10, 1, value, 0), RangeError);
+    assert.throws(() => reviewAccess(10, 1, 1, value), RangeError);
+  }
+});
+
+test("price feedback requires a repeat problem, while a free result always counts", () => {
+  for (const weeks of [undefined, "none", "once", "unknown"]) {
+    assert.equal(hasRecurringWork(weeks), false);
+    assert.throws(() => interviewDraft("owner", "access", weeks, "budget", "done"));
+    const free = interviewDraft("owner", "access", weeks, undefined, "done");
+    assert.ok(free.includes(outcomes.done));
+    if (weeks === "none") assert.doesNotMatch(free, /last time|verify before|still takes work/);
+    assert.doesNotMatch(free, /US\$|trial|budget it|price/);
+  }
+  for (const weeks of ["repeat", "weekly"]) assert.equal(hasRecurringWork(weeks), true);
+});
 
 test("activation compares rates even when more members finish the step", () => {
   assert.deepEqual(compareActivation(50, 30, 70, 35), { previous: 60, recent: 50, change: -10, unfinished: 35, additional: 7 });
@@ -364,7 +391,7 @@ test("a private log measures each recurring task without carrying over calculato
     }
     assert.ok(sheet.includes(task === "signup" ? "Review on Jan 18, 2027" : "Review on Jan 11, 2027"));
     assert.match(sheet, /full month of comparable work/);
-    assert.match(sheet, /proposed US\$59 a month/);
+    assert.doesNotMatch(sheet, /US\$59|proposed price/);
     assert.doesNotMatch(sheet, /mailto:|@|https?:|trial|subscribe/i);
   }
 });
