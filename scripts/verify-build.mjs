@@ -403,7 +403,7 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
   const catalogue = await readFile(marketplaceIndex, "utf8");
   const guide = await readFile(marketplaceMarkdown, "utf8");
   const options = catalogue.match(/<section class="owner-options"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? "";
-  for (const destination of ["/tools/operator-review/#brand", "#check-compatibility", site.sponsorUrl]) {
+  for (const destination of ["/tools/operator-review/#brand", "/marketplace/#check-compatibility", "/tools/operator-review/#signup"]) {
     if (!options.includes(`href="${destination}"`)) {
       failures.add(`Missing Marketplace owner option for ${destination}`);
     }
@@ -654,6 +654,16 @@ for (const area of buildMapAreas) {
 
 if (await exists(path.join(dist, "build/index.html"))) {
   const buildPage = await readFile(path.join(dist, "build/index.html"), "utf8");
+  const activation = productManifests.find(product => product.id === "member-activation");
+  const showActivation = activation?.verification.status === "verified" && activation.purchasable;
+  for (const route of ["build", "marketplace"]) {
+    const html = await readFile(path.join(dist, route, "index.html"), "utf8");
+    if (!html.includes('href="/tools/operator-review/#signup"') ||
+        !html.includes('href="/marketplace/#check-compatibility"') ||
+        html.includes('href="/marketplace/member-activation/#workflow-preview"') !== Boolean(showActivation)) {
+      failures.add(`Check the self-service paths and module availability on /${route}/`);
+    }
+  }
   if (!buildPage.includes("No account. No AI API. No idea stored or transmitted.")) failures.add("Build page is missing its local-only privacy disclosure");
   if (!buildPage.includes("A customised production business takes further engineering")) failures.add("Build page is missing the production-readiness boundary");
   if (!buildPage.includes("data-share-card-canvas") || !buildPage.includes("Only the public product name and audience above can appear")) failures.add("Build page is missing the privacy-conscious share card");

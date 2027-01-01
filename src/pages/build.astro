@@ -2,28 +2,30 @@
 import ArrowIcon from "../components/ArrowIcon.astro";
 import BuildDesignPreview from "../components/BuildDesignPreview.astro";
 import ShareCardBuilder from "../components/ShareCardBuilder.astro";
-import ServiceOffers from "../components/ServiceOffers.astro";
+import OwnerOptions from "../components/OwnerOptions.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { communityEventsPreviewProduct as eventsAddOn } from "../data/marketplace";
+import { communityEventsPreviewProduct as eventsAddOn, marketplaceProducts } from "../data/marketplace";
 import { site } from "../data/site";
-import { buildAgents, exampleBuildIdeas, maximumIdeaLength, nomadBuildIdea } from "../lib/build-prompt";
+import { exampleBuildIdeas, productPreviews } from "../data/product-previews";
+import { buildAgents, maximumIdeaLength } from "../lib/build-prompt";
 import { formatUsd } from "../lib/marketplace.mjs";
 
+const defaultIdea = productPreviews[0].prompt;
 const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
 ---
 
 <BaseLayout
-  title="Build your dating app with AI"
+  title="Build a dating or community site with AI"
   description="Preview a look for your dating site, matchmaking service or social community, then turn your idea into a free coding-agent prompt and a portable pH7Builder blueprint."
   path="/build/"
 >
   <header class="build-header shell">
     <div>
       <p class="eyebrow">Product blueprint workbench</p>
-      <h1>Give your idea a look of its own.</h1>
+      <h1>Who will your community bring together?</h1>
     </div>
     <div>
-      <p class="lede">Try a look for your first member screen. Then take a free blueprint and a build prompt into Codex, Claude Code or your preferred coding agent.</p>
+      <p class="lede">Pick a niche and describe one thing your members need to do. Get a free blueprint and a prompt for your coding agent to build and test that first interaction.</p>
       <a class="text-link" href="#build-input-title">Write my build brief<ArrowIcon /></a>
     </div>
   </header>
@@ -48,18 +50,18 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
         </details>
 
         <form id="build-form">
-          <label for="application-idea">What do you want to build?</label>
-          <textarea id="application-idea" name="idea" rows="9" maxlength={maximumIdeaLength} required>{nomadBuildIdea}</textarea>
-          <p class="field-help"><span data-character-count>{nomadBuildIdea.length}</span> / {maximumIdeaLength} characters</p>
-
           <div class="example-ideas" aria-labelledby="example-ideas-title">
-            <p id="example-ideas-title">Try an example</p>
+            <p id="example-ideas-title">Choose an example or write your own</p>
             <div>
-              {exampleBuildIdeas.map(({ label, idea, concept }) => (
-                <button type="button" data-example={idea} data-concept={concept}>{label}</button>
+              {exampleBuildIdeas.map(({ label }, index) => (
+                <button type="button" data-example={index}>{label}</button>
               ))}
             </div>
           </div>
+
+          <label for="application-idea">Who needs your site, and what will they do first?</label>
+          <textarea id="application-idea" name="idea" rows="11" maxlength={maximumIdeaLength} required>{defaultIdea}</textarea>
+          <p class="field-help"><span data-character-count>{defaultIdea.length}</span> / {maximumIdeaLength} characters</p>
 
           <p class="field-help"><a href="/build/nomad-connections/">Reproduce the travel dating example with sample profiles</a></p>
 
@@ -146,18 +148,17 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
       <div class="section-heading">
         <div>
           <p class="eyebrow">Choose your path</p>
-          <h2 id="build-help-title">Build independently or bring in experienced help.</h2>
+          <h2 id="build-help-title">What does your first group need?</h2>
         </div>
-        <p>The free path remains complete. Professional work is optional and scoped around a real launch or product requirement.</p>
+        <p>Start with the free tools. If a task keeps coming up, try a module with sample data and check your site versions.</p>
       </div>
-      <ServiceOffers />
-      <p class="service-disclaimer">Professional prices are starting points in USD. Final scope, availability and responsibilities are agreed before work begins. Your own coding-agent, hosting and third-party service costs are separate.</p>
+      <OwnerOptions products={marketplaceProducts} />
     </div>
   </section>
 </BaseLayout>
 
 <script>
-  import { productPreviews } from "../data/product-previews";
+  import { exampleBuildIdeas, productPreviews } from "../data/product-previews";
   import {
     buildAgents,
     generateBuildBlueprint,
@@ -284,7 +285,7 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
     accent.value = plan.brandAccent;
     notes.value = plan.designNotes;
     if (events) events.checked = Boolean(plan.communityEventsUrl);
-    applyExamplePreview(productPreviews.find((example) => example.prompt === plan.idea) ?? productPreviews[0]);
+    applyExamplePreview(previewForIdea(plan.idea));
     ideaField.value = plan.idea;
     ideaField.dispatchEvent(new Event("input", { bubbles: true }));
     selectTab(tabs[0]);
@@ -301,15 +302,22 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
     }
   };
 
+  const previewForIdea = (idea: string) => {
+    const concept = exampleBuildIdeas.find((example) => example.idea === idea)?.concept;
+    return productPreviews.find((preview) => preview.id === concept) ?? productPreviews[0];
+  };
+
   root?.querySelectorAll<HTMLButtonElement>("[data-example]").forEach((button) => {
     button.addEventListener("click", () => {
-      if (ideaField) {
-        ideaField.value = button.dataset.example ?? "";
-        const example = productPreviews.find((concept) => concept.id === button.dataset.concept);
-        if (example) applyExamplePreview(example);
-        ideaField.dispatchEvent(new Event("input", { bubbles: true }));
-        ideaField.focus();
-      }
+      if (!ideaField) return;
+      const current = ideaField.value.trim();
+      const edited = current && !exampleBuildIdeas.some((example) => example.idea === current);
+      if (edited && !window.confirm("Replace your current idea with this example?")) return;
+
+      ideaField.value = exampleBuildIdeas[Number(button.dataset.example)].idea;
+      applyExamplePreview(previewForIdea(ideaField.value));
+      ideaField.dispatchEvent(new Event("input", { bubbles: true }));
+      ideaField.focus();
     });
   });
 
@@ -369,7 +377,7 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
   .build-header { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(20rem, 0.6fr); align-items: end; gap: clamp(1.25rem, 6vw, 6rem); padding-block: clamp(2.5rem, 5vw, 5rem); }
   .build-header h1 { max-width: 14ch; margin-bottom: 0; }
   .build-header .lede { margin-bottom: 1rem; }
-  .field-help, .privacy-note, .service-disclaimer { color: var(--ink-soft); font-size: 0.86rem; }
+  .field-help, .privacy-note { color: var(--ink-soft); font-size: 0.86rem; }
   .builder-space { display: grid; gap: clamp(2rem, 5vw, 4rem); }
   .builder-shell { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper-strong); box-shadow: var(--shadow); overflow: hidden; }
   .builder-form-panel, .builder-output-panel { min-width: 0; padding: clamp(1.25rem, 4vw, 2.5rem); }
@@ -391,7 +399,7 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
   .example-ideas { padding: 1rem 0 1.5rem; border-top: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); }
   .example-ideas > p { margin-bottom: 0.6rem; font-weight: 800; }
   .example-ideas > div { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-  .example-ideas button { padding: 0.5rem 0.65rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--paper-strong); font-size: 0.78rem; font-weight: 700; }
+  .example-ideas button { padding: 0.5rem 0.65rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--paper-strong); font-size: 0.84rem; font-weight: 700; min-height: 2.75rem; }
   fieldset { padding: 1.25rem 0 0; border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); }
   legend { margin-bottom: 0.75rem; }
   .agent-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
@@ -420,7 +428,6 @@ const eventsPath = eventsAddOn ? `/marketplace/${eventsAddOn.id}/` : undefined;
   .output-note li + li { margin-top: 0.4rem; }
   .build-explanation h2 { max-width: 14ch; }
   .build-explanation p:not(.eyebrow) { color: var(--ink-soft); font-size: 1.1rem; }
-  .service-disclaimer { max-width: 54rem; margin: 2rem 0 0; }
   @media (max-width: 900px) { .build-header, .builder-shell { grid-template-columns: 1fr; } .builder-form-panel { border-right: 0; border-bottom: 2px solid var(--ink); } }
   @media (max-width: 560px) { .agent-options { grid-template-columns: 1fr; } .builder-form-panel, .builder-output-panel { padding: 1rem; } .tool-actions { display: grid; } }
 </style>

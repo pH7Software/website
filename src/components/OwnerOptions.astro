@@ -1,5 +1,4 @@
 ---
-import { site } from "../data/site";
 import { type MarketplaceProduct } from "../data/marketplace";
 import { formatUsd } from "../lib/marketplace.mjs";
 
@@ -9,10 +8,11 @@ interface Props {
 
 const { products } = Astro.props;
 const available = products.filter(product => product.verification.status === "verified" && product.purchasable);
+const activation = available.find(product => product.id === "member-activation");
 const minimum = Math.min(...available.map(product => product.pricing.minimum));
 ---
 
-<section class="owner-options" aria-label="Compare free tools, modules and monthly support">
+<section class="owner-options" aria-label="Compare free tools and optional modules">
   <div>
     <p class="cost">Free core</p>
     <h2>Make it yours</h2>
@@ -23,13 +23,14 @@ const minimum = Math.min(...available.map(product => product.pricing.minimum));
     <p class="cost">{available.length ? `From ${formatUsd(minimum)} USD · Pay once` : "Module previews"}</p>
     <h2>Add a feature</h2>
     <p>Choose a module for a specific job. Check your versions before paying. {available.length > 0 && "The minimum buys the full module."}</p>
-    <a href="#check-compatibility">Check my versions</a>
+    <a href="/marketplace/#check-compatibility">Check my versions</a>
   </div>
-  <div id="maintainer">
-    <p class="cost">Optional · Monthly</p>
-    <h2>Talk to the maintainer</h2>
-    <p>Stuck on a launch decision? Choose priority support ($77 USD/month) or a monthly 45-minute call with {site.author.firstName} ($245 USD/month).</p>
-    <a href={site.sponsorUrl} rel="noopener noreferrer">See monthly plans on GitHub</a>
+  <div>
+    <p class="cost">Free check</p>
+    <h2>Where do members stop?</h2>
+    <p>Compare two signup weeks. See how many members confirmed their email or sent a first message.</p>
+    <a href="/tools/operator-review/#signup">Check signup progress</a>
+    {activation && <a href={`/marketplace/${activation.id}/#workflow-preview`}>Preview the optional photo step</a>}
   </div>
 </section>
 

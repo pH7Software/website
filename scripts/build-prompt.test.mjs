@@ -94,6 +94,21 @@ test("the execution prompt preserves multiline product requirements", () => {
   assert.match(prompt, /Do not deploy to production/);
 });
 
+test("the agent rehearses the niche journey and keeps pricing research separate from billing", () => {
+  const idea = "Help a graduate find a mentor. Test association sponsorship.";
+  for (const agent of buildAgents) {
+    const input = { idea, agentId: agent.id };
+    const restored = reopenBuildBlueprint(generateBuildBlueprint(input));
+    assert.equal(restored.idea, idea);
+    const prompt = generateBuildPrompt(restored);
+    assert.ok(prompt.includes(idea));
+    assert.match(prompt, /first-week test[\s\S]+observable sign of success/);
+    assert.match(prompt, /If the brief mentions revenue[\s\S]+willingness to pay before building checkout/);
+    assert.match(prompt, /Run the first-week test from Step 1 with fictional accounts/);
+    assert.match(prompt, /Do not deploy to production, purchase services, configure live payments/);
+  }
+});
+
 test("customer punctuation remains text inside a clearly delimited idea", () => {
   const prompt = generateBuildPrompt({ idea: '<script>alert("no")</script> & friends', agentId: "cursor" });
 

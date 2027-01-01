@@ -276,8 +276,9 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
       </div>
       <div id="offer" hidden>
         <h2>Would you use pH7Builder Growth Engine every week?</h2>
-        <p>I’m exploring <span id="proposal"></span>. You’d set it up yourself, with email support. You can keep using this check for free.</p>
-        <p>My proposed price is <strong>US${monthlyPrice} a month for one production site</strong>. I’m considering a 14-day trial without a card, followed by an explicit choice to subscribe. You could cancel online and keep access through the paid period. This is a proposal. There’s nothing to buy here.</p>
+        <p>I’m exploring <span id="proposal"></span>. Your site would prepare it automatically. You’d review the exceptions and decide what to do. The manual check stays free.</p>
+        <p>Would you save <strong>US${monthlyPrice} a month</strong> on one production site? Compare the time you spend now with the work you’d still do. Count time spent checking mistakes.</p>
+        <p>This is a proposal. I’m considering a 14-day trial without a card. You’d decide whether to subscribe afterwards and could cancel online with access through the paid period.</p>
         <div id="follow-up" hidden>
           <label class="review-toggle">
             <input type="checkbox" id="compare-volume" aria-controls="monthly-counts" />
@@ -877,6 +878,7 @@ const editorDocs = hasHomepageEditor ? releaseSourceUrl + "/docs" : site.docsUrl
     job.value = shortcut;
   }
   startTask();
+  if (shortcut === "signup") job.scrollIntoView({ block: "center" });
 </script>
 
 <style>
