@@ -33,7 +33,5 @@ And don’t forget to keep your <strong>social dating webapp</strong> the <stron
 
 <strong><a href="/free-online-dating-builder/">pH7CMS (pH7Builder)</a> is the world's leading dating software, 100% free and open source </strong>🚀
 
-[give_form id="3968"]
-
 Good luck with your online community! 🍀
 <a href="https://github.com/pH-7" rel="noopener noreferrer">Pierre</a> 😊
