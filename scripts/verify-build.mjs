@@ -631,7 +631,12 @@ if (await exists(path.join(dist, "index.html"))) {
   if (!homepage.includes("Build it yourself") || !homepage.includes("Work with the creator")) failures.add("Homepage does not expose the independent and professional paths");
   if (!homepage.includes("pH7Builder, formerly pH7CMS") || !homepage.includes("PHP " + phpRange) || !homepage.includes("MySQL (8.4 LTS recommended)")) failures.add("Homepage does not expose the current product identity and requirements");
   if (!homepage.includes("data-map-card") || !homepage.includes(`/blob/v${currentRelease}/_protected/app/system/`)) failures.add("Homepage build map is missing its visual card or version-pinned source links");
-  if (!homepage.includes('href="/build-map/trust/"') || !homepage.includes("Share this area")) failures.add("Homepage build map is missing its public share pages");
+  for (const area of buildMapAreas) {
+    const guideLinks = homepage.match(new RegExp(`<a [^>]*href="/build-map/${area.id}/"[^>]*>`, "g")) ?? [];
+    if (!guideLinks.some((link) => link.includes("data-share-area")) || !guideLinks.some((link) => !link.includes("data-share-area"))) {
+      failures.add(`${area.label} needs a direct guide link and a share action on the homepage`);
+    }
+  }
   if (!homepage.includes('"SoftwareApplication"') || !homepage.includes('"SoftwareSourceCode"') || !homepage.includes('"Organization"')) failures.add("Homepage structured data does not identify the software and publisher entities");
   if (!homepage.includes('"alternateName":"pH7CMS"') || !currentRelease || !homepage.includes(`"softwareVersion":"${currentRelease}"`)) failures.add("Homepage structured data does not identify the former name and published version");
 }
