@@ -68,10 +68,14 @@ ${page.body.trim()}
 export const getStaticPaths: GetStaticPaths = async () => {
   const articles = await getCollection("articles", ({ data }) => !data.draft && !(data.slug in legacyRedirects));
   return [
-    ...agentPages.map((page) => ({
-      params: { agentPath: markdownRouteForPage(page.path) },
-      props: { kind: "page", page } satisfies Props,
-    })),
+    ...agentPages.flatMap((page) => {
+      const route = markdownRouteForPage(page.path);
+      const paths = page.path === "/ai-builders/" ? [route, "agents"] : [route];
+      return paths.map((agentPath) => ({
+        params: { agentPath },
+        props: { kind: "page", page } satisfies Props,
+      }));
+    }),
     ...articles.map((article) => ({
       params: { agentPath: `${routeSegment(article.data.slug)}/index` },
       props: { kind: "article", article } satisfies Props,
