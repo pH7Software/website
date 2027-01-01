@@ -19,6 +19,4 @@ The template will also be more focus on the "dating" niche and a little bit less
 
 I'll post screenshots of the new dating template on the blog as soon as possible.
 
- 
-
 Stay tuned!

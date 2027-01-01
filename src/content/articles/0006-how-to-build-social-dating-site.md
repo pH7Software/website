@@ -1,8 +1,9 @@
 ---
-title: "How to build and customize a social networking / dating site"
-description: "A great YouTuber (GeekZone) made a YouTube course that teaches you how to setup and configure correctly pH7CMS for your next social dating web app. The tutorial he made is…"
+title: "How to customise the signup experience for a social site"
+description: "Try a simpler signup journey with a community name, a clear first action and two test accounts."
 slug: "how-to-build-social-dating-site"
 publishedAt: "2021-12-04T01:58:26Z"
+updatedAt: "2027-01-02T00:00:00Z"
 sourceType: "post"
 sourceUrl: "https://ph7builder.com/how-to-build-social-dating-site/"
 categories: ["Dating Business", "News", "Social Business", "pH7CMS"]
@@ -11,9 +12,16 @@ historical: true
 featured: false
 draft: false
 ---
-A great YouTuber (GeekZone) made a YouTube course that teaches you how to setup and configure correctly pH7CMS for your next social dating web app. The tutorial he made is brilliant and I thought it would be nice to share it with you today 😊
+This post originally pointed to a third-party pH7CMS course. The embedded lessons are missing from the archive. Here’s an exercise you can follow on a [local installation](/get-started/#local-evaluation).
 
-Enjoy your community dating web app 😍
-And have a great day! ☀️
+## Give members a reason to introduce themselves
 
-The channel of GeekZone, Middle East: <a href="https://youtube.com/channel/UCAQRcrXnbjLF2NUEi8Ys6QQ" rel="noopener noreferrer">https://youtube.com/channel/UCAQRcrXnbjLF2NUEi8Ys6QQ</a>
+Imagine a community for photographers. Replace a generic welcome with a specific question, such as “Which part of town would you like to photograph this weekend?” Use the [community planner](/build/) to write down who can see the answer and what a member can do next.
+
+## Try it on a phone
+
+Use the [branding preview](/tools/operator-review/#brand) to compare your logo and button colours. Then open your test site at phone width. Can someone read the invitation and reach the signup button without scrolling sideways?
+
+## Check the first reply
+
+[Send a test message](/tools/operator-review/#membership) suggesting a public photo walk. Read the message as the second person and check whether they can reply. You can [try a sample vote](/showcase/) to see how a group might choose the next walk.

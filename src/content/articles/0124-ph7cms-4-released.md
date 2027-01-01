@@ -17,7 +17,7 @@ Hope you are doing well today! 😉
 
 In my case I got a really good news to announce you :) (that's the reason of this post 😁).
 
-Yaaay! pH7CMS 4.0 has just been released (and available in your client area if you hold <a href="/startup-kit-social-business/">pH7CMS Pro</a>).
+Yaaay! pH7CMS 4.0 has just been released (and available in your client area if you hold pH7CMS Pro).
 
 As you might noticed, since last year I'm now working on <a href="/ph7cms-the-best-powerful-tool-for-dating-business/">two/three weeks sprint</a> and for now one month, pH7CMS is now using a <a href="/new-versioning-system/">new versioning system</a> which make the development much more efficient.
 <h3>So... What's the news in pH7CMS 4.0?</h3>

@@ -28,6 +28,30 @@ function checkLegacyContent(content, relative) {
   if (residue) failures.add(`Legacy editor markup in ${relative}: ${residue[0]}`);
 }
 
+// The shared header and footer can make an empty article look complete.
+function checkArticleBody(html, relative) {
+  const body = html.match(/<div\b[^>]*class="article-content prose"[^>]*>(.*?)<\/div>\s*<(?:aside|footer)\b/s)?.[1];
+  if (!body) {
+    failures.add("Missing article body: " + relative);
+    return;
+  }
+  const text = body.replace(/<[^>]*>/g, " ").replace(/&nbsp;|\s+/gi, " ").trim();
+  if (!text || /^(?:This entry is retained so links from the former |coming soon[.!]?\s*$|lorem ipsum dolor sit amet)/i.test(text)) {
+    failures.add("Empty or placeholder article: " + relative);
+  }
+  if (/<a\b[^>]*\shref\s*=[^>]*>(?:\s|&nbsp;)*<\/a>/i.test(body)) failures.add("Empty article link: " + relative);
+  if (/<p\b[^>]*>(?:\s|&nbsp;)*<\/p>/i.test(body)) failures.add("Empty article paragraph: " + relative);
+  if (/\b(?:this video (?:explains|shows)|short video showing|first screenshot of|tutorial video, you will see)\b/i.test(text) &&
+      !/<(?:video|iframe|img)\b|href=["'][^"']*(?:youtube\.com|youtu\.be|vimeo\.com|\.mp4|\.webm)\b/i.test(body)) {
+    failures.add("Article refers to missing media: " + relative);
+  }
+  const missingForm = /(?:newsletter (?:box|form) below|(?:the )?(?:form|box) below to subscribe|below ["“]Keep in Touch["”] form)/i;
+  if (missingForm.test(text) && !/<form\b/i.test(body)) failures.add("Missing subscription form: " + relative);
+  if (/\shref=["']\/(?:memberships|order|pro|startup-kit-social-business|coupon-promo-code|contact|get)\/?["']/i.test(body)) {
+    failures.add("Retired order or contact link in article: " + relative);
+  }
+}
+
 const requiredFiles = [
   ".nojekyll",
   ".well-known/ard.json",
@@ -202,7 +226,10 @@ for (const file of htmlFiles) {
       failures.add(`${relative} is missing a release navigation target`);
     }
   }
-  if (html.includes("class=\"article-byline\"")) articlePages += 1;
+  if (html.includes("class=\"article-byline\"")) {
+    articlePages += 1;
+    checkArticleBody(html, relative);
+  }
 
   if (!isRedirect) {
     await checkPreview(html, relative);
@@ -235,6 +262,25 @@ for (const file of htmlFiles) {
       : undefined;
   if (markdownFile && await exists(markdownFile) && !/<link\s+[^>]*rel=["']alternate["'][^>]*type=["']text\/markdown["'][^>]*>/i.test(html)) {
     failures.add(`Missing Markdown alternate link: ${relative}`);
+  }
+
+  for (const [tag] of html.matchAll(/<img\b[^>]*>/gi)) {
+    const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1];
+    if (!/\salt=["'][^"']*["']/i.test(tag)) failures.add("Missing image alt attribute: " + relative);
+    if (!src) {
+      failures.add("Missing image source: " + relative);
+      continue;
+    }
+    let image;
+    try {
+      image = new URL(src, pageUrlFor(file));
+    } catch {
+      failures.add("Invalid image URL in " + relative + ": " + src);
+      continue;
+    }
+    if (image.origin !== productionOrigin) continue;
+    const found = pathCandidates(image.pathname).some(candidate => !candidate.endsWith(".html") && allFiles.includes(candidate));
+    if (!found) failures.add("Broken image in " + relative + ": " + src);
   }
 
   const hrefPattern = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;

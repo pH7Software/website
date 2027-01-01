@@ -17,9 +17,7 @@ Today is a great day especially for you but also for me, because I'm so happy to
 
 So, I am so exciting today to do it for YOU! Remember, you have got only one limited life, nobody will give you a new one, so you have to enjoy it! ;)
 
-This will be also very good for your <strong><a href="/startup-kit-social-business/">Social Dating Web App</a></strong>!
-
- 
+This will be also very good for your <strong>Social Dating Web App</strong>!
 
 Here's 13 <strong>(really) Secret Tips to be Better, Smarter, more Effective and to Finally enjoy YOUR Life</strong>!!! (it really works, ... in any case, for me it does!)
 <ol>

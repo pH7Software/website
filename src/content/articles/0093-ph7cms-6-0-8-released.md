@@ -39,7 +39,6 @@ You can download this new version <a href="https://sourceforge.net/projects/ph7s
   <li>Add a banner on your website or on social media.</li>
   <li>"<strong>Star</strong>" the <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">Github repo</a>.</li>
   <li>Give <a href="https://sourceforge.net/projects/ph7socialdating/reviews" rel="noopener noreferrer">sweet reviews</a>.</li>
-   <li>Buy <a href="/startup-kit-social-business/">pH7CMS Pro</a>.</li>
   <li>Support the project through <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">GitHub</a></li>
 </ul>
 

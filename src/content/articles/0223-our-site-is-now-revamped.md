@@ -14,6 +14,4 @@ draft: false
 You have certainly seen that on our Facebook,
 Now our site is revamped! We hope that you will love this new version!
 
- 
-
 Hope you're gonna like it ;) Enjoy!

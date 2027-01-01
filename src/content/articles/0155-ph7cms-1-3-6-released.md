@@ -23,7 +23,6 @@ As mentioned on my previous post concerning <a href="/ph7-social-dating-cms-1-3-
   <li>Set another IP by default than the local ones (e.g. 127.0.0.1) for the install sample data. So you can now create a new user through the registration form your local machine directly after the installation without getting "registration batch not allowed" error</li>
   <li>Several other minor bugfixes and nice improvements</li>
 </ul>
- 
 
 Hope this new version will make your life and your business/startup always much easier ;)
 

@@ -40,7 +40,7 @@ Please also don't forget to nominate "<strong>pH7CMS</strong>" to the final <a h
 
 <em>Stay tuned and be with us!</em>
 
-For those who hold <a href="/pro/">pH7CMS Pro</a>: Since this version got a LOT of modifications, please wait until the next minor release to upgrade your current website (this is just a precaution).
+For those who hold pH7CMS Pro: Since this version got a LOT of modifications, please wait until the next minor release to upgrade your current website (this is just a precaution).
 
 Take care,
 Pierre-Henry

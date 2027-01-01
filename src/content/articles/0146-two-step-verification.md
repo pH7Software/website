@@ -19,10 +19,4 @@ Available for the Admins (of course, the most important!), Users and Affiliates!
 
 This will give you the best and optimal security and good reputation for your online website!
 
- 
-
- 
-
 <p>Enjoy it and tell your feedback and "<strong>Start"</strong> to follow the <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">pH7CMS Github Repo</a>! ;)</p>
-
-<a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer"></a>

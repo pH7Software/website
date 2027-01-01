@@ -21,6 +21,6 @@ Like I did for <a href="/over-14k-people-have-downloaded-ph7cms-1-1/">pH7CMS 1.1
 
 And almost 50K of people already downloaded pH7CMS since the first version.
 
-Finally (and if you want), please remember that the best way to support the evolution of this Free and <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">Open Source Dating Web App Builder</a>, is to subscribe to <strong><a href="/get/">pH7CMS Pro</a></strong>.
+You can follow the [open-source project on GitHub](https://github.com/pH7Software/pH7-Social-Dating-CMS).
 
 Stay tuned and be with us! :)

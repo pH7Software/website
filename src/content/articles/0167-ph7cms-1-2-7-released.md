@@ -19,7 +19,7 @@ The Benchmark feature for developers (visible when the <a href="/doc/en/how-to-s
 
 pH7CMS 1.2.7 has better intuitive search experiences thanks to SISE Solution to give the best user experience on your dating site!
 
-The CSV User Importer (located in the Admin Panel -&gt; User -&gt; Import Users) has also been completely rewritten. Now you'll be able to importer users much easier with CSV (or txt) files. And this feature is a <a href="/pro/">Premium Modules</a>!
+The CSV User Importer (located in the Admin Panel -&gt; User -&gt; Import Users) has also been completely rewritten. Now you'll be able to importer users much easier with CSV (or txt) files. And this feature is a Premium Modules!
 
 As a <strong>Local Dating Site Bilder</strong>, this option needed to be added. Now users can find local users directly on the top menu on every pages for better and more "intuitive" dates...
 
@@ -31,11 +31,9 @@ A better security has also been added (although the other one was already very g
 
 Finally since this version, pH7CMS is developed with <a href="http://php.net/archive/2015.php#id2015-12-03-1" rel="noopener noreferrer">PHP 7+</a> and pH7CMS 1.2.7 has also some changed to be compatible with this latest major PHP version.
 
- 
-
 To update your site to this new 1.2.7 version, as the pH7CMS's database doesn't have any change, you just need to overwrite the new files to your current installation in order to update your site (and not upload _install/ folder). Please make a backup of your site before and adding up your modification after.
 
-If you need help with a current release, review the <a href="/get-started/">current pH7Builder support options</a>.
+If you need help with a current release, review the <a href="/doc/">current pH7Builder documentation</a>.
 
 Also, in order to make the new update clean, please remove the following folder/file:
 <i>/_protected/library/Service/Stripe/</i>
@@ -43,9 +41,7 @@ Also, in order to make the new update clean, please remove the following folder/
 
 Hope you will like it ;)
 
-P.S. If you still don't have <a href="/pro/">pH7CMS Pro</a>, you can download and test the trial basic version on <a href="http://sourceforge.net/projects/ph7socialdating/" rel="noopener noreferrer">Sourceforge</a>.
-
- 
+[Try the current release locally](/get-started/#local-evaluation) with two fictional accounts.
 
 Have an amazing day and happy Christmas! :)
 See you :D

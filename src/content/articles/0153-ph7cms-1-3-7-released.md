@@ -27,7 +27,5 @@ Hi guys! Today I'm again very pleased to announce a great new pH7CMS version (pl
   <li>Several other minor bugs fixed</li>
 </ul>
 
- 
-
-Again, I hope this new 1.3.7 version will make your life and your <a href="/startup-kit-social-business/">social business</a> easier and more profitable ;)
+Again, I hope this new 1.3.7 version will make your life and your social business easier and more profitable ;)
 See you very soon for some other exciting posts, here on pH7CMS's blog!

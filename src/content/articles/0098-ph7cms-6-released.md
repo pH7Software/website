@@ -32,7 +32,7 @@ Today I'm so glad to announce the release of <strong>pH7CMS 6.0, WoW</strong>.
    <li>A LOT of improvements in the code, fix a bunch of legacy code, etc. These changes will make developers' life easier.</li>
    <li>Tidied up HTML files' indentation for nicer and cleaner code (for "note", "blog", "video" and "picture" modules).</li>
    <li>A few typos have been fixed.</li>
-   <li>For people who don't have <a href="/get">pH7CMS Pro</a>, "Powered By" link in emails has been fixed and now visible.</li>
+   <li>For people who don't have pH7CMS Pro, "Powered By" link in emails has been fixed and now visible.</li>
    <li>Better user input validation for "note" module (to avoid SEO spam from your users).</li>
    <li>With some web browsers, if a user ticked "Remember Me" checkbox, it wasn't possible to logout from the site. Now fixed.</li>
    <li>The IP Geolocation database has been updated.</li>
@@ -46,7 +46,7 @@ P.S. Don't forget to help "<strong>pH7CMS, Social Dating Open Source Project</st
 <h3>Spread the pH7CMS Love</h3>
 
 Help us to make pH7CMS the best and share it with your friends, colleagues, and others..
-Add a banner on your site or an image to share on social media? Star <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">our Github</a>, give <a href="https://sourceforge.net/projects/ph7socialdating/reviews" rel="noopener noreferrer">nice reviews</a>, <a href="/startup-kit-social-business/">buy pH7CMS Pro</a>, support the project through <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">GitHub</a>, word-of-mouth, etc.
+Add a banner on your site or an image to share on social media? Star <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">our Github</a>, give <a href="https://sourceforge.net/projects/ph7socialdating/reviews" rel="noopener noreferrer">nice reviews</a>, support the project through <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">GitHub</a>, word-of-mouth, etc.
 
 Take care &amp; see you!
 

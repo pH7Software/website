@@ -1,6 +1,6 @@
 ---
-title: "pH7CMS license now available through Monthly Payment!"
-description: "Hello everyone! Today, I am very pleased to announce you the release of the pH7CMS Monthly License ! This license is much more affordable, as it cost only £12.85 and…"
+title: "The 2014 monthly pH7CMS licence announcement"
+description: "The 2014 announcement of the monthly pH7CMS licence. The introductory discount and the legacy membership order page have been retired."
 slug: "ph7cms-license-available-through-monthly-payment"
 publishedAt: "2014-10-02T02:40:25Z"
 sourceType: "post"
@@ -13,8 +13,9 @@ draft: false
 ---
 Hello everyone!
 
-Today, I am very pleased to announce you the release of the <strong>pH7CMS Monthly License</strong>!
-This license is much more affordable, as it cost only £12.85 and offers exactly the same services as the permanent license!
+The monthly pH7CMS licence was introduced in October 2014.
+The original announcement priced the monthly plan at £12.85. It included the same services as the permanent licence.
 
-<strong>To celebrate that</strong>, we are offering for a <strong>very short period</strong> a discount of <strong>29.90% off</strong> and <strong>will be applied on all monthly payments</strong> (recurring). The coupon is: <em>THANKSMONTHLY</em>. To get an idea, for example, if you keep your license during one year, the discount will save you exactly £46.08. So, you understand it, to enjoy it, be quick!
-You can now buy it on the <a href="/memberships/">membership page</a>.
+The 29.90% introductory discount applied to each monthly payment. The example in the announcement estimated savings of £46.08 over one year. The offer has ended.
+
+See the [current open-source release](/get-started/) and [optional modules](/marketplace/).

@@ -21,10 +21,7 @@ We are currently working on a template 100% responsive and compatible on all mod
   <li>Maintenance is much easier</li>
   <li>Features are not restricted unlike "Mobile Version", which is a very basic version of the classic desktop website and users are often confused about it.</li>
 </ul>
- 
 
 Mobile versions are therefore become obsolete since CSS3. Indeed, before CSS3, it wasn't possible to set up responsive designs because "media queries" weren't exist before. As pH7CMS wants always based on latest technologies, we decided to take this step! ;)
-
- 
 
 Finally, it will also increase your SEO/visibility. Indeed, mobile-friendly pages are more important than ever and <a href="http://googlewebmastercentral.blogspot.be/2014/11/helping-users-find-mobile-friendly-pages.html" rel="noopener noreferrer">Google has understood it</a> very well.

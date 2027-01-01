@@ -13,7 +13,7 @@ draft: false
 ---
 Hi You!
 
-Today I just want to be very generous with you by giving you <strong>a HUGE DISCOUNT</strong> for Black Friday only available for the most generous <a href="/startup-kit-social-business/">pH7CMS One-Time License</a>.
+Today I just want to be very generous with you by giving you <strong>a HUGE DISCOUNT</strong> for Black Friday only available for the most generous pH7CMS One-Time License.
 
 - Firstly, because this discount is really likely to be <strong>the last discount we will do</strong> (please note that the cost and the time spend for developing pH7CMS is much higher than the regular price we always offer here).
 

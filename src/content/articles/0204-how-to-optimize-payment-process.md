@@ -21,6 +21,4 @@ In the next versions of pH7CMS, "<em>1.2 and 1.3</em>", the payment system will 
 
 pH7CMS will also manage alone the cancellation PayPal payments (and stopping them automatically), trial prices and shrugging automatically the memberships, etc.
 
- 
-
 Stay tuned!

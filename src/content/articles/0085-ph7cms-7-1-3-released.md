@@ -35,7 +35,7 @@ Help us to make pH7CMS, the BEST Social Dating Web Builder, and share it with yo
 
 Add a banner to your website or an image to share on social medias.
 
-Star <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">our Github repo</a>, give <a href="https://sourceforge.net/projects/ph7socialdating/reviews" rel="noopener noreferrer">nice reviews</a>, <a href="/memberships/">buy pH7CMS Pro</a>, support the project through <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">GitHub</a>, word-of-mouth, <a href="https://github.com/pH7Software" rel="noopener noreferrer">contribute to pH7CMS</a> (like what <a href="https://github.com/EricForever21" rel="noopener noreferrer">Eric</a> did for the Spanish translation).
+Star <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">our Github repo</a>, give <a href="https://sourceforge.net/projects/ph7socialdating/reviews" rel="noopener noreferrer">nice reviews</a>, support the project through <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS" rel="noopener noreferrer">GitHub</a>, word-of-mouth, <a href="https://github.com/pH7Software" rel="noopener noreferrer">contribute to pH7CMS</a> (like what <a href="https://github.com/EricForever21" rel="noopener noreferrer">Eric</a> did for the Spanish translation).
 
 See you, take care, and enjoy your web app! :)
 

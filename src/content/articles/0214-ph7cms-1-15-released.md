@@ -16,7 +16,7 @@ Hi everyone!
 Today, you will certainly be very happy (at work, with your colleagues, friends, family, ...) and the day will seems totally wonderful. You're probably wondering why (and people close to you will ask you very soon too!).
 In reality, it's very simple! The reason is that the latest version of <a href="/ph7cms-1-15-the-most-stable-version/">pH7CMS is released</a>.
 
-Yeah, finally you're not dreaming! You can download and install it right now or upgrade your current site if have the our exclusive "<a href="/memberships/">Prenium membership</a>".
+At the time, existing site owners could upgrade through a premium membership. For today’s downloads, use the [installation page](/get-started/).
 
 Enjoy it and again have an amazing day! You all deserve it!
 

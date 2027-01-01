@@ -19,7 +19,5 @@ Indeed, in spring 2015, I'm inaugurating the first release of your favorite dati
 
 The 1.1.8 version will include minor bug fixes, some code optimizations, incorporation of the new <a href="/software-hizup-becomes-ph7cms/">pH7CMS domain name</a>  and SEO optimization, especially the addition of <a href="https://support.google.com/webmasters/answer/189077" rel="noopener noreferrer">hreflang</a> attribute for multilingual websites! :)
 
- 
-
 Regards,
 Pierre-Henry

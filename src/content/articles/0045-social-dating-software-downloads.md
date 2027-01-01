@@ -23,7 +23,7 @@ YES!!!, The pH7Builder’s statistics from <a href="https://sourceforge.net/proj
 
 <h3>So, What’s the Good News? 😆</h3>
 
-Well, the leading open source social dating software has now been download by over 88,519 users 🎉 Don't miss your change, and <a href="/get">download it straight away</a> today! 🔥
+Well, the leading open source social dating software has now been download by over 88,519 users 🎉 Don't miss your change, and <a href="/get-started/">download it straight away</a> today! 🔥
 
 <h3>Some of the latest reviews received on Sourceforge 🌟</h3>
 

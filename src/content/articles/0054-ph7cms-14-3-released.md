@@ -1,6 +1,6 @@
 ---
 title: "pH7Builder v14.3 Released! 🤗"
-description: "*pH7 Social Dating Builder, v14.3 has just been released. Many improvements and bug fixes have been done. Some issues that have been solved can be found here:…"
+description: "pH7Builder 14.3 included improvements and bug fixes. See the resolved issues and compare changes with version 14.0."
 slug: "ph7cms-14-3-released"
 publishedAt: "2018-10-26T22:17:02Z"
 sourceType: "post"
@@ -11,7 +11,7 @@ historical: true
 featured: false
 draft: false
 ---
-<strong>*pH7 Social Dating Builder, v14.3</strong> has just been released. Many improvements and bug fixes have been done.
+<strong>pH7 Social Dating Builder, v14.3</strong> has just been released. Many improvements and bug fixes have been done.
 
 Some issues that have been solved can be found here: <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/milestone/7" rel="noopener noreferrer">https://github.com/pH7Software/pH7-Social-Dating-CMS/milestone/7</a>
 

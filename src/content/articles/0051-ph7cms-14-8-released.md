@@ -30,8 +30,6 @@ Hopefully, you will appreciate this new release.
 
 Full Github Changelog from <a href="/ph7cms-14-7-released/">v14.7</a> to this version: <a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/compare/14.7.0...14.8.0" rel="noopener noreferrer">https://github.com/pH7Software/pH7-Social-Dating-CMS/compare/14.7.0...14.8.0</a>
 
-<a href="https://github.com/pH7Software/pH7-Social-Dating-CMS/compare/14.7.0...14.8.0" rel="noopener noreferrer"></a>
-
 I wish you ALL the very BEST with your <strong>social community platform</strong> or your <strong>dating webapp</strong> 😉
 
 Best,

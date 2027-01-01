@@ -23,6 +23,4 @@ If you too, you are going on holiday, then "Happy Holidays" ;)
 
 Good luck with your <strong><a href="/dating-startup-by-step/">Social Dating Business</a></strong> and keep working well under palm trees in New Zealand, Australia or anywhere else!
 
- 
-
 See you soon! :)
