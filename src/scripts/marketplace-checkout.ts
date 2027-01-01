@@ -3,7 +3,7 @@ import { orderIdPattern, recoveryOrderStorageKey } from "./purchase-recovery-han
 import { checkoutStorageKey, findCheckout, type PendingCheckout } from "../lib/checkout-order";
 
 import { contributionMessage, isContributionAllowed, isMarketplaceCheckoutReady, isPayPalApprovalUrl, maximumContribution, normalizeUsdAmount } from "../lib/marketplace.mjs";
-import type { preparePayPalSession } from "./paypal-button";
+import type { loadPayPalSessionFactory } from "./paypal-button";
 
 type MarketplaceApiConfig = {
   enabled: boolean;
@@ -59,7 +59,7 @@ let preparingCheckout = false;
 let returnedCheckout: ReturnType<typeof findCheckout> = null;
 let verifyingPayment = false;
 const paypalButton = panel?.querySelector<HTMLElement>("[data-paypal-v6]");
-let sdkSession: Awaited<ReturnType<typeof preparePayPalSession>> = null;
+let createSession: Awaited<ReturnType<typeof loadPayPalSessionFactory>> = null;
 let activeAttempt: { orderId?: string } | undefined;
 const minimum = Number(panel?.dataset.minimum ?? "0");
 const suggested = Number(panel?.dataset.suggested ?? "0");
@@ -101,8 +101,8 @@ const updateAmount = () => {
     contributionFeedback.textContent = contributionMessage({ amount: amount ?? "", minimum, suggested });
   }
   if (contributionFields) contributionFields.disabled = preparingCheckout;
-  if (paypalButton) paypalButton.hidden = !sdkSession || !checkoutReady || !isPayable;
-  if (submit) submit.hidden = !checkoutReady || Boolean(sdkSession && isPayable);
+  if (paypalButton) paypalButton.hidden = !createSession || !checkoutReady || !isPayable;
+  if (submit) submit.hidden = !checkoutReady || Boolean(createSession && isPayable);
   if (submit) submit.disabled = submit.hidden || !isPayable || preparingCheckout;
 };
 
@@ -400,53 +400,55 @@ async function enableSdkButton(clientId: string) {
     updateAmount();
   };
   const useHostedCheckout = (message: string) => {
-    if (!sdkSession) return;
-    sdkSession = null;
+    if (!createSession) return;
+    createSession = null;
     restore(message);
     if (submit && !submit.hidden && !submit.disabled) submit.focus({ preventScroll: true });
   };
   try {
-    const { preparePayPalSession } = await import("./paypal-button");
-    const session = await preparePayPalSession(clientId, {
-      onApprove({ orderId }) {
-        if (!sdkSession || !activeAttempt) return;
-        if (!activeAttempt.orderId || activeAttempt.orderId !== orderId) {
-          restore("This approval could not be matched to your order. Use purchase recovery if needed.");
-          return;
-        }
-        activeAttempt = undefined;
-        const receiptUrl = new URL(location.href);
-        receiptUrl.searchParams.set("checkout", "return");
-        receiptUrl.searchParams.set("token", orderId);
-        location.assign(receiptUrl.href);
-      },
-      onCancel() {
-        if (activeAttempt) restore("Checkout cancelled.");
-      },
-      onError() {
-        if (activeAttempt) useHostedCheckout("Check your PayPal activity before trying again with the standard button.");
-      },
-    });
+    const { loadPayPalSessionFactory } = await import("./paypal-button");
+    const factory = await loadPayPalSessionFactory(clientId);
     // The buyer may already have used the hosted button while the SDK was loading.
-    if (!session || preparingCheckout || offer?.hidden || !checkoutReady) return;
-    sdkSession = session;
+    if (!factory || preparingCheckout || offer?.hidden || !checkoutReady) return;
+    createSession = factory;
     paypalButton.addEventListener("click", async () => {
       const amount = selectedAmount();
-      if (preparingCheckout || offer?.hidden || !sdkSession || !isPayableAmount(amount)) return;
+      if (preparingCheckout || offer?.hidden || !createSession || !isPayableAmount(amount)) return;
       if (!beginCheckout()) return;
-      // A cancelled attempt can finish creating its order after the buyer retries.
+      // Bind callbacks to this click so late events cannot reset a newer checkout.
       const attempt: { orderId?: string } = {};
       activeAttempt = attempt;
-      const order = createCheckoutOrder(amount).then(({ orderId }) => {
-        attempt.orderId = orderId;
-        return { orderId };
-      });
+      let order: Promise<{ orderId: string }> | undefined;
       try {
-        await Promise.all([sdkSession.start({ presentationMode: "auto" }, order), order]);
+        const session = createSession({
+          onApprove({ orderId }) {
+            if (activeAttempt !== attempt) return;
+            if (!attempt.orderId || attempt.orderId !== orderId) {
+              restore("This approval could not be matched to your order. Use purchase recovery if needed.");
+              return;
+            }
+            activeAttempt = undefined;
+            const receiptUrl = new URL(location.href);
+            receiptUrl.searchParams.set("checkout", "return");
+            receiptUrl.searchParams.set("token", orderId);
+            location.assign(receiptUrl.href);
+          },
+          onCancel() {
+            if (activeAttempt === attempt) restore("Checkout cancelled.");
+          },
+          onError() {
+            if (activeAttempt === attempt) useHostedCheckout("Check your PayPal activity before trying again with the standard button.");
+          },
+        });
+        order = createCheckoutOrder(amount).then(({ orderId }) => {
+          attempt.orderId = orderId;
+          return { orderId };
+        });
+        await Promise.all([session.start({ presentationMode: "auto" }, order), order]);
       } catch {
         if (activeAttempt === attempt) useHostedCheckout("PayPal could not open. You can continue with the standard PayPal button.");
         // The SDK can fail before it starts waiting for the Worker response.
-        await order.catch(() => {});
+        await order?.catch(() => {});
       }
     });
     updateAmount();
@@ -462,7 +464,7 @@ form?.addEventListener("submit", async (event) => {
     showStatus("Checkout is temporarily paused.");
     return;
   }
-  if (sdkSession) return;
+  if (createSession) return;
   const amount = selectedAmount();
   if (!isPayableAmount(amount)) {
     showStatus(contributionMessage({ amount: amount ?? "", minimum, suggested }));

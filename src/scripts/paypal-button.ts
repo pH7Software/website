@@ -14,7 +14,7 @@ type PayPalSdk = {
   }>;
 };
 
-export async function preparePayPalSession(clientId: string, callbacks: Callbacks) {
+export async function loadPayPalSessionFactory(clientId: string) {
   const script = document.createElement("script");
   script.src = "https://www.sandbox.paypal.com/web-sdk/v6/core";
   await new Promise<void>((resolve, reject) => {
@@ -26,5 +26,6 @@ export async function preparePayPalSession(clientId: string, callbacks: Callback
   if (!sdk) return null;
   const instance = await sdk.createInstance({ clientId, components: ["paypal-payments"], pageType: "checkout" });
   const methods = await instance.findEligibleMethods({ currencyCode: "USD" });
-  return methods.isEligible("paypal") ? instance.createPayPalOneTimePaymentSession(callbacks) : null;
+  if (!methods.isEligible("paypal")) return null;
+  return (callbacks: Callbacks) => instance.createPayPalOneTimePaymentSession(callbacks);
 }

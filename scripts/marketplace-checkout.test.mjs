@@ -56,7 +56,7 @@ async function openCheckout({ start, loadSession, sdkEnabled = true, environment
     const host = environment === "sandbox" ? "www.sandbox.paypal.com" : "www.paypal.com";
     return Response.json({ orderId, approvalUrl: `https://${host}/checkoutnow?token=${orderId}` });
   };
-  const sdk = { preparePayPalSession: loadSession ?? (async (_clientId, callbacks) => ({
+  const sdk = { loadPayPalSessionFactory: loadSession ?? (async () => (callbacks) => ({
     start: (_options, order) => start(callbacks, order),
   })) };
   runInNewContext(script, {
@@ -118,12 +118,25 @@ test("a slow SDK cannot replace a hosted checkout already in progress", async ()
   const adapter = Promise.withResolvers();
   const page = await openCheckout({ loadSession: () => adapter.promise });
   page.form.dispatchEvent(new Event("submit"));
-  adapter.resolve({ start() { assert.fail("Hosted checkout already started"); } });
+  adapter.resolve(() => ({ start() { assert.fail("Hosted checkout already started"); } }));
   await settle();
   assert.equal(page.button.hidden, true);
   assert.equal(page.submit.hidden, false);
   assert.deepEqual(page.calls, ["/v1/orders"]);
   assert.equal(page.redirects.length, 1);
+});
+
+test("a failed SDK session setup restores hosted checkout before requesting an order", async () => {
+  const page = await openCheckout({
+    loadSession: async () => () => { throw new Error("Session unavailable"); },
+  });
+  page.button.dispatchEvent(new Event("click"));
+  await settle();
+  assert.deepEqual(page.calls, []);
+  assert.equal(page.button.hidden, true);
+  assert.equal(page.submit.hidden, false);
+  assert.equal(page.submit.disabled, false);
+  assert.equal(page.submit.focused, true);
 });
 
 test("blocked tab storage stops the PayPal button before an order and permits a later retry", async () => {
@@ -233,6 +246,27 @@ test("a cancelled order arriving after a retry cannot replace the new order", as
     "https://example.test/marketplace/release-rehearsal/?checkout=return&token=TESTORDER0002",
   ]);
 });
+
+for (const lateEvent of ["onApprove", "onCancel", "onError"]) {
+  test(`a late ${lateEvent} from a cancelled session cannot interrupt the buyer’s retry`, async () => {
+    const attempts = [];
+    const page = await openCheckout({
+      start(callbacks, order) { attempts.push({ callbacks, order }); },
+    });
+    page.button.dispatchEvent(new Event("click"));
+    const cancelled = await attempts[0].order;
+    attempts[0].callbacks.onCancel();
+    page.button.dispatchEvent(new Event("click"));
+    const current = await attempts[1].order;
+    attempts[0].callbacks[lateEvent](cancelled);
+    assert.deepEqual(page.redirects, []);
+    attempts[1].callbacks.onApprove(current);
+    assert.deepEqual(page.calls, ["/v1/orders", "/v1/orders"]);
+    assert.deepEqual(page.redirects, [
+      "https://example.test/marketplace/release-rehearsal/?checkout=return&token=TESTORDER0002",
+    ]);
+  });
+}
 
 test("only the matching approval can return to the receipt for verification", async () => {
   const unmatched = await checkout(async (callbacks, order) => {

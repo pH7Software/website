@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { preparePayPalSession } from "../src/scripts/paypal-button.ts";
+import { loadPayPalSessionFactory } from "../src/scripts/paypal-button.ts";
 
 test("the v6 button loads only PayPal Sandbox and checks USD eligibility", async (t) => {
   const callbacks = { onApprove() {}, onError() {}, onCancel() {} };
@@ -34,10 +34,10 @@ test("the v6 button loads only PayPal Sandbox and checks USD eligibility", async
     assert.deepEqual(options, { clientId: "test-public-id", components: ["paypal-payments"], pageType: "checkout" });
     return instance;
   } } };
-  assert.equal(await preparePayPalSession("test-public-id", callbacks), session);
+  assert.equal((await loadPayPalSessionFactory("test-public-id"))(callbacks), session);
   assert.equal(loadedUrl, "https://www.sandbox.paypal.com/web-sdk/v6/core");
   eligible = false;
-  assert.equal(await preparePayPalSession("test-public-id", callbacks), null);
+  assert.equal(await loadPayPalSessionFactory("test-public-id"), null);
   loadFails = true;
-  await assert.rejects(preparePayPalSession("test-public-id", callbacks), /unavailable/);
+  await assert.rejects(loadPayPalSessionFactory("test-public-id"), /unavailable/);
 });
