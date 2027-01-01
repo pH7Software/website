@@ -12,6 +12,11 @@ const articles = defineCollection({
     updatedAt: z.coerce.date().optional(),
     sourceType: z.enum(["post", "page", "release"]),
     releaseStatus: z.enum(["published", "unreleased"]).optional(),
+    example: z.object({
+      title: z.string(),
+      body: z.string(),
+      preview: z.literal("buttons").optional(),
+    }).optional(),
     sourceUrl: z.url().optional(),
     categories: z.array(z.string()).default([]),
     tags: z.array(z.string()).default([]),

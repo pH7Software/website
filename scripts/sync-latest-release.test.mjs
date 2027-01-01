@@ -12,6 +12,12 @@ const release = {
   releaseUrl: "https://github.com/pH7Software/pH7-Social-Dating-CMS/releases/tag/v20.1.0",
 };
 
+test("a standalone release date never replaces the changelog summary", () => {
+  const article = buildReleaseArticle(release, "# pH7Builder 20.1.0\n\n9 January 2027\n\nTest signup before launch.");
+  assert.match(article, /description: "Test signup before launch\."/);
+  assert.ok(article.includes("9 January 2027\n\nTest signup before launch."));
+});
+
 test("release metadata uses the stable tag and UTC publication date", () => {
   const source = `latestRelease: "20.0.1",
 latestReleaseDate: "26 November 2026",

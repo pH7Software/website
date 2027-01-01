@@ -1,8 +1,12 @@
 ---
 title: "pH7Builder 20.3.0"
-description: "With pH7Builder 20.3.0 you can change your homepage colours and wording while keeping the layout."
+description: "Change your homepage headings and button colours without editing your theme. Check how many new members hear back in their first week."
 slug: "release-notes-20-3-0"
 publishedAt: "2026-12-28T08:00:10Z"
+example:
+  preview: "buttons"
+  title: "A homepage for walkers"
+  body: "Change the signup label to “Join the club” in General → Visitor headings. Pick a button colour in Customisation, then preview the page on your phone before publishing."
 sourceType: "release"
 releaseStatus: "published"
 sourceUrl: "https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/v20.3.0/docs/RELEASE_NOTES_20.3.0.md"
@@ -12,11 +16,11 @@ historical: false
 featured: false
 draft: false
 ---
-With pH7Builder 20.3.0 you can change your homepage colours and wording while
-keeping the layout. The admin dashboard also shows how many new members sent
-a first message and heard back within their first week.
-
 ## What changed
+
+**What happens after someone joins?** With Mail enabled, the admin dashboard
+counts new members who sent a first message and heard back in their first week.
+Compare two complete signup weeks without reading anyone’s messages.
 
 - Edit the homepage headings and sign-in and signup labels for each language
   in **General → Visitor headings**. Set button colours in **Customisation**.
@@ -24,9 +28,7 @@ a first message and heard back within their first week.
 - Try a different layout, logo or cover in [Smart Design Studio](https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/v20.3.0/docs/SMART_DESIGN_STUDIO.md).
   Save a private draft, preview it on a phone or desktop, then publish or
   restore the previous appearance. The editor is optional.
-- Compare two complete signup weeks, see which members still need approval
-  and check first-week replies when Mail is enabled. The report uses local
-  counts and leaves message contents private.
+- Check which members still need approval on the admin dashboard.
 - Review upcoming membership expiries and check the starting plan’s message
   permissions before inviting members. [Membership payments](https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/v20.3.0/docs/PAYMENT_INTEGRATIONS.md)
   are one-time purchases. PayPal is the supported checkout. Stripe stays disabled.
@@ -42,5 +44,3 @@ Upgrading from 20.2.0 needs no schema migration. Restore a backup on staging,
 check your theme and optional modules, and follow the
 [upgrade guide](https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/v20.3.0/docs/UPGRADING.md#2030-from-202x). For a fresh installation, use
 the versioned ZIP and its checksum in the [Quick Start](https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/v20.3.0/docs/QUICK_START.md).
-
-Release date: 28 December 2026.

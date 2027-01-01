@@ -23,6 +23,8 @@ export const site = {
     linkedinUrl: "https://www.linkedin.com/in/ph7enry/",
   },
   sponsorUrl: "https://github.com/sponsors/pH-7",
+  patreonUrl: "https://www.patreon.com/c/ph7cms",
+  koFiUrl: "https://ko-fi.com/phenry",
   contactEmail: "hello@ph7builder.com",
   latestRelease: "20.3.0",
   latestReleaseDate: "28 December 2026",

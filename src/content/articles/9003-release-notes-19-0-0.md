@@ -1,8 +1,11 @@
 ---
 title: "pH7Builder 19.0.0 — Release Notes"
-description: "The REVOLUTIONARY major release for stability, security, PHP 8 compatibility, installation and everyday administration."
+description: "The homepage is easier to read on small screens. Members can still browse profiles if location lookup fails."
 slug: "release-notes-19-0-0"
 publishedAt: "2026-08-28T00:00:00Z"
+example:
+  title: "Signing in on the trail"
+  body: "Open the club homepage on a small phone. Check that returning walkers can read the sign-in area over the cover photo."
 sourceType: "release"
 releaseStatus: "published"
 sourceUrl: "https://github.com/pH7Software/pH7-Social-Dating-CMS/blob/18.x/docs/RELEASE_NOTES_19.0.0.md"

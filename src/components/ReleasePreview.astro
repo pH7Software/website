@@ -1,0 +1,118 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+type Props = { data: CollectionEntry<"articles">["data"] };
+const { data } = Astro.props;
+const colours = ["Lime", "Violet", "Coral"];
+---
+
+<figure>
+  <div class="window">
+    <div class="window-bar" aria-hidden="true">
+      <i></i><i></i><i></i><span>trail-club.example</span>
+    </div>
+    <img fetchpriority="high" src="/images/trail-club.webp" width="1120" height="448" alt="Two walkers watching the sunset from a mountain ridge" />
+    {data.example?.preview === "buttons" ? (
+      <>
+        <div class="welcome">
+          <strong>Find a walking partner</strong>
+          <span>Join the club</span>
+        </div>
+        <fieldset>
+          <legend class="sr-only">Choose a signup button colour for this example</legend>
+          <span aria-hidden="true">Try a button colour</span>
+          {colours.map((name, index) => (
+            <label>
+              <input type="radio" name="preview-colour" value={name} checked={index === 0} />
+              <span class="sr-only">{name}</span>
+            </label>
+          ))}
+        </fieldset>
+      </>
+    ) : (
+      <div class="scenario">
+        <strong>{data.example?.title ?? "Before you update Trail Club"}</strong>
+        <p>{data.example?.body ?? "Restore a backup on a test site. Try joining as a new walker and replying as an existing member before you update the live community."}</p>
+      </div>
+    )}
+  </div>
+  <figcaption>Trail Club · Example community</figcaption>
+</figure>
+
+<style>
+  figure { margin: 0; min-width: 0; }
+  .window {
+    border: 2px solid var(--ink);
+    border-radius: 1rem;
+    background: var(--paper-strong);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .window-bar {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .7rem 1rem;
+    background: var(--blue-soft);
+    border-bottom: 2px solid var(--ink);
+    font: 700 .75rem var(--mono);
+  }
+  i { width: .7rem; height: .7rem; border: 1px solid; border-radius: 50%; background: var(--coral); }
+  i:nth-child(2) { background: var(--yellow); }
+  i:last-of-type { background: var(--lime); }
+  .window-bar span { margin: auto; padding-right: 2.9rem; }
+  img { display: block; width: 100%; height: auto; }
+  .scenario, .welcome { padding: clamp(1rem, 2vw, 1.5rem); }
+  strong { font: bold clamp(1.5rem, 2.3vw, 2rem)/1.1 var(--serif); letter-spacing: -.035em; }
+  .scenario p { margin: .65rem 0 0; }
+  .welcome, fieldset { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+  .welcome span {
+    font-weight: 800;
+    padding: .55rem 1.1rem;
+    background: var(--lime);
+    border: 2px solid;
+    border-radius: 2rem;
+  }
+  fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: .6rem 1.25rem;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+    font-size: .88rem;
+    font-weight: 700;
+    gap: .15rem;
+  }
+  fieldset > span { margin-right: auto; }
+  label { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; cursor: pointer; }
+  input {
+    appearance: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0;
+    background: var(--lime);
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  input:checked { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink); }
+  input:focus-visible { outline-offset: 6px; }
+  input[value="Violet"], .window:has(input[value="Violet"]:checked) .welcome span { background: #5634bd; color: white; border-color: var(--ink); }
+  input[value="Coral"], .window:has(input[value="Coral"]:checked) .welcome span { background: var(--coral); }
+  figcaption { margin-top: 1.15rem; font: .75rem/1.5 var(--mono); color: var(--ink-soft); text-align: center; }
+  @media (max-width: 480px) {
+    .welcome { flex-direction: column; align-items: stretch; text-align: center; }
+    fieldset { padding-inline: .8rem; }
+    .window-bar span { padding-right: 0; }
+  }
+  @media (max-width: 380px) {
+    fieldset { justify-content: center; }
+    fieldset > span { flex-basis: 100%; text-align: center; }
+  }
+  @media print {
+    fieldset { display: none; }
+    .window { box-shadow: none; }
+  }
+  @media (forced-colors: active) { input { appearance: auto; } }
+</style>
