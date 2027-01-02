@@ -1,16 +1,6 @@
 ---
 import { monthlyHelp } from "../data/services";
 import { site } from "../data/site";
-import { type MarketplaceProduct } from "../data/marketplace";
-import { formatUsd } from "../lib/marketplace.mjs";
-
-interface Props {
-  products: readonly MarketplaceProduct[];
-}
-
-const { products } = Astro.props;
-const available = products.filter(product => product.verification.status === "verified" && product.purchasable);
-const minimum = Math.min(...available.map(product => product.pricing.minimum));
 ---
 
 <section class="owner-options" aria-label="Compare free tools, modules and monthly support">
@@ -21,9 +11,9 @@ const minimum = Math.min(...available.map(product => product.pricing.minimum));
     <a href="/tools/operator-review/#brand">Try my colours</a>
   </div>
   <div>
-    <p class="cost">{available.length ? `From ${formatUsd(minimum)} USD · Pay once` : "Module previews"}</p>
-    <h2>Add a feature</h2>
-    <p>Choose a module for a specific job. Check your versions before paying. {available.length > 0 && "The minimum buys the full module."}</p>
+    <p class="cost">Official modules</p>
+    <h2>Check your setup</h2>
+    <p>Compare the pH7Builder and PHP versions on your server with each module’s requirements.</p>
     <a href="#check-compatibility">Check my versions</a>
   </div>
   <div id="maintainer">

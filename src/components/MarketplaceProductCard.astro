@@ -1,4 +1,5 @@
 ---
+import { demoFor } from "../data/marketplace-previews";
 import ArrowIcon from "./ArrowIcon.astro";
 import { coreCompatibilityLabel, phpCompatibilityLabel } from "../data/marketplace";
 import type { MarketplaceProduct } from "../data/marketplace";
@@ -15,6 +16,7 @@ const canPurchase = isVerified && product.purchasable;
 const availability = marketplaceAvailability(product);
 const path = `/marketplace/${product.id}/`;
 const titleId = `module-${product.id}`;
+const demo = canPurchase ? demoFor(product) : undefined;
 ---
 
 <article id={anchorId} class="marketplace-card" aria-labelledby={titleId}>
@@ -22,8 +24,13 @@ const titleId = `module-${product.id}`;
     <span class="card-category">{product.category}</span>
     <span class:list={["release-state", { verified: canPurchase }]}>{availability.label}</span>
   </div>
-  <h3 id={titleId}><a href={path}>{product.name}</a></h3>
-  <p class="card-summary">{product.summary}</p>
+  <h3 id={titleId} tabindex="-1"><a href={path}>{product.name}</a></h3>
+  <p class="card-summary">{demo?.summary ?? product.summary}</p>
+  {demo && (
+    <a class="text-link card-demo" href={`${path}#${demo.target}`}>
+      {demo.action}<ArrowIcon />
+    </a>
+  )}
   <p class="card-compatibility">pH7Builder {coreCompatibilityLabel(product)} <span>·</span> PHP {phpCompatibilityLabel(product)}
     <a id={`version-result-${product.id}`} class="version-result" href="#check-compatibility" hidden></a>
   </p>
@@ -51,7 +58,7 @@ const titleId = `module-${product.id}`;
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: clamp(1.35rem, 2.1vw, 1.85rem);
+    padding: clamp(1.15rem, 1.8vw, 1.5rem);
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--paper-strong);
@@ -70,16 +77,20 @@ const titleId = `module-${product.id}`;
     gap: .65rem;
     flex-wrap: wrap;
   }
-  .marketplace-card-meta { margin-bottom: 1.2rem; }
+  .marketplace-card-meta { margin-bottom: .9rem; }
   .card-category { color: var(--ink-soft); font-family: var(--mono); font-size: .73rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
   .release-state { display: inline-flex; align-items: center; gap: .4rem; color: var(--ink-soft); font-size: .75rem; font-weight: 650; }
   .release-state::before { content: ""; width: .46rem; height: .46rem; border-radius: 50%; background: var(--blue); }
   .release-state.verified::before { background: var(--lime-dark); }
-  .marketplace-card h3 { margin: 0 0 .65rem; font-size: clamp(1.42rem, 2.1vw, 1.75rem); line-height: 1.2; letter-spacing: -.035em; }
+  .marketplace-card h3 { overflow-wrap: anywhere; scroll-margin-top: 7rem; margin: 0 0 .65rem; font-size: clamp(1.42rem, 2.1vw, 1.75rem); line-height: 1.2; letter-spacing: -.035em; }
+  .marketplace-card:has(h3:target) { outline: 3px solid var(--blue); outline-offset: 3px; }
   .marketplace-card h3 a { color: inherit; text-decoration: none; }
   .marketplace-card h3 a:hover, .marketplace-card h3 a:focus-visible { text-decoration: underline; text-decoration-color: var(--coral); text-underline-offset: .15em; }
-  .card-summary { margin: 0 0 1.5rem; color: var(--ink-soft); font-size: 1rem; line-height: 1.6; }
-  .card-compatibility { margin: auto 0 1rem; color: var(--ink-soft); font-size: .8rem; line-height: 1.5; }
+  .card-summary { margin: 0 0 .3rem; color: var(--ink-soft); font-size: 1rem; line-height: 1.6; }
+  .card-demo { margin-top: auto; width: fit-content; min-height: 2.75rem; max-width: 100%; color: var(--ink); font-size: .94rem; }
+  .card-demo:hover { color: var(--blue); }
+  .card-demo + .card-compatibility { margin-top: .3rem; }
+  .card-compatibility { margin: auto 0 .85rem; color: var(--ink-soft); font-size: .8rem; line-height: 1.5; }
   .card-compatibility span { margin-inline: .15rem; }
   .version-result:not([hidden]) {
     display: block;
@@ -90,7 +101,7 @@ const titleId = `module-${product.id}`;
     text-decoration: underline;
     text-underline-offset: .18em;
   }
-  .marketplace-card-footer { border-top: 1px solid var(--line); padding-top: 1rem; }
+  .marketplace-card-footer { border-top: 1px solid var(--line); padding-top: .85rem; }
   .card-price { display: grid; gap: .15rem; }
   .card-price strong { color: var(--ink); font-size: 1.35rem; line-height: 1.2; }
   .card-price span { color: var(--ink-soft); font-size: .82rem; line-height: 1.35; }

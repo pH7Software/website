@@ -474,9 +474,9 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
           || !html.includes('data-version-reminder hidden') || !html.includes('href="#check-compatibility"')) {
           failures.add(`Missing version check or reminder for ${product.id}`);
         }
-        const card = cards.find((item) => item.includes(`href="${route}"`)) ?? "";
+        const priceCard = card ?? "";
         const { minimum, suggested } = product.pricing;
-        const amounts = card.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+        const amounts = priceCard.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
         const presets = html.match(/<fieldset\b[^>]*aria-describedby="contribution-feedback"[^>]*>([\s\S]*?)<\/fieldset>/)?.[1] ?? "";
         if (!amounts.includes(`${formatUsd(minimum)} USD minimum`)
           || (suggested > minimum && !amounts.includes(`${formatUsd(suggested)} USD suggested`))
@@ -490,8 +490,15 @@ if (await exists(marketplaceIndex) && await exists(marketplaceMarkdown)) {
       const previewAttribute = product.id === "community-events-mini" ? "data-event-preview"
         : product.id === "community-polls" ? "data-poll-preview"
           : ["member-activation", "membership-reconciliation", "moderation-casework", "release-rehearsal"].includes(product.id) ? "data-workflow-preview" : null;
-      if (eligible && previewAttribute && !html.includes(previewAttribute)) {
-        failures.add(`Marketplace product page is missing its interactive example: ${product.id}`);
+      if (eligible && previewAttribute) {
+        const target = previewAttribute.slice("data-".length);
+        if (!html.includes(previewAttribute) || !html.includes(`id="${target}"`)
+          || !card?.includes(`href="${route}#${target}"`)) {
+          failures.add(`Missing interactive example or direct demo link for ${product.id}`);
+        }
+        if (!catalogue.includes(`href="#module-${product.id}"`) || !card?.includes(`id="module-${product.id}"`)) {
+          failures.add(`Missing task shortcut or matching module title for ${product.id}`);
+        }
       }
       if (!hasUpdateCheck(html, 'id="installation-title"', "<ol") || (eligible && !receiptHasUpdateCheck(html))) {
         failures.add(`Marketplace must distinguish updates from a first install on the product page and receipt: ${product.id}`);

@@ -1,3 +1,5 @@
+import type { MarketplaceProduct } from "./marketplace";
+
 export type PreviewState = {
   label: string;
   status: string;
@@ -26,9 +28,9 @@ export const marketplacePreviews: Readonly<Record<string, ModulePreview>> = {
     title: "Find differences before you act",
     instruction: "Compare three fictional payment report entries.",
     states: [
-      { label: "Missing payment", status: "Critical · no local payment", tone: "attention", facts: [{ label: "PayPal", value: "Completed · $25 USD" }, { label: "Local payment", value: "No matching record" }, { label: "Review", value: "Investigate the transaction" }], explanation: "Identify a completed provider payment without a matching local record before resolving a member’s access question." },
-      { label: "Refund", status: "Critical · provider reversal", tone: "attention", facts: [{ label: "PayPal", value: "Refunded" }, { label: "Local payment", value: "Matching record" }, { label: "Member group", value: "Premium" }], explanation: "See a refunded payment alongside current access. The module leaves any membership decision to you." },
-      { label: "Matching payment", status: "Matching record", tone: "positive", facts: [{ label: "PayPal", value: "Completed · $25 USD" }, { label: "Local payment", value: "Completed · $25 USD" }, { label: "Member group", value: "Expected group" }], explanation: "The sample record has matching amount, currency and membership access, so no discrepancy is flagged." },
+      { label: "Missing payment", status: "Critical · no local payment", tone: "attention", facts: [{ label: "PayPal", value: "Completed · $25 USD" }, { label: "Local payment", value: "No matching record" }, { label: "Review", value: "Investigate the transaction" }], explanation: "Check the transaction ID and export dates in PayPal before deciding whether to change access." },
+      { label: "Refund", status: "Critical · provider reversal", tone: "attention", facts: [{ label: "PayPal", value: "Refunded" }, { label: "Local payment", value: "Matching record" }, { label: "Member group", value: "Premium" }], explanation: "Check the original payment and any linked refunds in PayPal. The report leaves the membership decision to you." },
+      { label: "Matching payment", status: "Matching record", tone: "positive", facts: [{ label: "PayPal", value: "Completed · $25 USD" }, { label: "Local payment", value: "Completed · $25 USD" }, { label: "Member group", value: "Expected group" }], explanation: "The amount, currency and group match in this example. Check the original PayPal transaction before changing access." },
     ],
   },
   "moderation-casework": {
@@ -50,3 +52,47 @@ export const marketplacePreviews: Readonly<Record<string, ModulePreview>> = {
     ],
   },
 };
+
+// Use the same demo target in the catalogue and the product header.
+const demoGuides: Record<string, { task: string; summary: string; action: string }> = {
+  "community-events-mini": {
+    task: "Plan a meetup",
+    summary: "Set a limit for a free meetup. Members can reserve or cancel a spot. You can see how many places are left.",
+    action: "Try an RSVP",
+  },
+  "community-polls": {
+    task: "Run a poll",
+    summary: "Let members vote on your next activity. Close the poll and post your decision on the same page.",
+    action: "Try a sample vote",
+  },
+  "member-activation": {
+    task: "Prompt for photos",
+    summary: "Offer new members an optional photo prompt. See how many added a photo in the last 7 and 30 days.",
+    action: "Try the photo prompt",
+  },
+  "membership-reconciliation": {
+    task: "Review PayPal",
+    summary: "Compare PayPal payments with site records. Flag refunds or missing payments without changing member access.",
+    action: "Check a sample payment",
+  },
+  "moderation-casework": {
+    task: "Assign reports",
+    summary: "Give each report an owner and a due date. Hand it to the next moderator with a short decision history.",
+    action: "Try a case handover",
+  },
+  "release-rehearsal": {
+    task: "Test an upgrade",
+    summary: "Check a staging copy before and after an upgrade for missing modules and database version differences.",
+    action: "Compare sample results",
+  },
+};
+
+export function demoFor(product: MarketplaceProduct) {
+  const guide = demoGuides[product.id];
+  if (!guide) return;
+  if (product.id === "community-events-mini" && product.verification.status === "verified") {
+    return { ...guide, target: "event-preview" };
+  }
+  if (product.id === "community-polls") return { ...guide, target: "poll-preview" };
+  if (marketplacePreviews[product.id]) return { ...guide, target: "workflow-preview" };
+}

@@ -5,6 +5,8 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import MarketplaceCompatibility from "../../components/MarketplaceCompatibility.astro";
 import MarketplaceProductCard from "../../components/MarketplaceProductCard.astro";
 import OwnerOptions from "../../components/OwnerOptions.astro";
+import { formatUsd } from "../../lib/marketplace.mjs";
+import { demoFor } from "../../data/marketplace-previews";
 import { marketplaceProducts } from "../../data/marketplace";
 import { site } from "../../data/site";
 
@@ -15,19 +17,11 @@ const firstInCategory = new Map<string, string>();
 for (const product of products) {
   if (!firstInCategory.has(product.category)) firstInCategory.set(product.category, product.id);
 }
-const availableById = new Map(products.filter(product => product.purchasable && product.verification.status === "verified")
-  .map(product => [product.id, product]));
-const needs = [
-  ["community-polls", "Which evening works for a singles night?", "Let members vote before you book a venue."],
-  ["community-events-mini", "Who’s coming to our next meetup?", "Take free RSVPs while keeping the guest list private."],
-  ["member-activation", "New members leave their profiles empty.", "Give each newcomer one next step after signup."],
-  ["moderation-casework", "Reports get lost when moderators change shifts.", "Assign an owner and a follow-up date to each case."],
-  ["membership-reconciliation", "A member paid with PayPal but still has free access.", "Compare the PayPal export with your local records before adjusting access."],
-  ["release-rehearsal", "Will our custom theme still work after an upgrade?", "Compare the same checks before and after upgrading a staging copy."],
-] as const;
-const suggestions = needs.flatMap(([id, goal, reason]) => {
-  const product = availableById.get(id);
-  return product ? [{ product, goal, reason }] : [];
+const available = products.filter(product => product.purchasable && product.verification.status === "verified");
+const minimum = Math.min(...available.map(product => product.pricing.minimum));
+const tasks = available.flatMap(product => {
+  const demo = demoFor(product);
+  return demo ? [{ id: product.id, task: demo.task }] : [];
 });
 const schema = {
   "@context": "https://schema.org",
@@ -52,39 +46,34 @@ const schema = {
   <header class="shell marketplace-hero">
     <p class="eyebrow">Official pH7Builder Marketplace</p>
     <div class="marketplace-hero-grid">
-      <h1>Extend your <span>community.</span></h1>
+      <h1>Find the right <span>module.</span></h1>
       <div class="marketplace-hero-copy">
-        <p class="lede">Extend your dating or social website with native modules for engagement, billing and day-to-day operations.</p>
+        <p class="lede">
+          {tasks.length > 0 && "Try a free demo. "}
+          {available.length > 0
+            ? `Modules start at ${formatUsd(minimum)} USD. Pay once for the full module.`
+            : "Explore upcoming features and check your site’s compatibility."}
+        </p>
         <div class="buyer-help">
-          <strong>Already bought a module?</strong>
-          <a href="/marketplace/recover/">Recover your download</a>
-          <a href="/marketplace/support/">See included help</a>
+          <a href="/marketplace/recover/">Recover download</a>
+          <a href="/marketplace/support/">Get support</a>
         </div>
       </div>
     </div>
-    <OwnerOptions products={products} />
   </header>
 
   <section class="catalogue surface" aria-labelledby="catalogue-title">
     <div class="shell">
-      <div class="catalogue-heading">
-        <div><h2 id="catalogue-title">Explore the modules.</h2><p>{products.length} official extensions for your pH7Builder site.</p></div>
+      <div class="catalogue-heading" id="choose-module">
+        <h2 id="catalogue-title">{tasks.length ? "Choose a task" : "Explore the modules"}</h2>
         <a class="text-link" href="#check-compatibility">Check compatibility<ArrowIcon /></a>
       </div>
-      {suggestions.length > 0 && (
-        <details class="module-guide" id="choose-module">
-          <summary>Which module fits my community?</summary>
-          <p>Pick the problem you have today. If none of these sounds familiar, start with the <a href="/tools/operator-review/">free site check</a>.</p>
-          <ul>
-            {suggestions.map(({ product, goal, reason }) => (
-              <li>
-                <strong>{goal}</strong>
-                <p>{reason}</p>
-                <a href={`/marketplace/${product.id}/`}>{product.name} <ArrowIcon /></a>
-              </li>
-            ))}
-          </ul>
-        </details>
+      {tasks.length > 0 && (
+        <nav class="module-guide" aria-labelledby="catalogue-title">
+          {tasks.map(({ id, task }) => (
+            <a href={`#module-${id}`}>{task}</a>
+          ))}
+        </nav>
       )}
       <div class="marketplace-grid">
         {products.map((product) => (
@@ -99,12 +88,16 @@ const schema = {
     </div>
   </section>
 
+  <div class="shell">
+    <OwnerOptions />
+  </div>
+
   <section class="shell purchase-guide" aria-labelledby="purchase-path-title">
     <h2 id="purchase-path-title">Ready to install?</h2>
     <ol class="purchase-path">
-      <li><strong>Choose a module.</strong><p>Review its features and supported versions.</p></li>
+      <li><strong>Check your site.</strong><p>Confirm that your pH7Builder and PHP versions match the module before paying.</p></li>
       <li><strong>Choose your price.</strong><p>Start with the suggested amount or choose the minimum. Review the total before opening PayPal.</p></li>
-      <li><strong>Install the ZIP.</strong><p>Follow the included guide using Module Manager.</p></li>
+      <li><strong>Install on a test site.</strong><p>Back up your site first. Extract the module folder from the ZIP into <code>_repository/module/</code>, then install it in Module Manager.</p></li>
     </ol>
     <div class="marketplace-help">
       <span>Need help with your purchase?</span>
@@ -121,35 +114,42 @@ const schema = {
 </BaseLayout>
 
 <style>
-  .marketplace-hero { padding-block: clamp(2.2rem, 5vw, 4rem) 1.7rem; }
+  .marketplace-hero { padding-block: clamp(1.75rem, 3.75vw, 3.25rem); }
   .marketplace-hero .eyebrow { margin-bottom: .9rem; }
   .marketplace-hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: clamp(1rem, 5vw, 4.5rem); }
   .marketplace-hero h1 { margin: 0; max-width: 20ch; font-size: clamp(2.6rem, 4.5vw, 3.7rem); line-height: 1.08; }
   .marketplace-hero h1 span { text-decoration: underline; text-decoration-color: var(--coral); text-underline-offset: .12em; text-decoration-thickness: .1em; }
   .marketplace-hero-copy .lede { max-width: 31rem; margin-bottom: .85rem; font-size: clamp(1rem, 1.6vw, 1.22rem); }
-  .catalogue { padding-block: clamp(2.5rem, 4.5vw, 3.5rem); }
-  #catalogue-title { scroll-margin-top: 6rem; }
-  .catalogue-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: .8rem 1.5rem; margin-bottom: 1.5rem; }
+  .catalogue { padding-block: clamp(1.5rem, 3vw, 2.5rem); }
+  #choose-module, #catalogue-title { scroll-margin-top: 6rem; }
+  .catalogue-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .3rem 1.5rem; margin-bottom: .75rem; }
   .catalogue-heading h2, .purchase-guide h2 { margin: 0 0 .3rem; font-size: clamp(1.8rem, 3.4vw, 2.6rem); }
-  .catalogue-heading p { margin: 0; color: var(--ink-soft); }
   .catalogue-heading .text-link { min-height: 2.75rem; font-size: .95rem; }
   .marketplace-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; align-items: stretch; gap: clamp(1rem, 2vw, 1.5rem); }
   .buyer-help { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; }
-  .buyer-help strong { width: 100%; }
-  .buyer-help a, .module-guide a { font-weight: 720; text-underline-offset: .2em; }
-  .module-guide { margin-bottom: 1.5rem; border-block: 1px solid var(--line); }
-  .module-guide summary { padding-block: 1rem; cursor: pointer; font-weight: 750; }
-  .module-guide summary::marker { color: var(--blue); }
-  .module-guide ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.25rem 2rem; padding: 0; margin: 1rem 0 1.5rem; list-style: none; }
-  .module-guide li { display: flex; flex-direction: column; gap: .35rem; border-top: 1px solid var(--line); padding-top: 1rem; }
-  .module-guide p { margin: 0; color: var(--ink-soft); font-size: .94rem; }
-  .module-guide li a { display: inline-flex; width: fit-content; align-items: center; gap: .5rem; margin-top: auto; padding-block: .55rem; }
+  .buyer-help a { font-weight: 720; text-underline-offset: .2em; }
+  .module-guide { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: 1.5rem; }
+  .module-guide a {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: .5rem .85rem;
+    border: 1px solid var(--line);
+    border-radius: 2rem;
+    background: var(--paper-strong);
+    color: var(--ink);
+    font-size: .9rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .module-guide a:hover, .module-guide a:focus-visible { border-color: var(--ink); background: var(--lime); }
   .operator-link { margin: 1.5rem 0 0; font-size: .95rem; }
   .compatibility-panel { margin-top: 2.25rem; }
   .purchase-guide { padding-block: clamp(2.4rem, 4.5vw, 3.6rem); }
   .purchase-guide h2 { margin-bottom: 1.25rem; }
   .purchase-path { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.3rem 2rem; margin: 0; padding-left: 1.35rem; }
-  .purchase-path li { padding-left: .25rem; }
+  .purchase-path li { padding-left: .25rem; overflow-wrap: anywhere; }
   .purchase-path li::marker { font-weight: 800; color: var(--blue); }
   .purchase-path p { margin: .2rem 0 0; color: var(--ink-soft); font-size: .92rem; }
   .marketplace-help { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .8rem 1.3rem; padding-top: 1.35rem; margin-top: 2.1rem; border-top: 1px solid var(--line); font-size: .86rem; }
@@ -160,8 +160,18 @@ const schema = {
   @media (max-width: 680px) {
     .marketplace-grid, .marketplace-hero-grid, .purchase-path { grid-template-columns: 1fr; }
     .marketplace-grid { grid-auto-rows: auto; }
-    .marketplace-hero h1 { max-width: none; }
-    .catalogue-heading { align-items: flex-start; }
-    .catalogue-heading .text-link { min-height: 2.4rem; }
+    .marketplace-hero { padding-block: 1.25rem; }
+    .marketplace-hero .eyebrow { margin-bottom: .55rem; }
+    .marketplace-hero h1 { max-width: none; font-size: clamp(2rem, 8.1vw, 2.65rem); }
+    .marketplace-hero-copy .lede { margin-bottom: .5rem; }
+    .marketplace-hero-grid { gap: .85rem; }
+    .buyer-help { gap: 0 1rem; font-size: .9rem; }
+    .buyer-help a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+    .catalogue-heading { align-items: center; margin-bottom: .4rem; }
+    .catalogue { padding-top: 1rem; }
+    .catalogue-heading h2 { margin: 0; font-size: clamp(1.35rem, 5.8vw, 1.75rem); }
+    .module-guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .module-guide a { padding-inline: .3rem; font-size: .85rem; text-align: center; line-height: 1.25; }
+    .catalogue-heading .text-link { font-size: .875rem; }
   }
 </style>
