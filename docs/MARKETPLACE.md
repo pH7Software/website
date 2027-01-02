@@ -19,34 +19,15 @@ module system.
 This boundary is required because a static GitHub Pages site cannot safely
 verify payments, keep packages private or issue revocable download access.
 
-## Hosting and cost boundary
+## Storage limits
 
-The public marketplace stays with the rest of `ph7builder.com` on GitHub Pages.
-It is already deployed from the reviewed `main` branch by the repository's
-Pages workflow. Moving only the catalogue to Cloudflare Pages would create a
-second static deployment without removing any required server-side component.
+The Worker rejects packages above the KV value limit of 25 MiB. If payment
+state or package storage is unavailable, checkout and delivery fail closed.
+The storage interface is defined in `marketplace-worker/src/storage.mjs`.
 
-The private commerce boundary uses Cloudflare Workers, D1 and private KV
-storage. This is compatible with Cloudflare's free allowances for an initial,
-low-volume launch. As reviewed on 27 November 2026, the official limits include
-100,000 Worker requests per day, 5 million D1 rows read and 100,000 rows written
-per day with 5 GB total D1 storage, and 100,000 KV reads per day, 1,000 daily
-writes, 1 GB total KV storage and 25 MiB per value. Current limits must be
-rechecked before activation:
-
-- <https://developers.cloudflare.com/workers/platform/pricing/>
-- <https://developers.cloudflare.com/d1/platform/pricing/>
-- <https://developers.cloudflare.com/kv/platform/pricing/>
-- <https://developers.cloudflare.com/kv/platform/limits/>
-
-The marketplace has no runtime dependency on Krystal, cPanel or FTP. Exceeding
-a free allowance must not silently enable a paid plan. Review actual usage and
-obtain owner approval before accepting a recurring Cloudflare cost. If the
-Worker, D1 or KV is unavailable or at quota, checkout and fulfilment must fail
-closed rather than trusting browser state or issuing an unverified download.
-Package storage remains behind `marketplace-worker/src/storage.mjs`; R2 is
-reconsidered only when a package exceeds 25 MiB, stored packages approach 1 GB,
-or real sales justify pay-as-you-go infrastructure.
+Production credentials, live purchases, refunds and recurring charges require
+explicit owner authorisation. Use the [sandbox](../marketplace-worker/README.md)
+for checkout tests.
 
 ## Release states
 
@@ -83,19 +64,7 @@ product data between the website and Worker:
 Public pages are generated from the manifest. Adding a product must not require
 a hand-written catalogue card, product route or duplicate Worker metadata.
 
-## Product communication
-
-Every extension must make the decision easier before it makes the sale. Its
-manifest identifies the buyer, practical outcome, best-fit situations, honest
-limits and shortest path to value. The page then shows the exact package,
-compatibility, installation impact, support boundary and final contribution.
-
-Use persuasion through specificity, reduced risk and a clear cost of leaving
-the operator problem unsolved. Do not use fake stock, invented demand, false
-discounts or countdowns. Digital packages do not become scarce merely because
-a timer says so. If a future offer has a genuine availability window, it needs
-an explicit reason, exact dates and matching server-side enforcement before it
-can be displayed.
+## What a purchase includes
 
 All pay-what-you-wish amounts receive the same complete package. Higher
 contributions support maintenance; they never unlock hidden product behaviour.
@@ -139,24 +108,6 @@ event first can invalidate verification even when its data appears unchanged.
 
 The Worker logs event identifiers and state changes, never credentials or payer
 details. A browser redirect alone cannot grant a package.
-
-## Activation checklist
-
-1. Verify the private product release and reproduce its ZIP checksum.
-2. Install the package on every supported pH7Builder version and finish its
-   product-specific browser, permission, data-integrity and uninstall checks.
-3. Replace manifest package placeholders and record exact verification checks.
-4. Create private KV and D1 resources, apply the reviewed schema, upload the
-   exact package with its checksum and byte size as metadata, and add Worker
-   secrets directly through Cloudflare tooling.
-5. Deploy the isolated [sandbox Worker](../marketplace-worker/README.md) and
-   route `marketplace-sandbox-api.ph7builder.com` directly to it. Register the
-   Sandbox app's webhook on that same host.
-6. Run private sandbox create, approve, cancel, failure, duplicate, recovery,
-   expiry, refund, dispute and webhook-retry tests.
-7. Review the visible licence, support and refund terms.
-8. Request explicit owner authorisation before any production credential,
-   payment, refund or purchase activation.
 
 The static catalogue declares whether a product has a verified, purchasable
 package. Its production pages only show the PayPal button after the Worker

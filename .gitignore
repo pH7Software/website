@@ -13,3 +13,33 @@ marketplace-worker/wrangler.jsonc
 marketplace-worker/wrangler.ci.jsonc
 .wrangler/
 /marketing-ledger/
+
+# Local working files
+.private/
+private/
+internal/
+*.local.md
+*.private.md
+*.internal.md
+*.draft.md
+*.docx
+*.xlsx
+*.pages
+*.numbers
+*.pdf
+*.zip
+*.eml
+*.msg
+*.mbox
+*.mdx
+*.markdown
+
+# Only reviewed documentation belongs in the public tree.
+*.md
+!/README.md
+!/AGENTS.md
+!/marketplace-worker/README.md
+!/docs/BRAND.md
+!/docs/LEGACY_URL_MIGRATION.md
+!/docs/MARKETPLACE.md
+!/src/content/articles/*.md

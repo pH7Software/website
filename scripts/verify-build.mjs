@@ -1,3 +1,4 @@
+import { publicationIssue, hasPrivateHeading } from "./publication-policy.mjs";
 import { createHash } from "node:crypto";
 import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
@@ -163,6 +164,11 @@ if (await exists(path.join(dist, "CNAME"))) {
 }
 
 const allFiles = await walk(dist);
+for (const file of allFiles) {
+  const relative = path.relative(dist, file).split(path.sep).join("/");
+  const issue = publicationIssue(relative, { generated: true });
+  if (issue) failures.add(`Unexpected file in the Pages upload: ${relative} (${issue})`);
+}
 const htmlFiles = allFiles.filter((file) => file.endsWith(".html"));
 let internalLinks = 0;
 let articlePages = 0;
@@ -202,6 +208,7 @@ const recordUniqueValue = (values, value, relative, label) => {
 for (const file of htmlFiles) {
   const html = await readFile(file, "utf8");
   const relative = path.relative(dist, file).split(path.sep).join("/");
+  if (hasPrivateHeading(html)) failures.add(`Non-public heading in ${relative}`);
   const isRedirect = /http-equiv=["']refresh["']/i.test(html);
   const isIndexable = !isRedirect && !/<meta\s+[^>]*name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(html);
 
@@ -325,6 +332,10 @@ if (markdownFiles.length < 230) failures.add(`Expected Markdown alternatives for
 for (const file of markdownFiles) {
   const markdown = await readFile(file, "utf8");
   const relative = path.relative(dist, file).split(path.sep).join("/");
+  if (hasPrivateHeading(markdown)) failures.add(`Non-public heading in ${relative}`);
+  if (relative !== "agents.md" && !allFiles.includes(file.replace(/\.md$/, ".html"))) {
+    failures.add(`Markdown without a public HTML page: ${relative}`);
+  }
   checkLegacyContent(markdown, relative);
   if (!markdown.startsWith("# ")) failures.add(`Markdown alternative does not start with a title: ${relative}`);
   if (!markdown.includes("Canonical page:")) failures.add(`Markdown alternative does not identify its canonical page: ${relative}`);

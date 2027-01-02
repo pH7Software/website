@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { publicationIssue, hasPrivateHeading } from "./publication-policy.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const publicFiles = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
@@ -40,6 +41,8 @@ const textOnlyPatterns = [
 
 const findings = [];
 for (const file of publicFiles) {
+  const issue = publicationIssue(file);
+  if (issue) findings.push({ file, category: issue });
   for (const [category, pattern] of sensitivePaths) {
     const isReviewedSchemaMigration = category === "database or data dump"
       && /^marketplace-worker\/migrations\/\d{4}_[a-z0-9_]+\.sql$/.test(file);
@@ -52,6 +55,10 @@ for (const file of publicFiles) {
   const buffer = fs.readFileSync(absolute);
   const isBinary = buffer.subarray(0, 8192).includes(0);
   const content = buffer.toString("utf8");
+  if (!isBinary && hasPrivateHeading(content)) findings.push({ file, category: "non-public heading" });
+  if (file.startsWith("src/content/articles/") && /^draft:\s*true\s*$/mi.test(content)) {
+    findings.push({ file, category: "unpublished article" });
+  }
   const patterns = isBinary ? highConfidencePatterns : [...highConfidencePatterns, ...textOnlyPatterns];
   for (const [category, pattern] of patterns) {
     if (file === "scripts/verify-public-repo.mjs" && category === "removed personal-name fragment") continue;

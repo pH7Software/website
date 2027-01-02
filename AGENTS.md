@@ -63,8 +63,9 @@ unrelated work.
   owner approval.
 - Quota exhaustion and unavailable bindings must fail closed: never accept an
   order or grant a download when payment state cannot be verified.
-- Reconsider R2 only when a verified package exceeds 25 MiB, stored packages
-  approach 1 GB in total, or real sales justify pay-as-you-go storage.
+
+Keep working notes and business records outside this public checkout.
+Run `npm run verify:public-repo` before committing.
 
 Do not commit WordPress exports, comments, private metadata, credentials,
 runtime output or machine-local files. The export filename patterns are

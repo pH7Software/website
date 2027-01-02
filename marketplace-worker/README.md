@@ -16,20 +16,12 @@ boundary.
 No request in the purchase, webhook, recovery or download flow should pass
 through Krystal, cPanel or another shared host.
 
-The initial design fits Cloudflare's free allowances at low volume. Recheck the
-current [Workers](https://developers.cloudflare.com/workers/platform/pricing/),
-[D1](https://developers.cloudflare.com/d1/platform/pricing/) and
-[KV](https://developers.cloudflare.com/kv/platform/pricing/) limits before sandbox and
-production activation. Do not enable a paid plan or recurring cost without
-owner approval. Quota or binding failures must leave the purchase unfulfilled;
-they must never fall back to browser assertions or public package storage.
+Quota or binding failures must leave the purchase unfulfilled. Never
+trust a browser assertion or fall back to public package storage.
 
 KV is deliberately bounded to one immutable value per package release. The
 Worker enforces Cloudflare's 25 MiB value limit and verifies the stored value's
-size and release metadata before creating or capturing an order. On the free
-plan, keep total package storage below 1 GB. Reconsider R2 only when a verified
-package exceeds 25 MiB, stored packages approach 1 GB, or real sales justify
-pay-as-you-go infrastructure.
+size and release metadata before creating or capturing an order.
 
 `src/storage.mjs` is the only package-storage boundary. Checkout, recovery and
 download routes use its `inspect` and `read` operations. The KV and dormant R2
